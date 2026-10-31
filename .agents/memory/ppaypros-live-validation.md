@@ -1,9 +1,11 @@
 ---
 name: PPayPros live validation
-description: Merchant-side checks required before enabling PPayPros payin or payout for Benin.
+description: Country-specific PPayPros account, phone, payment-code, amount-scale, and payout requirements.
 ---
 
-PPayPros payins must use the authenticated user's account phone; do not ask for a separate phone on the deposit page. For Benin registration, accept eight local digits or `01` plus eight digits and normalize to `01` plus eight digits. Normalize legacy eight-digit Benin account phones at payment time, but do not reinterpret a phone belonging to another country.
+PPayPros payins must use the authenticated user's account phone; do not ask for a separate phone on the deposit page. Use a separate merchant number, app ID, and private key for every country; verify callbacks with the credentials selected from the transaction's stored country. Published payin codes: BJ 850, TG 710, CI 837, and CM 890. No BF code is published, so omit wayCode only when its merchant account has one payment channel.
+
+Phone rules documented by PPayPros: BJ accepts eight local digits or `01` plus eight digits and normalizes to `01` plus eight digits; TG requires eight wallet digits; CI requires a 10-digit local number starting with 0 and that same number in extParam; CM accepts nine digits without an initial 0 or ten digits with an initial 0. The published docs give no BF-specific phone rule. Never reinterpret a phone as belonging to a different country.
 
 If PPayPros returns “Signature verification failed” after the phone passes validation, stop changing phone formatting and verify that the merchant number, app ID, signing key, and documented signing method all belong together. Never log or request the credential values in chat.
 
@@ -11,7 +13,7 @@ PPayPros' portal documents MD5 over non-empty parameters sorted by ASCII key, fo
 
 After reporting that the PPayPros credentials had been updated, the user confirmed the integration worked after the application was restarted.
 
-Do not enable real PPayPros payin or payout until the merchant confirms that XOF amounts should be multiplied by 100 and that the documented `BANK_CARD` / `Bank` payout mode accepts the application's Benin mobile-wallet numbers.
+Do not enable real PPayPros payins until the merchant confirms that XOF amounts should be multiplied by 100. Do not enable payouts for a country until that country's mobile-money payout method is confirmed.
 
 **Why:** The user requested one source of truth for the PPayPros phone and accurate Benin registration numbers; refusing to reinterpret numbers from other countries avoids routing payments to the wrong wallet. Provider-side signature rejection after valid phone normalization points to credentials or signing protocol instead. The merchant portal also invalidates the old signing key when a regenerated one is saved, and its sample hash does not match its own sample input. The API documentation uses a minor-unit amount but does not establish the correct XOF scale in this integration, and its payout mode may not support mobile money. A mismatch could reject, mischarge, or misroute a payment.
 

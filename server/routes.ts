@@ -10,7 +10,10 @@ import {
   resetUserPassword,
   verifyPassword,
 } from "./password-utils";
-import { normalizeBeninPhone } from "@shared/phone";
+import {
+  normalizeBeninPhone,
+  PPAYPROS_COUNTRY_CODES,
+} from "@shared/phone";
 import {
   FORTUNE_WHEEL_PRIZES,
   selectFortuneWheelOutcome,
@@ -51,6 +54,8 @@ import {
   createPpayProsPayin,
   createPpayProsPayout,
   formatPpayProsBeninPhone,
+  formatPpayProsPhone,
+  isPpayProsPayinEnabledForCountry,
   getPpayProsCredentials,
   parsePpayProsMerchantOrderNo,
   PpayProsApiError,
@@ -524,7 +529,7 @@ const PUBLIC_SETTING_KEYS = new Set([
   "level1Commission", "level2Commission", "level3Commission",
   "sendavapayEnabled", "sendavapayChannelName",
   "westpayEnabled", "westpayChannelName", "westpayCountries",
-  "ppayprosPayinEnabled", "ppayprosPayoutEnabled",
+  "ppayprosPayinEnabled", "ppayprosPayinCountries", "ppayprosPayoutEnabled",
   "ashtechEnabled", "ashtechChannelName", "ashtechCountries",
   "drimpayPayinEnabled", "drimpayPayoutEnabled",
   "drimpayPayinCountries", "drimpayPayoutCountries",
@@ -1659,26 +1664,28 @@ export async function registerRoutes(
         }
       }
 
-      // ── PPayPros: Benin hosted checkout, outside the RobotPay page ─────────
+      // ── PPayPros: country-specific hosted checkout ─────────────────────────
       if (usePpaypros === true) {
-        if (settings.ppayprosPayinEnabled !== "true") {
-          return res.status(403).json({ message: "Le dépôt PPayPros est désactivé.", ppaypros: true });
+        const ppayProsCountry = normalizedDeposit.country.trim().toUpperCase();
+        if (!PPAYPROS_COUNTRY_CODES.includes(ppayProsCountry as typeof PPAYPROS_COUNTRY_CODES[number])) {
+          return res.status(400).json({ message: "PPayPros n'est pas pris en charge pour ce pays.", ppaypros: true });
         }
-        if (normalizedDeposit.country.toUpperCase() !== "BJ") {
-          return res.status(400).json({ message: "PPayPros est activé uniquement pour le Bénin.", ppaypros: true });
+        if (!isPpayProsPayinEnabledForCountry(ppayProsCountry, settings)) {
+          return res.status(403).json({ message: "Le dépôt PPayPros est désactivé pour ce pays.", ppaypros: true });
         }
-        if (user.country.toUpperCase() !== "BJ") {
-          return res.status(400).json({ message: "PPayPros utilise le numéro béninois enregistré sur le compte.", ppaypros: true });
+        if (user.country.trim().toUpperCase() !== ppayProsCountry) {
+          return res.status(400).json({ message: "Le pays sélectionné doit correspondre au pays du compte.", ppaypros: true });
         }
         let ppayProsDepositId: number | null = null;
         try {
-          const customerPhone = formatPpayProsBeninPhone(user.phone);
+          const customerPhone = formatPpayProsPhone(user.phone, ppayProsCountry);
+          getPpayProsCredentials(ppayProsCountry);
           const deposit = await storage.createDeposit({
             userId: user.id,
             amount: normalizedDeposit.amount,
             accountName: normalizedDeposit.accountName || user.fullName,
             accountNumber: customerPhone,
-            country: "BJ",
+            country: ppayProsCountry,
             paymentMethod: "PPayPros",
             paymentChannelId: normalizedDeposit.paymentChannelId && normalizedDeposit.paymentChannelId > 0
               ? normalizedDeposit.paymentChannelId
@@ -1690,6 +1697,7 @@ export async function registerRoutes(
           await storage.updateDeposit(deposit.id, { omnipayReference: merchantOrderNo });
           const baseUrl = getPublicBaseUrl(req);
           const payment = await createPpayProsPayin({
+            country: ppayProsCountry,
             merchantOrderNo,
             amountXof: normalizedDeposit.amount,
             customerName: normalizedDeposit.accountName || user.fullName,
@@ -2772,16 +2780,7 @@ export async function registerRoutes(
 
   app.post("/api/webhooks/ppaypros/payin", async (req, res) => {
     try {
-      const credentials = getPpayProsCredentials();
       const payload = ppayProsCallbackPayload(req);
-      if (
-        payload.mchNo !== credentials.merchantNo ||
-        payload.appId !== credentials.appId ||
-        !verifyPpayProsSignature(payload, payload.sign, credentials.privateKey)
-      ) {
-        return res.status(401).type("text/plain").send("invalid signature");
-      }
-
       const merchantOrderNo = String(payload.mchOrderNo || "");
       const depositId = parsePpayProsMerchantOrderNo("payin", merchantOrderNo);
       if (!depositId) return res.status(400).type("text/plain").send("invalid order");
@@ -2790,11 +2789,21 @@ export async function registerRoutes(
       if (
         !deposit ||
         deposit.paymentMethod !== "PPayPros" ||
-        deposit.country.toUpperCase() !== "BJ" ||
+        !PPAYPROS_COUNTRY_CODES.includes(deposit.country.toUpperCase() as typeof PPAYPROS_COUNTRY_CODES[number]) ||
         deposit.omnipayReference !== merchantOrderNo
       ) {
         return res.status(404).type("text/plain").send("deposit not found");
       }
+
+      const credentials = getPpayProsCredentials(deposit.country);
+      if (
+        payload.mchNo !== credentials.merchantNo ||
+        payload.appId !== credentials.appId ||
+        !verifyPpayProsSignature(payload, payload.sign, credentials.privateKey)
+      ) {
+        return res.status(401).type("text/plain").send("invalid signature");
+      }
+
       if (Number(payload.amount) !== toPpayProsAmount(deposit.amount)) {
         return res.status(400).type("text/plain").send("amount mismatch");
       }
@@ -2818,8 +2827,21 @@ export async function registerRoutes(
 
   app.post("/api/webhooks/ppaypros/payout", async (req, res) => {
     try {
-      const credentials = getPpayProsCredentials();
       const payload = ppayProsCallbackPayload(req);
+      const merchantOrderNo = String(payload.mchOrderNo || "");
+      const withdrawalId = parsePpayProsMerchantOrderNo("payout", merchantOrderNo);
+      if (!withdrawalId) return res.status(400).type("text/plain").send("invalid order");
+
+      const withdrawal = await storage.getWithdrawal(withdrawalId);
+      if (
+        !withdrawal ||
+        !PPAYPROS_COUNTRY_CODES.includes(withdrawal.country.toUpperCase() as typeof PPAYPROS_COUNTRY_CODES[number]) ||
+        withdrawal.omnipayReference !== merchantOrderNo
+      ) {
+        return res.status(404).type("text/plain").send("withdrawal not found");
+      }
+
+      const credentials = getPpayProsCredentials(withdrawal.country);
       if (
         payload.mchNo !== credentials.merchantNo ||
         payload.appId !== credentials.appId ||
@@ -2828,17 +2850,6 @@ export async function registerRoutes(
         return res.status(401).type("text/plain").send("invalid signature");
       }
 
-      const merchantOrderNo = String(payload.mchOrderNo || "");
-      const withdrawalId = parsePpayProsMerchantOrderNo("payout", merchantOrderNo);
-      if (!withdrawalId) return res.status(400).type("text/plain").send("invalid order");
-      const withdrawal = await storage.getWithdrawal(withdrawalId);
-      if (
-        !withdrawal ||
-        withdrawal.country.toUpperCase() !== "BJ" ||
-        withdrawal.omnipayReference !== merchantOrderNo
-      ) {
-        return res.status(404).type("text/plain").send("withdrawal not found");
-      }
       if (Number(payload.amount) !== toPpayProsAmount(withdrawal.netAmount)) {
         return res.status(400).type("text/plain").send("amount mismatch");
       }
@@ -3636,6 +3647,7 @@ export async function registerRoutes(
 
       try {
         const result = await createPpayProsPayout({
+          country: withdrawal.country,
           merchantOrderNo,
           amountXof: withdrawal.netAmount,
           accountName: withdrawal.accountName,
@@ -3696,6 +3708,7 @@ export async function registerRoutes(
       }
 
       const result = await queryPpayProsPayout({
+        country: withdrawal.country,
         merchantOrderNo,
         transferId: withdrawal.omnipayId,
       });

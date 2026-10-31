@@ -62,7 +62,7 @@ N’ajouter que celles des services effectivement activés dans le panneau admin
 - **WestPay dépôts :** `WESTPAY_MERCHANT_SLUG`, `WESTPAY_WEBHOOK_SECRET`;
 - **AshtechPay :** `ASHTECHPAY_API_KEY` ou `ASHTECH_API_KEY`, et le secret webhook configuré;
 - **SendavaPay :** `SENDAVAPAY_API_KEY`, `SENDAVAPAY_WEBHOOK_SECRET`;
-- **PPayPros :** `PPAYPROS_APP_ID`, `PPAYPROS_MCH_NO`, `PPAYPROS_PRIVATE_KEY`;
+- **PPayPros dépôts :** un trio par pays, `PPAYPROS_MCH_NO_{BJ,TG,CI,BF,CM}`, `PPAYPROS_APP_ID_{BJ,TG,CI,BF,CM}`, `PPAYPROS_PRIVATE_KEY_{BJ,TG,CI,BF,CM}`. Les anciennes variables sans suffixe restent acceptées pour le Bénin uniquement;
 - **InPay :** `INPAY_API_BASE_URL` et la clé marchand applicable;
 - **Telegram :** `TELEGRAM_BOT_TOKEN` et, si utilisé, `TELEGRAM_CHAT_ID`.
 

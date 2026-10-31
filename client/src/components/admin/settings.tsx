@@ -83,6 +83,7 @@ const settingsSchema = z.object({
   westpayCountries: z.string(),
   westpayWebhookSecret: z.string(),
   ppayprosPayinEnabled: z.boolean(),
+  ppayprosPayinCountries: z.string(),
   ppayprosPayoutEnabled: z.boolean(),
   ashtechEnabled: z.boolean(),
   ashtechChannelName: z.string().min(1, "Nom requis"),
@@ -160,6 +161,7 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
       westpayCountries: "",
       westpayWebhookSecret: "",
       ppayprosPayinEnabled: false,
+      ppayprosPayinCountries: "BJ",
       ppayprosPayoutEnabled: false,
       ashtechEnabled: true,
       ashtechChannelName: "AshtechPay",
@@ -210,6 +212,7 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
         westpayCountries: settings.westpayCountries || "",
         westpayWebhookSecret: settings.westpayWebhookSecret || "",
         ppayprosPayinEnabled: settings.ppayprosPayinEnabled === "true",
+        ppayprosPayinCountries: settings.ppayprosPayinCountries ?? "BJ",
         ppayprosPayoutEnabled: settings.ppayprosPayoutEnabled === "true",
         sendavapayEnabled: settings.sendavapayEnabled === "true",
         sendavapayChannelName: settings.sendavapayChannelName || "SendavaPay",
@@ -243,6 +246,7 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
         sendavapayEnabled: String(data.sendavapayEnabled),
         westpayEnabled: String(data.westpayEnabled),
         ppayprosPayinEnabled: String(data.ppayprosPayinEnabled),
+        ppayprosPayinCountries: data.ppayprosPayinCountries,
         ppayprosPayoutEnabled: String(data.ppayprosPayoutEnabled),
         ashtechEnabled: String(data.ashtechEnabled),
         drimpayPayinEnabled: String(data.drimpayPayinEnabled),
@@ -693,14 +697,14 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
           <CardHeader className="pb-2">
             <CardTitle className="text-base flex items-center gap-2">
               <Zap className="w-5 h-5 text-emerald-600" />
-              PPayPros — Bénin
+              PPayPros — dépôts par pays
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex items-center justify-between rounded-xl border p-3">
               <div>
                 <p className="text-sm font-semibold text-gray-800">Activer les dépôts PPayPros</p>
-                <p className="text-xs text-gray-500">Affiche PPayPros au Bénin et redirige le client vers le lien de paiement retourné par l’API.</p>
+                <p className="text-xs text-gray-500">Affiche PPayPros dans les pays activés et redirige le client vers le lien de paiement retourné par l’API.</p>
               </div>
               <FormField control={form.control} name="ppayprosPayinEnabled" render={({ field }) => (
                 <FormItem className="flex items-center gap-2 space-y-0">
@@ -709,6 +713,18 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
                 </FormItem>
               )} />
             </div>
+            <FormField control={form.control} name="ppayprosPayinCountries" render={({ field }) => (
+              <FormItem>
+                <FormLabel>Pays autorisés pour les dépôts PPayPros</FormLabel>
+                <FormControl>
+                  <Input {...field} placeholder="BJ,TG,CI,BF,CM" />
+                </FormControl>
+                <FormDescription className="text-xs">
+                  Codes ISO séparés par des virgules. Chaque pays utilise ses propres identifiants dans les Secrets.
+                </FormDescription>
+                <FormMessage />
+              </FormItem>
+            )} />
             <div className="flex items-center justify-between rounded-xl border p-3">
               <div>
                 <p className="text-sm font-semibold text-gray-800">Activer les retraits PPayPros</p>
@@ -722,14 +738,18 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
               )} />
             </div>
             <div className="rounded-xl bg-emerald-50 border border-emerald-100 p-3 text-xs text-emerald-800 space-y-1">
-              <p className="font-semibold">Configuration requise dans les Secrets :</p>
-              <p>• <code className="bg-emerald-100 px-1 rounded">PPAYPROS_MCH_NO</code> — numéro marchand</p>
-              <p>• <code className="bg-emerald-100 px-1 rounded">PPAYPROS_APP_ID</code> — identifiant de l’application</p>
-              <p>• <code className="bg-emerald-100 px-1 rounded">PPAYPROS_PRIVATE_KEY</code> — clé privée de signature</p>
+              <p className="font-semibold">Identifiants séparés à définir dans les Secrets :</p>
+              <p>• Bénin : <code className="bg-emerald-100 px-1 rounded">PPAYPROS_MCH_NO_BJ</code>, <code className="bg-emerald-100 px-1 rounded">PPAYPROS_APP_ID_BJ</code>, <code className="bg-emerald-100 px-1 rounded">PPAYPROS_PRIVATE_KEY_BJ</code></p>
+              <p>• Togo : <code className="bg-emerald-100 px-1 rounded">PPAYPROS_MCH_NO_TG</code>, <code className="bg-emerald-100 px-1 rounded">PPAYPROS_APP_ID_TG</code>, <code className="bg-emerald-100 px-1 rounded">PPAYPROS_PRIVATE_KEY_TG</code></p>
+              <p>• Côte d’Ivoire : <code className="bg-emerald-100 px-1 rounded">PPAYPROS_MCH_NO_CI</code>, <code className="bg-emerald-100 px-1 rounded">PPAYPROS_APP_ID_CI</code>, <code className="bg-emerald-100 px-1 rounded">PPAYPROS_PRIVATE_KEY_CI</code></p>
+              <p>• Burkina Faso : <code className="bg-emerald-100 px-1 rounded">PPAYPROS_MCH_NO_BF</code>, <code className="bg-emerald-100 px-1 rounded">PPAYPROS_APP_ID_BF</code>, <code className="bg-emerald-100 px-1 rounded">PPAYPROS_PRIVATE_KEY_BF</code></p>
+              <p>• Cameroun : <code className="bg-emerald-100 px-1 rounded">PPAYPROS_MCH_NO_CM</code>, <code className="bg-emerald-100 px-1 rounded">PPAYPROS_APP_ID_CM</code>, <code className="bg-emerald-100 px-1 rounded">PPAYPROS_PRIVATE_KEY_CM</code></p>
+              <p>La documentation ne donne pas de code de paiement Burkina : le code est omis si le compte n’a qu’un canal.</p>
+              <p className="font-semibold text-amber-700">Avant les dépôts réels, confirmez avec PPayPros que les montants XOF doivent être multipliés par 100.</p>
               <p>Callbacks à configurer côté PPayPros :</p>
               <p>• <code className="bg-emerald-100 px-1 rounded">/api/webhooks/ppaypros/payin</code></p>
               <p>• <code className="bg-emerald-100 px-1 rounded">/api/webhooks/ppaypros/payout</code></p>
-              <p className="font-semibold text-red-600 mt-1">Les identifiants ne sont jamais enregistrés dans les paramètres du panel.</p>
+              <p className="font-semibold text-red-600 mt-1">Ne saisissez jamais les identifiants dans le panel ou la base de données. Les retraits PPayPros restent limités au Bénin.</p>
             </div>
           </CardContent>
         </Card>

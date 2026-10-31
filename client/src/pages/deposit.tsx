@@ -11,7 +11,7 @@ import {
 import { Link, useLocation } from "wouter";
 import type { ApiCountry } from "@/lib/countries";
 import type { PaymentNumber } from "@shared/schema";
-import { normalizeBeninPhone } from "@shared/phone";
+import { normalizePpayProsPhone, PPAYPROS_COUNTRY_CODES } from "@shared/phone";
 import walletIcon from "@assets/home1_1793173083402.png";
 import EmptyState from "@/components/empty-state";
 
@@ -116,8 +116,12 @@ export default function DepositPage() {
   const westpayAvailable = westpayEnabled && (
     !westpayCountries || westpayCountries.split(",").map(c => c.trim()).includes(country)
   );
+  const ppayprosCountries = (platformSettings?.ppayprosPayinCountries ?? "BJ")
+    .split(",")
+    .map((code) => code.trim().toUpperCase());
   const ppayprosAvailable =
-    country.toUpperCase() === "BJ" &&
+    PPAYPROS_COUNTRY_CODES.includes(country.toUpperCase() as typeof PPAYPROS_COUNTRY_CODES[number]) &&
+    ppayprosCountries.includes(country.toUpperCase()) &&
     platformSettings?.ppayprosPayinEnabled === "true";
   const inpayEnabled = platformSettings?.inpayEnabled === "true";
   const inpayChannelName = platformSettings?.inpayChannelName || "InPay";
@@ -444,7 +448,7 @@ export default function DepositPage() {
       if (user?.country?.toUpperCase() !== "BJ") {
         throw new Error("Ce paiement nécessite un compte enregistré au Bénin.");
       }
-      const customerPhone = normalizeBeninPhone(user?.phone);
+      const customerPhone = normalizePpayProsPhone(user?.phone, country);
       if (!customerPhone) {
         throw new Error("Le numéro béninois enregistré sur votre compte est invalide. Les 8 chiffres locaux sont complétés avec 01.");
       }
@@ -704,18 +708,18 @@ export default function DepositPage() {
       return;
     }
     if (ppayprosAvailable) {
-      if (user?.country?.toUpperCase() !== "BJ") {
+      if (user?.country?.toUpperCase() !== country.toUpperCase()) {
         toast({
-          title: "Compte non béninois",
-          description: "Le paiement utilise le numéro béninois enregistré sur le compte.",
+          title: "Pays du compte différent",
+          description: "Le paiement utilise le numéro enregistré pour le pays du compte.",
           variant: "destructive",
         });
         return;
       }
-      if (!normalizeBeninPhone(user?.phone)) {
+      if (!normalizePpayProsPhone(user?.phone, country)) {
         toast({
           title: "Numéro du compte invalide",
-          description: "Le numéro enregistré doit être un numéro béninois; les 8 chiffres locaux sont complétés automatiquement avec 01.",
+          description: "Vérifiez que le numéro enregistré respecte le format demandé pour ce pays.",
           variant: "destructive",
         });
         return;

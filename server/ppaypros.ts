@@ -1,5 +1,9 @@
 import crypto from "node:crypto";
-import { normalizeBeninPhone } from "@shared/phone";
+import {
+  normalizeBeninPhone,
+  normalizePpayProsPhone,
+  PPAYPROS_COUNTRY_CODES,
+} from "@shared/phone";
 
 const PPAYPROS_API_BASE = "https://pay.ppaypros.com";
 const PPAYPROS_AMOUNT_SCALE = 100;
@@ -9,6 +13,15 @@ export interface PpayProsCredentials {
   appId: string;
   privateKey: string;
 }
+
+export type PpayProsCountryCode = typeof PPAYPROS_COUNTRY_CODES[number];
+
+const PPAYPROS_WAY_CODES: Partial<Record<PpayProsCountryCode, string>> = {
+  BJ: "850",
+  TG: "710",
+  CI: "837",
+  CM: "890",
+};
 
 export interface PpayProsPayinResult {
   payOrderId?: string;
@@ -36,16 +49,50 @@ export class PpayProsApiError extends Error {
   }
 }
 
-export function getPpayProsCredentials(): PpayProsCredentials {
-  const merchantNo = process.env.PPAYPROS_MCH_NO?.trim() || "";
-  const appId = process.env.PPAYPROS_APP_ID?.trim() || "";
-  const privateKey = process.env.PPAYPROS_PRIVATE_KEY?.trim() || "";
+export function getPpayProsCredentials(country = "BJ"): PpayProsCredentials {
+  const normalizedCountry = country.trim().toUpperCase();
+  if (!PPAYPROS_COUNTRY_CODES.includes(normalizedCountry as PpayProsCountryCode)) {
+    throw new Error(`PPayPros n'est pas configuré pour le pays ${normalizedCountry || "indiqué"}.`);
+  }
+
+  const suffix = normalizedCountry;
+  const merchantNo = process.env[`PPAYPROS_MCH_NO_${suffix}`]?.trim() ||
+    (normalizedCountry === "BJ" ? process.env.PPAYPROS_MCH_NO?.trim() : "") || "";
+  const appId = process.env[`PPAYPROS_APP_ID_${suffix}`]?.trim() ||
+    (normalizedCountry === "BJ" ? process.env.PPAYPROS_APP_ID?.trim() : "") || "";
+  const privateKey = process.env[`PPAYPROS_PRIVATE_KEY_${suffix}`]?.trim() ||
+    (normalizedCountry === "BJ" ? process.env.PPAYPROS_PRIVATE_KEY?.trim() : "") || "";
   if (!merchantNo || !appId || !privateKey) {
     throw new Error(
-      "PPayPros n'est pas configuré : ajoutez PPAYPROS_MCH_NO, PPAYPROS_APP_ID et PPAYPROS_PRIVATE_KEY dans les Secrets.",
+      `PPayPros n'est pas configuré pour ${normalizedCountry} : ajoutez PPAYPROS_MCH_NO_${suffix}, PPAYPROS_APP_ID_${suffix} et PPAYPROS_PRIVATE_KEY_${suffix} dans les Secrets.`,
     );
   }
   return { merchantNo, appId, privateKey };
+}
+
+export function getPpayProsWayCode(country: string): string | undefined {
+  const normalizedCountry = country.trim().toUpperCase();
+  if (!PPAYPROS_COUNTRY_CODES.includes(normalizedCountry as PpayProsCountryCode)) {
+    throw new Error(`PPayPros ne prend pas en charge le pays ${normalizedCountry || "indiqué"}.`);
+  }
+  return PPAYPROS_WAY_CODES[normalizedCountry as PpayProsCountryCode];
+}
+
+export function getPpayProsEnabledCountries(settings: Record<string, string>): string[] {
+  const configured = settings.ppayprosPayinCountries === undefined
+    ? ["BJ"]
+    : settings.ppayprosPayinCountries.split(",");
+  return Array.from(new Set(configured
+    .map((country) => country.trim().toUpperCase())
+    .filter((country) => PPAYPROS_COUNTRY_CODES.includes(country as PpayProsCountryCode))));
+}
+
+export function isPpayProsPayinEnabledForCountry(
+  country: string,
+  settings: Record<string, string>,
+): boolean {
+  return settings.ppayprosPayinEnabled === "true" &&
+    getPpayProsEnabledCountries(settings).includes(country.trim().toUpperCase());
 }
 
 function signedValueString(params: Record<string, unknown>, privateKey: string): string {
@@ -92,6 +139,21 @@ export function formatPpayProsBeninPhone(phone: string): string {
   return normalized;
 }
 
+export function formatPpayProsPhone(phone: string, country: string): string {
+  const normalized = normalizePpayProsPhone(phone, country);
+  if (!normalized) {
+    const messages: Record<string, string> = {
+      BJ: "Le numéro du Bénin doit commencer par 01 et contenir 10 chiffres.",
+      TG: "Le numéro du Togo doit contenir 8 chiffres.",
+      CI: "Le numéro de Côte d’Ivoire doit commencer par 0 et contenir 10 chiffres.",
+      BF: "Le numéro du Burkina Faso est invalide.",
+      CM: "Le numéro du Cameroun doit contenir 9 chiffres sans 0 initial, ou 10 chiffres avec 0 initial.",
+    };
+    throw new Error(messages[country.trim().toUpperCase()] || "Le numéro de téléphone PPayPros est invalide.");
+  }
+  return normalized;
+}
+
 export function createPpayProsMerchantOrderNo(kind: "payin" | "payout", recordId: number): string {
   if (!Number.isSafeInteger(recordId) || recordId <= 0) throw new Error("Référence de paiement invalide.");
   return `${kind === "payin" ? "PPIN" : "PPOUT"}-${recordId}`;
@@ -127,8 +189,9 @@ function parseResponseData(value: unknown): Record<string, unknown> {
 async function postSigned(
   endpoint: string,
   payload: Record<string, unknown>,
+  country = "BJ",
 ): Promise<Record<string, unknown>> {
-  const credentials = getPpayProsCredentials();
+  const credentials = getPpayProsCredentials(country);
   const unsigned = {
     ...payload,
     mchNo: credentials.merchantNo,
@@ -176,6 +239,7 @@ async function postSigned(
 }
 
 export async function createPpayProsPayin(params: {
+  country: string;
   merchantOrderNo: string;
   amountXof: number;
   customerName: string;
@@ -184,20 +248,24 @@ export async function createPpayProsPayin(params: {
   notifyUrl: string;
   returnUrl: string;
 }): Promise<PpayProsPayinResult> {
+  const country = params.country.trim().toUpperCase();
+  const customerPhone = formatPpayProsPhone(params.customerPhone, country);
   const data = await postSigned("/api/pay/pay", {
     mchOrderNo: params.merchantOrderNo,
     amount: toPpayProsAmount(params.amountXof),
     customerName: params.customerName,
     customerEmail: params.customerEmail,
-    customerPhone: formatPpayProsBeninPhone(params.customerPhone),
-    wayCode: "850",
+    customerPhone,
+    wayCode: getPpayProsWayCode(country),
+    ...(country === "CI" ? { extParam: customerPhone } : {}),
     notifyUrl: params.notifyUrl,
     returnUrl: params.returnUrl,
-  });
+  }, country);
   return data as PpayProsPayinResult;
 }
 
 export async function createPpayProsPayout(params: {
+  country?: string;
   merchantOrderNo: string;
   amountXof: number;
   accountName: string;
@@ -206,6 +274,10 @@ export async function createPpayProsPayout(params: {
   accountEmail: string;
   notifyUrl: string;
 }): Promise<PpayProsPayoutResult> {
+  const country = (params.country || "BJ").trim().toUpperCase();
+  if (country !== "BJ") {
+    throw new Error("Les retraits PPayPros hors Bénin ne sont pas activés.");
+  }
   const accountNumber = formatPpayProsBeninPhone(params.accountNumber);
   const data = await postSigned("/api/payout/pay", {
     mchOrderNo: params.merchantOrderNo,
@@ -217,16 +289,18 @@ export async function createPpayProsPayout(params: {
     accountEmail: params.accountEmail,
     accountPhone: formatPpayProsBeninPhone(params.accountPhone),
     notifyUrl: params.notifyUrl,
-  });
+  }, country);
   return data as PpayProsPayoutResult;
 }
 
 export async function queryPpayProsPayout(params: {
+  country?: string;
   merchantOrderNo: string;
   transferId?: string | null;
 }): Promise<PpayProsPayoutResult> {
+  const country = (params.country || "BJ").trim().toUpperCase();
   const data = await postSigned("/api/payout/query", params.transferId
     ? { transferId: params.transferId }
-    : { mchOrderNo: params.merchantOrderNo });
+    : { mchOrderNo: params.merchantOrderNo }, country);
   return data as PpayProsPayoutResult;
 }
