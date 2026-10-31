@@ -233,3 +233,8 @@ export function verifyDrimPayWebhookSignature(
 export function createDrimPayReference(kind: "PAYIN" | "PAYOUT", recordId: number) {
   return `DRIMPAY-${kind}-${recordId}-${Date.now()}`;
 }
+
+export function createDrimPayDescription(kind: "PAYIN" | "PAYOUT", recordId: number) {
+  const label = kind === "PAYIN" ? "Vote BilletEvent" : "Reversement BilletEvent";
+  return `${label} #${recordId}`;
+}

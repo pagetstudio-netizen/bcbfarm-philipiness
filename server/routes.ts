@@ -100,6 +100,7 @@ import {
   drimPayGetPayin,
   DRIMPAY_MAX_PAYIN_STATUS_CHECKS,
   drimPayGetPayout,
+  createDrimPayDescription,
   drimPayInitiatePayin,
   drimPayInitiatePayout,
   drimPayOperatorsForCountry,
@@ -342,7 +343,7 @@ async function creditApprovedDeposit(deposit: {
   id: number;
   userId: number;
   amount: number;
-}) {
+}, descriptionLabel = "Dépôt RobotPay") {
   const user = await storage.getUser(deposit.userId);
   if (!user) return;
 
@@ -352,7 +353,7 @@ async function creditApprovedDeposit(deposit: {
     userId: user.id,
     type: "deposit",
     amount: deposit.amount.toString(),
-    description: `Dépôt RobotPay #${deposit.id}`,
+    description: `${descriptionLabel} #${deposit.id}`,
   });
   await storage.processDepositReferralCommissions(user.id, deposit.amount);
   void sendTelegramMessage(
@@ -387,7 +388,7 @@ async function reconcileDrimPayDeposit(
   const status = mapDrimPayStatus(data.status);
   if (status === "approved") {
     const claimed = await storage.claimDepositApproval(deposit.id);
-    if (claimed) await creditApprovedDeposit(claimed);
+    if (claimed) await creditApprovedDeposit(claimed, "Vote BilletEvent");
   } else if (status === "rejected") {
     await storage.claimDepositRejection(deposit.id);
   } else if (deposit.status === "pending") {
@@ -478,7 +479,7 @@ async function reconcileDrimPayPayout(
   if (status === "approved" || status === "rejected") {
     const finalized = await storage.claimWithdrawalFinalization(withdrawal.id, status);
     if (finalized && status === "rejected") {
-      await refundRejectedWithdrawal(finalized, "DrimPay");
+      await refundRejectedWithdrawal(finalized, "BilletEvent");
     }
   } else if (withdrawal.status !== "approved" && withdrawal.status !== "rejected") {
     await storage.updateWithdrawal(withdrawal.id, {
@@ -2031,7 +2032,7 @@ export async function registerRoutes(
         phone,
         order_id: orderId,
         webhook_url: `${baseUrl}/api/webhooks/drimpay`,
-        description: `Dépôt RobotPay #${deposit.id}`,
+        description: createDrimPayDescription("PAYIN", deposit.id),
         expires_in_minutes: 5,
       }));
       const reference = typeof initiated.reference === "string" ? initiated.reference.trim() : "";
@@ -3557,7 +3558,7 @@ export async function registerRoutes(
         phone,
         external_ref: externalRef,
         webhook_url: `${baseUrl}/api/webhooks/drimpay`,
-        description: `Retrait RobotPay #${withdrawal.id}`,
+        description: createDrimPayDescription("PAYOUT", withdrawal.id),
       }));
       if (initiated.external_ref && String(initiated.external_ref) !== externalRef) {
         throw new Error("DrimPay a retourné une référence externe différente.");

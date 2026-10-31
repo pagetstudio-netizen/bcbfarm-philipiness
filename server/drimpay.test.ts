@@ -4,6 +4,7 @@ import test from "node:test";
 import {
   drimPayOperatorsForCountry,
   DRIMPAY_MAX_PAYIN_STATUS_CHECKS,
+  createDrimPayDescription,
   getDrimPayWavePaymentUrl,
   getDrimPayOperatorSlug,
   isDrimPayCountry,
@@ -64,6 +65,15 @@ test("DrimPay maps terminal statuses and treats other states as pending", () => 
 
 test("DrimPay automatic pay-in status checks are limited to five attempts", () => {
   assert.equal(DRIMPAY_MAX_PAYIN_STATUS_CHECKS, 5);
+});
+
+test("DrimPay descriptions use BilletEvent and never expose provider names", () => {
+  const payin = createDrimPayDescription("PAYIN", 42);
+  const payout = createDrimPayDescription("PAYOUT", 43);
+
+  assert.equal(payin, "Vote BilletEvent #42");
+  assert.equal(payout, "Reversement BilletEvent #43");
+  assert.doesNotMatch(`${payin} ${payout}`, /robotpay|drimpay/i);
 });
 
 test("DrimPay webhook signature requires the exact fresh raw body and timestamp", () => {
