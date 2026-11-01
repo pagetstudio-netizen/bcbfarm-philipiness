@@ -146,8 +146,13 @@ export function mapConfiguredClapayOperator(
     if (!operator.active || !operator.codeoperator) return false;
     const methodCode = operator.code?.[method];
     if (!operator.code || !(method in operator.code)) return false;
-    if (typeof methodCode === "string" && methodCode.trim().toLowerCase() === "none") return false;
-    if (methodCode === false || methodCode === null) return false;
+    if (
+      methodCode === undefined ||
+      methodCode === null ||
+      methodCode === false ||
+      !String(methodCode).trim() ||
+      String(methodCode).trim().toLowerCase() === "none"
+    ) return false;
     const code = String(operator.codeoperator).trim().toUpperCase();
     const aliases = CLAPAY_OPERATOR_ALIASES[code] || [code.toLowerCase()];
     return aliases.some((alias) => {
@@ -177,7 +182,7 @@ export function filterConfiguredClapayOperators(
       requiresOtp: isProviderBoolean(provider.otpstarter?.[method]),
     });
   }
-  return [...found.values()];
+  return Array.from(found.values());
 }
 
 function unwrapList(value: unknown): unknown[] {
@@ -201,10 +206,20 @@ export async function clapayGetCountryData(country: string): Promise<Record<stri
   const result = await clapayRequest<unknown>(`/countries/data?country=${encodeURIComponent(normalized)}`);
   const countryData = unwrapList(result).find((entry) =>
     entry && typeof entry === "object" &&
-    String((entry as Record<string, unknown>).code || "").toUpperCase() === normalized,
+    String(
+      (entry as Record<string, unknown>).code ||
+      (entry as Record<string, unknown>).country_code ||
+      (entry as Record<string, unknown>).countryCode ||
+      "",
+    ).toUpperCase() === normalized,
   );
   if (countryData) return countryData as Record<string, unknown>;
-  if (String((result as Record<string, unknown>).code || "").toUpperCase() === normalized) {
+  if (String(
+    (result as Record<string, unknown>).code ||
+    (result as Record<string, unknown>).country_code ||
+    (result as Record<string, unknown>).countryCode ||
+    "",
+  ).toUpperCase() === normalized) {
     return result as Record<string, unknown>;
   }
   throw new Error("Clapay ne reconnaît pas ce pays pour ce compte.");
@@ -302,8 +317,9 @@ export function verifyClapayWebhookSignature(
   if (typeof header !== "string" || !secret || !uniqueKey) return false;
   const keyMatch = header.match(/(?:^|,)\s*key\s*=\s*([^,]+)/i);
   if (!keyMatch) return false;
-  const signatures = [...header.matchAll(/(?:^|,)\s*signature\s*=\s*([a-f\d]{64})/gi)]
-    .map((match) => match[1].toLowerCase());
+  const signatures = header.split(",")
+    .map((part) => part.trim().match(/^signature\s*=\s*([a-f\d]{64})$/i)?.[1].toLowerCase())
+    .filter((signature): signature is string => Boolean(signature));
   if (!signatures.length) return false;
 
   const encryptedKey = crypto.createHmac("sha256", uniqueKey).update(keyMatch[1].trim()).digest("hex");

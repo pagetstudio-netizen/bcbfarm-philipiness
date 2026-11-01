@@ -189,7 +189,7 @@ export default function RobotPayPage() {
   const automaticManualMatches = new Set<number>();
   const operators: Operator[] = [
     ...uniqueAutomaticOperators.map(automatic => {
-      const manualNumber = automatic.provider === "drimpay"
+      const manualNumber = automatic.provider === "drimpay" || automatic.provider === "clapay"
         ? undefined
         : manualNumbers.find(number =>
             !automaticManualMatches.has(number.id) && matchesManualOperator(automatic, number),

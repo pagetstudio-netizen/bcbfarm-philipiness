@@ -420,13 +420,15 @@ async function validateClapayTransaction(
     (item) => item.code.trim().toUpperCase() === record.country.trim().toUpperCase(),
   );
   const providerCurrency = String(data.currency || data.transaction_currency || "").trim().toUpperCase();
+  const currencyMatches = !providerCurrency ||
+    providerCurrency === configuredCountry?.currency.trim().toUpperCase();
   return (
     String(data.transaction_id || "").trim() === record.clapayTransactionId &&
     Number(data.amount) === expectedAmount &&
     country === record.country.trim().toUpperCase() &&
     transactionMethod === method &&
     Boolean(configuredCountry?.currency) &&
-    providerCurrency === configuredCountry?.currency.trim().toUpperCase()
+    currencyMatches
   );
 }
 
@@ -2306,6 +2308,7 @@ export async function registerRoutes(
         });
       }
       if (result.transaction_id && String(result.transaction_id) !== transactionId) {
+        await storage.updateDeposit(deposit.id, { clapaySignature: signature });
         return res.status(502).json({
           message: "Clapay a renvoyé une référence de transaction inattendue. Ne relancez pas le paiement.",
           depositId: deposit.id,
