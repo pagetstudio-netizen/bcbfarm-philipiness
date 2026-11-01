@@ -53,6 +53,16 @@ export async function seed() {
       ADD COLUMN IF NOT EXISTS "drimpay_external_ref" text
   `);
   await db.execute(sql`
+    ALTER TABLE "deposits"
+      ADD COLUMN IF NOT EXISTS "clapay_transaction_id" text,
+      ADD COLUMN IF NOT EXISTS "clapay_signature" text
+  `);
+  await db.execute(sql`
+    ALTER TABLE "withdrawals"
+      ADD COLUMN IF NOT EXISTS "clapay_transaction_id" text,
+      ADD COLUMN IF NOT EXISTS "clapay_signature" text
+  `);
+  await db.execute(sql`
     CREATE INDEX IF NOT EXISTS "deposits_drimpay_reference_idx" ON "deposits" ("drimpay_reference")
   `);
   await db.execute(sql`
@@ -63,6 +73,18 @@ export async function seed() {
   `);
   await db.execute(sql`
     CREATE INDEX IF NOT EXISTS "withdrawals_drimpay_external_ref_idx" ON "withdrawals" ("drimpay_external_ref")
+  `);
+  await db.execute(sql`
+    CREATE INDEX IF NOT EXISTS "deposits_clapay_transaction_id_idx" ON "deposits" ("clapay_transaction_id")
+  `);
+  await db.execute(sql`
+    CREATE INDEX IF NOT EXISTS "deposits_clapay_signature_idx" ON "deposits" ("clapay_signature")
+  `);
+  await db.execute(sql`
+    CREATE INDEX IF NOT EXISTS "withdrawals_clapay_transaction_id_idx" ON "withdrawals" ("clapay_transaction_id")
+  `);
+  await db.execute(sql`
+    CREATE INDEX IF NOT EXISTS "withdrawals_clapay_signature_idx" ON "withdrawals" ("clapay_signature")
   `);
 
   // Ensure countries table exists
@@ -282,6 +304,10 @@ export async function seed() {
     { key: "inpayEnabled", value: "false" },
     { key: "inpayChannelName", value: "InPay" },
     { key: "inpayCountries", value: "" },
+    { key: "clapayPayinEnabled", value: "false" },
+    { key: "clapayPayinCountries", value: "" },
+    { key: "clapayPayoutEnabled", value: "false" },
+    { key: "clapayPayoutCountries", value: "" },
   ];
 
   for (const settingData of requiredSettings) {

@@ -95,6 +95,30 @@ export default function AdminDeposits() {
     onSettled: () => setProcessingId(null),
   });
 
+  const clapayStatusMutation = useMutation({
+    mutationFn: async (id: number) => {
+      setProcessingId(id);
+      const response = await fetch(`/api/admin/deposits/${id}/clapay/status`, {
+        method: "POST",
+        credentials: "include",
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || `Erreur ${response.status}`);
+      return data as { status: string; providerStatus?: string };
+    },
+    onSuccess: ({ status, providerStatus }) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/deposits"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/stats"] });
+      const checkedStatus = providerStatus || status;
+      const label = checkedStatus === "approved" ? "confirmé" : checkedStatus === "rejected" ? "refusé" : "toujours en traitement";
+      toast({ title: "Statut ClaPay vérifié", description: `Le dépôt est ${label}.` });
+    },
+    onError: (error: any) => {
+      toast({ title: "Erreur ClaPay", description: error.message, variant: "destructive" });
+    },
+    onSettled: () => setProcessingId(null),
+  });
+
   const filteredDeposits = deposits?.filter(d =>
     d.accountNumber.includes(filter) ||
     d.user.phone.includes(filter) ||
@@ -104,6 +128,7 @@ export default function AdminDeposits() {
     ((d as any).inpayOrderNumber && (d as any).inpayOrderNumber.toLowerCase().includes(filter.toLowerCase())) ||
     ((d as any).drimpayReference && (d as any).drimpayReference.toLowerCase().includes(filter.toLowerCase())) ||
     ((d as any).drimpayOrderId && (d as any).drimpayOrderId.toLowerCase().includes(filter.toLowerCase())) ||
+    (d.clapayTransactionId && d.clapayTransactionId.toLowerCase().includes(filter.toLowerCase())) ||
     ((d as any).channelName && (d as any).channelName.toLowerCase().includes(filter.toLowerCase())) ||
     getTransactionOrderNumber("deposit", d.id).includes(filter.toLowerCase()) ||
     String(d.id).includes(filter)
@@ -158,6 +183,7 @@ export default function AdminDeposits() {
             const isManual = !!(deposit as any).paymentNumberId || !!(deposit as any).channelName;
             const isAshtech = !!(deposit as any).ashtechTransactionId || String((deposit as any).ashtechReference || "").startsWith("paget-studio-");
             const isDrimPay = !!(deposit as any).drimpayReference || !!(deposit as any).drimpayOrderId;
+            const isClapay = !!deposit.clapayTransactionId;
             const ashtechExpired = isAshtech && (deposit.status === "rejected" || Date.now() - new Date(deposit.createdAt).getTime() >= 3 * 60 * 60 * 1000);
             return (
               <Card key={deposit.id} className={deposit.status === "pending" ? "border-yellow-400/50" : ""}>
@@ -253,6 +279,12 @@ export default function AdminDeposits() {
                         <p className="font-mono font-medium">{(deposit as any).drimpayOrderId}</p>
                       </div>
                     )}
+                    {deposit.clapayTransactionId && (
+                      <div className="col-span-2">
+                        <p className="text-muted-foreground text-xs">Référence ClaPay</p>
+                        <p className="font-mono font-medium">{deposit.clapayTransactionId}</p>
+                      </div>
+                    )}
                     {isAshtech && ashtechExpired && deposit.status !== "approved" && (
                       <div className="col-span-2 rounded-lg bg-red-50 dark:bg-red-950 p-2 text-xs text-red-700 dark:text-red-300">
                         Transaction non confirmée après 3 heures. Vous pouvez la valider manuellement après vérification.
@@ -293,7 +325,7 @@ export default function AdminDeposits() {
                   )}
 
                   {/* Actions */}
-                  {(deposit.status === "pending" || deposit.status === "processing" || ((isAshtech || isDrimPay) && deposit.status === "rejected")) && (
+                  {(deposit.status === "pending" || deposit.status === "processing" || ((isAshtech || isDrimPay || isClapay) && deposit.status === "rejected")) && (
                     <div className="flex gap-2">
                       {isDrimPay && (
                         <Button
@@ -309,6 +341,20 @@ export default function AdminDeposits() {
                             : <><RefreshCw className="w-4 h-4 mr-1" />Vérifier DrimPay</>}
                         </Button>
                       )}
+                      {isClapay && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="flex-1"
+                          onClick={() => clapayStatusMutation.mutate(deposit.id)}
+                          disabled={processingId === deposit.id}
+                          data-testid={`button-check-clapay-deposit-${deposit.id}`}
+                        >
+                          {processingId === deposit.id
+                            ? <Loader2 className="w-4 h-4 animate-spin" />
+                            : <><RefreshCw className="w-4 h-4 mr-1" />Vérifier ClaPay</>}
+                        </Button>
+                      )}
                       <Button
                         size="sm"
                         className="flex-1 bg-green-600 hover:bg-green-700 text-white"
@@ -316,7 +362,7 @@ export default function AdminDeposits() {
                         disabled={processingId === deposit.id}
                         data-testid={`button-approve-${deposit.id}`}
                       >
-                        {processingId === deposit.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Check className="w-4 h-4 mr-1" />{(isAshtech || isDrimPay) && deposit.status === "rejected" ? "Valider malgré l'échec" : "Valider"}</>}
+                        {processingId === deposit.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Check className="w-4 h-4 mr-1" />{(isAshtech || isDrimPay || isClapay) && deposit.status === "rejected" ? "Valider malgré l'échec" : "Valider"}</>}
                       </Button>
                       <Button
                         size="sm"

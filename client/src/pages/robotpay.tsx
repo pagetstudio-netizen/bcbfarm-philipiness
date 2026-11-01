@@ -9,7 +9,7 @@ import EmptyState from "@/components/empty-state";
 import type { ApiCountry } from "@/lib/countries";
 import type { PaymentNumber } from "@shared/schema";
 
-type Provider = "ashtech" | "sendavapay" | "drimpay";
+type Provider = "ashtech" | "sendavapay" | "drimpay" | "clapay";
 type Operator = { id?: string; name?: string; operator?: string; slug?: string; code?: string; requiresOtp?: boolean; status?: string; provider?: Provider; manualNumber?: PaymentNumber };
 type ProviderInfo = { provider: Provider; name: string; providers?: Array<{ provider: Provider; name: string }> };
 const BANK_CLOSED_MESSAGE = "La banque n'est pas ouverte pour le moment.";
@@ -54,6 +54,7 @@ export default function RobotPayPage() {
   const [ussd, setUssd] = useState("");
   const [message, setMessage] = useState("");
   const [redirectUrl, setRedirectUrl] = useState("");
+  const [clapayPaymentOtp, setClapayPaymentOtp] = useState("");
   const [paymentLinkUnavailable, setPaymentLinkUnavailable] = useState(false);
   const [status, setStatus] = useState("pending");
   const [paymentProof, setPaymentProof] = useState("");
@@ -123,6 +124,16 @@ export default function RobotPayPage() {
     },
     enabled: !!providerInfo && availableProviders.some(item => item.provider === "drimpay") && !!country,
   });
+  const { data: clapayData, isLoading: clapayLoading, error: clapayError } = useQuery<{ country: string; operators: Operator[] }>({
+    queryKey: ["/api/clapay/operators", country],
+    queryFn: async () => {
+      const response = await fetch(`/api/clapay/operators/${encodeURIComponent(country)}`, { credentials: "include" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Impossible de charger les opérateurs ClaPay");
+      return data;
+    },
+    enabled: !!providerInfo && availableProviders.some(item => item.provider === "clapay") && !!country,
+  });
   const ashtechCountryList = Array.isArray(ashtechData)
     ? ashtechData
     : Array.isArray((ashtechData as any)?.countries)
@@ -140,9 +151,12 @@ export default function RobotPayPage() {
   const drimpayOperators: Operator[] = availableProviders.some(item => item.provider === "drimpay")
     ? (drimpayData?.operators || []).map(operator => ({ ...operator, provider: "drimpay" as const }))
     : [];
+  const clapayOperators: Operator[] = availableProviders.some(item => item.provider === "clapay")
+    ? (clapayData?.operators || []).map(operator => ({ ...operator, provider: "clapay" as const }))
+    : [];
   // When enabled for the country, DrimPay is selected automatically for its
   // supported operators. AshTechPay and SendavaPay remain the existing fallbacks.
-  const automaticOperators: Operator[] = [...drimpayOperators, ...ashtechOperators, ...sendavaOperators];
+  const automaticOperators: Operator[] = [...clapayOperators, ...drimpayOperators, ...ashtechOperators, ...sendavaOperators];
   const normalizeOperatorName = (value: unknown) =>
     String(value || "")
       .normalize("NFD")
@@ -191,9 +205,9 @@ export default function RobotPayPage() {
         manualNumber: number,
       })),
   ];
-  const loadingOperators = manualNumbersLoading || providerLoading || sendavaLoading || ashtechLoading || drimpayLoading;
+  const loadingOperators = manualNumbersLoading || providerLoading || sendavaLoading || ashtechLoading || drimpayLoading || clapayLoading;
   const lastPaymentQueryError = useRef<unknown>(null);
-  const paymentQueryError = providerInfoError || manualNumbersError || sendavaError || ashtechError || drimpayError;
+  const paymentQueryError = providerInfoError || manualNumbersError || sendavaError || ashtechError || drimpayError || clapayError;
 
   useEffect(() => {
     if (!paymentQueryError) {
@@ -303,6 +317,38 @@ export default function RobotPayPage() {
       variant: "destructive",
     }),
   });
+  const clapayMutation = useMutation({
+    mutationFn: async () => {
+      if (!operator?.id) throw new Error("Sélectionnez un opérateur");
+      const response = await apiRequest("POST", "/api/clapay/payin", {
+        amount,
+        country,
+        operator: operator.id,
+        phone: paymentPhone,
+        paymentSource: "robotpay",
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Initiation ClaPay impossible");
+      return data;
+    },
+    onSuccess: (data) => {
+      setDepositId(data.depositId);
+      setRedirectUrl(typeof data.paymentUrl === "string" ? data.paymentUrl : "");
+      setPaymentLinkUnavailable(Boolean(data.paymentLinkUnavailable));
+      setClapayPaymentOtp(typeof data.paymentOtp === "string" ? data.paymentOtp : "");
+      setMessage(data.message || "");
+      setStatus(data.status || "processing");
+      setStep(data.status === "approved" ? 3 : 2);
+      if (data.status === "approved") {
+        queryClient.invalidateQueries({ queryKey: ["/api/deposits/history"] });
+      }
+    },
+    onError: (error: any) => toast({
+      title: "Erreur de paiement",
+      description: error.message || BANK_CLOSED_MESSAGE,
+      variant: "destructive",
+    }),
+  });
   const manualMutation = useMutation({
     mutationFn: async () => {
       const number = operator?.manualNumber;
@@ -344,8 +390,12 @@ export default function RobotPayPage() {
         ? `/api/deposits/${depositId}/ashtechpay-status?source=robotpay`
         : activeProvider === "drimpay"
           ? `/api/deposits/${depositId}/drimpay-status`
-          : `/api/deposits/${depositId}/sendavapay-status?source=robotpay`;
-      const res = await fetch(url, { credentials: "include" });
+          : activeProvider === "clapay"
+            ? `/api/deposits/${depositId}/clapay-status`
+            : `/api/deposits/${depositId}/sendavapay-status?source=robotpay`;
+      const res = await fetch(url, activeProvider === "clapay"
+        ? { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}", credentials: "include" }
+        : { credentials: "include" });
       const data = await res.json();
       if (!res.ok) {
         clearInterval(timer);
@@ -354,6 +404,10 @@ export default function RobotPayPage() {
         return;
       }
       setStatus(data.status);
+      if (data.checkLimitReached) {
+        clearInterval(timer);
+        setMessage("La vérification automatique est terminée. Le statut reste vérifiable par l’administration.");
+      }
       if (data.status === "approved") { setStep(3); clearInterval(timer); queryClient.invalidateQueries({ queryKey: ["/api/deposits/history"] }); }
       if (data.status === "rejected") { clearInterval(timer); toast({ title: "Erreur de paiement", description: BANK_CLOSED_MESSAGE, variant: "destructive" }); }
     }, 5000);
@@ -372,6 +426,7 @@ export default function RobotPayPage() {
     else {
       if (activeProvider === "ashtech") ashtechMutation.mutate(undefined);
       else if (activeProvider === "drimpay") drimpayMutation.mutate();
+      else if (activeProvider === "clapay") clapayMutation.mutate();
       else sendavaMutation.mutate();
     }
   };
@@ -385,7 +440,7 @@ export default function RobotPayPage() {
     if (!res.ok) { toast({ title: "Erreur de paiement", description: BANK_CLOSED_MESSAGE, variant: "destructive" }); return; }
     setStep(2); setStatus("processing");
   };
-  const busy = sendavaMutation.isPending || ashtechMutation.isPending || drimpayMutation.isPending || manualMutation.isPending;
+  const busy = sendavaMutation.isPending || ashtechMutation.isPending || drimpayMutation.isPending || clapayMutation.isPending || manualMutation.isPending;
 
   const copyPaymentNumber = async () => {
     const number = operator?.manualNumber;
@@ -492,7 +547,47 @@ export default function RobotPayPage() {
           )}
           {step === 2 && (
             <div className="space-y-5 text-center">
-              {redirectUrl ? <><p className="text-gray-700">{message || "Ouvrez la page sécurisée pour terminer votre paiement."}</p><a href={redirectUrl} target="_blank" rel="noreferrer" className="block rounded-lg bg-[#1486d8] text-white py-3 font-semibold">Ouvrir la page de paiement</a></> : (otpToken || ashtechOtpRequired) ? <>{ussd && <p className="rounded-lg border border-orange-200 bg-orange-50 px-3 py-3 text-center font-mono text-xl font-bold tracking-widest text-[#00a526]">{ussd}</p>}<p className="text-sm text-gray-600">{ussd ? "Composez ce code sur votre téléphone pour obtenir le code OTP, puis saisissez-le ci-dessous." : "Un code OTP vous a été envoyé. Saisissez-le ci-dessous."}</p><input value={activeProvider === "ashtech" ? ashtechOtp : otp} onChange={e => activeProvider === "ashtech" ? setAshtechOtp(e.target.value.replace(/\D/g, "")) : setOtp(e.target.value)} inputMode="numeric" placeholder="Saisissez le code OTP" className="w-full border rounded-lg p-3 text-center text-xl" /><button onClick={submitOtp} disabled={busy} className="w-full rounded-lg bg-[#1486d8] py-3 font-semibold text-white disabled:opacity-50">Confirmer</button></> : <><ShieldCheck className="mx-auto h-16 w-16 animate-pulse text-green-400" /><p className="font-semibold text-lg">{status === "rejected" ? "Paiement échoué" : "Paiement en cours de traitement"}</p><p className="text-sm text-gray-500">{status === "rejected" ? BANK_CLOSED_MESSAGE : "Votre paiement est en cours de traitement. Veuillez patienter."}</p></>}
+              {status === "rejected" ? (
+                <><ShieldCheck className="mx-auto h-16 w-16 text-red-500" /><p className="font-semibold text-lg">Paiement échoué</p><p className="text-sm text-gray-500">{BANK_CLOSED_MESSAGE}</p></>
+              ) : (
+                <>
+                  {clapayPaymentOtp && (
+                    <div className="space-y-2 rounded-lg border border-blue-200 bg-blue-50 p-4 text-left">
+                      <p className="text-sm font-semibold text-gray-800">Code d’achat MyNita</p>
+                      <div className="flex items-center justify-between gap-3 rounded bg-white p-3">
+                        <code className="break-all text-lg font-bold tracking-wide text-blue-800">{clapayPaymentOtp}</code>
+                        <button
+                          type="button"
+                          onClick={() => navigator.clipboard.writeText(clapayPaymentOtp)}
+                          className="shrink-0 rounded border px-3 py-2 text-sm font-semibold"
+                        >
+                          Copier
+                        </button>
+                      </div>
+                      <p className="text-sm text-gray-600">{message || "Saisissez ce code dans l’application MyNita pour finaliser le paiement."}</p>
+                    </div>
+                  )}
+                  {redirectUrl && (
+                    <>
+                      <p className="text-gray-700">{message || "Ouvrez la page sécurisée pour terminer votre paiement."}</p>
+                      <a href={redirectUrl} target="_blank" rel="noopener noreferrer" className="block rounded-lg bg-[#1486d8] py-3 font-semibold text-white">
+                        {operator?.id === "WAVE" ? "Continuer vers Wave" : "Ouvrir la page de paiement"}
+                      </a>
+                    </>
+                  )}
+                  {paymentLinkUnavailable && (
+                    <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
+                      Le lien sécurisé n’a pas été reçu. Votre demande reste en vérification; ne relancez pas le paiement.
+                    </p>
+                  )}
+                  {!redirectUrl && !clapayPaymentOtp && (otpToken || ashtechOtpRequired) && (
+                    <>{ussd && <p className="rounded-lg border border-orange-200 bg-orange-50 px-3 py-3 text-center font-mono text-xl font-bold tracking-widest text-[#00a526]">{ussd}</p>}<p className="text-sm text-gray-600">{ussd ? "Composez ce code sur votre téléphone pour obtenir le code OTP, puis saisissez-le ci-dessous." : "Un code OTP vous a été envoyé. Saisissez-le ci-dessous."}</p><input value={activeProvider === "ashtech" ? ashtechOtp : otp} onChange={e => activeProvider === "ashtech" ? setAshtechOtp(e.target.value.replace(/\D/g, "")) : setOtp(e.target.value)} inputMode="numeric" placeholder="Saisissez le code OTP" className="w-full border rounded-lg p-3 text-center text-xl" /><button onClick={submitOtp} disabled={busy} className="w-full rounded-lg bg-[#1486d8] py-3 font-semibold text-white disabled:opacity-50">Confirmer</button></>
+                  )}
+                  {!redirectUrl && !clapayPaymentOtp && !otpToken && !ashtechOtpRequired && (
+                    <><ShieldCheck className="mx-auto h-16 w-16 animate-pulse text-green-400" /><p className="font-semibold text-lg">Paiement en cours de traitement</p><p className="text-sm text-gray-500">{message || "Votre paiement est en cours de traitement. Veuillez patienter."}</p></>
+                  )}
+                </>
+              )}
             </div>
           )}
           {step === 3 && (manualSubmitted ? <div className="space-y-5 py-5 text-center"><Check className="mx-auto h-24 w-24 rounded-full bg-green-500 p-4 text-white" /><h2 className="text-xl text-gray-700">Demande envoyée</h2><p className="text-sm text-gray-500">{telegramNotificationFailed ? `Votre demande #${depositId ?? ""} est enregistrée, mais la notification Telegram n’a pas pu être envoyée. Ne refaites pas le paiement ; contactez l’administration.` : "Votre référence ou message de paiement a été transmis à l’administration. Le dépôt sera crédité après vérification."}</p><div className="rounded bg-gray-100 p-3 text-left text-sm leading-7 text-gray-700"><b>Opérateur :</b> {operator?.name}<br /><b>Montant :</b> {amount.toLocaleString()} {currency}<br /><b>Référence :</b> {depositId ? `#${depositId}` : "En attente"}<br /><b>Statut :</b> En attente de validation</div><button onClick={() => navigate("/")} className="text-lg text-[#4b91ef]">Retourner sur le site</button></div> : <div className="space-y-5 py-5 text-center"><div className="text-left border-b pb-3 text-xl text-gray-700">ROBOTPAY - {countryInfo?.name || country}</div><p className="text-left text-2xl text-gray-900">{amount.toLocaleString()} {currency}</p><Check className="w-24 h-24 mx-auto rounded-full bg-green-500 p-4 text-white" /><h2 className="text-xl text-gray-600">Votre paiement a été approuvé</h2><div className="rounded bg-gray-200 p-3 text-left text-sm leading-7 text-gray-700"><b>Payeur :</b> {phone}<br /><b>ID Transaction :</b> {transactionReference}<br /><b>Date Paiement :</b> {new Date().toLocaleString("fr-FR")}</div><p className="pt-12 text-gray-500">🔒 Sécurisé par <b className="text-[#174d79]">ROBOTPAY</b></p><button onClick={() => navigate("/")} className="text-lg text-[#4b91ef]">Retourner sur le site</button></div>)}

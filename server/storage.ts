@@ -25,6 +25,7 @@ import { eq, and, asc, desc, sql, gte, lte, or, isNull, inArray, lt, ne } from "
 import { hashPassword } from "./password-utils";
 
 const DRIMPAY_STATUS_CHECK_SETTING_PREFIX = "__internal_drimpay_status_checks:";
+const CLAPAY_STATUS_CHECK_SETTING_PREFIX = "__internal_clapay_status_checks:";
 
 function productTermsAtPurchase(product: Product, userProduct: UserProduct): Product {
   return {
@@ -109,6 +110,8 @@ export interface IStorage {
   getDepositBySendavapayReference(reference: string): Promise<Deposit | undefined>;
   getDepositByDrimPayReference(reference: string): Promise<Deposit | undefined>;
   getDepositByDrimPayOrderId(orderId: string): Promise<Deposit | undefined>;
+  getDepositByClapaySignature(signature: string): Promise<Deposit | undefined>;
+  getDepositByClapayTransactionId(transactionId: string): Promise<Deposit | undefined>;
   getDepositByInpayOutTradeNo(reference: string): Promise<Deposit | undefined>;
   getDepositByWestpayReference(reference: string): Promise<Deposit | undefined>;
   getDepositByAshtechReference(reference: string): Promise<Deposit | undefined>;
@@ -117,6 +120,8 @@ export interface IStorage {
   getPendingDrimPayDeposits(): Promise<Deposit[]>;
   incrementDrimPayStatusCheckCount(depositId: number): Promise<number>;
   clearDrimPayStatusCheckCount(depositId: number): Promise<void>;
+  incrementClapayStatusCheckCount(depositId: number): Promise<number>;
+  clearClapayStatusCheckCount(depositId: number): Promise<void>;
   claimDepositApproval(id: number): Promise<Deposit | undefined>;
   claimDepositRejection(id: number): Promise<Deposit | undefined>;
   claimAdminDepositApproval(id: number, processedBy: number): Promise<Deposit | undefined>;
@@ -134,6 +139,10 @@ export interface IStorage {
   getWithdrawal(id: number): Promise<Withdrawal | undefined>;
   getWithdrawalByInpayOutTradeNo(reference: string): Promise<Withdrawal | undefined>;
   getWithdrawalByDrimPayReference(reference: string): Promise<Withdrawal | undefined>;
+  getWithdrawalByClapaySignature(signature: string): Promise<Withdrawal | undefined>;
+  getWithdrawalByClapayTransactionId(transactionId: string): Promise<Withdrawal | undefined>;
+  claimClapayWithdrawal(id: number, transactionId: string): Promise<Withdrawal | undefined>;
+  releaseClapayWithdrawal(id: number, transactionId: string): Promise<Withdrawal | undefined>;
   claimDrimPayWithdrawal(id: number, externalRef: string): Promise<Withdrawal | undefined>;
   releaseDrimPayWithdrawal(id: number, externalRef: string): Promise<Withdrawal | undefined>;
   claimPpayProsWithdrawal(id: number, merchantOrderNo: string): Promise<Withdrawal | undefined>;
@@ -1088,6 +1097,16 @@ export class DatabaseStorage implements IStorage {
     return deposit;
   }
 
+  async getDepositByClapaySignature(signature: string): Promise<Deposit | undefined> {
+    const [deposit] = await db.select().from(deposits).where(eq(deposits.clapaySignature, signature));
+    return deposit;
+  }
+
+  async getDepositByClapayTransactionId(transactionId: string): Promise<Deposit | undefined> {
+    const [deposit] = await db.select().from(deposits).where(eq(deposits.clapayTransactionId, transactionId));
+    return deposit;
+  }
+
   async getDepositByInpayOutTradeNo(reference: string): Promise<Deposit | undefined> {
     const [deposit] = await db.select().from(deposits).where(eq(deposits.inpayOutTradeNo, reference));
     return deposit;
@@ -1141,6 +1160,27 @@ export class DatabaseStorage implements IStorage {
 
   async clearDrimPayStatusCheckCount(depositId: number): Promise<void> {
     const key = `${DRIMPAY_STATUS_CHECK_SETTING_PREFIX}${depositId}`;
+    await db.delete(platformSettings).where(eq(platformSettings.key, key));
+  }
+
+  async incrementClapayStatusCheckCount(depositId: number): Promise<number> {
+    const key = `${CLAPAY_STATUS_CHECK_SETTING_PREFIX}${depositId}`;
+    const [counter] = await db.insert(platformSettings).values({
+      key,
+      value: "1",
+      modifiedAt: new Date(),
+    }).onConflictDoUpdate({
+      target: platformSettings.key,
+      set: {
+        value: sql`(${platformSettings.value}::integer + 1)::text`,
+        modifiedAt: new Date(),
+      },
+    }).returning({ value: platformSettings.value });
+    return Number(counter.value);
+  }
+
+  async clearClapayStatusCheckCount(depositId: number): Promise<void> {
+    const key = `${CLAPAY_STATUS_CHECK_SETTING_PREFIX}${depositId}`;
     await db.delete(platformSettings).where(eq(platformSettings.key, key));
   }
 
@@ -1332,6 +1372,45 @@ export class DatabaseStorage implements IStorage {
       eq(withdrawals.drimpayReference, reference),
       eq(withdrawals.drimpayExternalRef, reference),
     ));
+    return withdrawal;
+  }
+
+  async getWithdrawalByClapaySignature(signature: string): Promise<Withdrawal | undefined> {
+    const [withdrawal] = await db.select().from(withdrawals).where(eq(withdrawals.clapaySignature, signature));
+    return withdrawal;
+  }
+
+  async getWithdrawalByClapayTransactionId(transactionId: string): Promise<Withdrawal | undefined> {
+    const [withdrawal] = await db.select().from(withdrawals).where(eq(withdrawals.clapayTransactionId, transactionId));
+    return withdrawal;
+  }
+
+  async claimClapayWithdrawal(id: number, transactionId: string): Promise<Withdrawal | undefined> {
+    const [withdrawal] = await db.update(withdrawals)
+      .set({
+        status: "processing",
+        clapayTransactionId: transactionId,
+        clapaySignature: null,
+      })
+      .where(and(
+        eq(withdrawals.id, id),
+        eq(withdrawals.status, "pending"),
+        isNull(withdrawals.clapayTransactionId),
+      ))
+      .returning();
+    return withdrawal;
+  }
+
+  async releaseClapayWithdrawal(id: number, transactionId: string): Promise<Withdrawal | undefined> {
+    const [withdrawal] = await db.update(withdrawals)
+      .set({ status: "pending", clapayTransactionId: null, clapaySignature: null })
+      .where(and(
+        eq(withdrawals.id, id),
+        eq(withdrawals.status, "processing"),
+        eq(withdrawals.clapayTransactionId, transactionId),
+        isNull(withdrawals.clapaySignature),
+      ))
+      .returning();
     return withdrawal;
   }
 
@@ -1839,7 +1918,10 @@ export class DatabaseStorage implements IStorage {
     const allSettings = await db.select().from(platformSettings);
     const result: Record<string, string> = {};
     for (const s of allSettings) {
-      if (s.key.startsWith(DRIMPAY_STATUS_CHECK_SETTING_PREFIX)) continue;
+      if (
+        s.key.startsWith(DRIMPAY_STATUS_CHECK_SETTING_PREFIX) ||
+        s.key.startsWith(CLAPAY_STATUS_CHECK_SETTING_PREFIX)
+      ) continue;
       result[s.key] = s.value;
     }
     return result;

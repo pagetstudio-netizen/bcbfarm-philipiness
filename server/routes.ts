@@ -4,7 +4,7 @@ import { randomInt, timingSafeEqual } from "node:crypto";
 import session from "express-session";
 import { storage } from "./storage";
 import { databaseUrl, pool } from "./db";
-import { registerSchema, loginSchema, depositSchema, walletSchema, phoneNumberSchema, type Product, type User, type Withdrawal } from "@shared/schema";
+import { registerSchema, loginSchema, depositSchema, walletSchema, phoneNumberSchema, type Deposit, type Product, type User, type Withdrawal } from "@shared/schema";
 import {
   changeUserPassword,
   resetUserPassword,
@@ -94,6 +94,23 @@ import {
   verifyAshtechWebhookSignature,
 } from "./ashtechpay";
 import { resolvePaymentWebhookBaseUrl } from "./payment-webhook-url";
+import {
+  clapayCheckStatus,
+  clapayGetBalance,
+  clapayGetCountryData,
+  clapayGetOperators,
+  clapayInitiatePayment,
+  filterConfiguredClapayOperators,
+  isClapayConfigured,
+  isClapayCountry,
+  isClapayWebhookConfigured,
+  mapClapayStatus,
+  normalizeClapayPhone,
+  validateClapayPaymentUrl,
+  verifyClapayWebhookSignature,
+  getClapayWebhookSecrets,
+  type ClapayMethod,
+} from "./clapay";
 import {
   createDrimPayReference,
   drimPayGetBalance,
@@ -320,6 +337,20 @@ function isDrimPayCountryEnabled(
   return enabled && countries.includes(normalizedCountry) && isDrimPayCountry(normalizedCountry);
 }
 
+function isClapayCountryEnabled(
+  settings: Record<string, string>,
+  kind: "Payin" | "Payout",
+  country: string,
+) {
+  const normalizedCountry = country.trim().toUpperCase();
+  const enabled = settings[`clapay${kind}Enabled`] === "true";
+  const countries = (settings[`clapay${kind}Countries`] || "")
+    .split(",")
+    .map((code) => code.trim().toUpperCase())
+    .filter(Boolean);
+  return enabled && countries.includes(normalizedCountry) && isClapayCountry(normalizedCountry);
+}
+
 function getRouteParam(value: string | string[]): string {
   return Array.isArray(value) ? value[0] ?? "" : value;
 }
@@ -365,6 +396,84 @@ async function creditApprovedDeposit(deposit: {
       `Pays : ${formatTelegramValue(user.country)}`,
     ].join("\n"),
   ).catch((error) => console.error("[telegram] deposit notification failed:", error.message));
+}
+
+function unwrapClapayResponse(response: Record<string, any>): Record<string, any> {
+  const data = response.data;
+  return data && typeof data === "object" && !Array.isArray(data)
+    ? data as Record<string, any>
+    : response;
+}
+
+async function validateClapayTransaction(
+  record: Pick<Deposit, "amount" | "country" | "clapayTransactionId"> | Pick<Withdrawal, "netAmount" | "country" | "clapayTransactionId">,
+  response: Record<string, any>,
+  method: ClapayMethod,
+): Promise<boolean> {
+  const data = unwrapClapayResponse(response);
+  const expectedAmount = method === "MERCHANT"
+    ? (record as Pick<Deposit, "amount" | "country" | "clapayTransactionId">).amount
+    : (record as Pick<Withdrawal, "netAmount" | "country" | "clapayTransactionId">).netAmount;
+  const country = String(data.transaction_country_code || data.country_code || "").trim().toUpperCase();
+  const transactionMethod = String(data.transaction_method || data.method || "").trim().toUpperCase();
+  const configuredCountry = (await storage.getCountries()).find(
+    (item) => item.code.trim().toUpperCase() === record.country.trim().toUpperCase(),
+  );
+  const providerCurrency = String(data.currency || data.transaction_currency || "").trim().toUpperCase();
+  return (
+    String(data.transaction_id || "").trim() === record.clapayTransactionId &&
+    Number(data.amount) === expectedAmount &&
+    country === record.country.trim().toUpperCase() &&
+    transactionMethod === method &&
+    Boolean(configuredCountry?.currency) &&
+    providerCurrency === configuredCountry?.currency.trim().toUpperCase()
+  );
+}
+
+async function reconcileClapayDeposit(deposit: Deposit, response: Record<string, any>) {
+  if (!deposit.clapayTransactionId || !(await validateClapayTransaction(deposit, response, "MERCHANT"))) {
+    throw new Error("Les données vérifiées par Clapay ne correspondent pas à ce dépôt.");
+  }
+  const data = unwrapClapayResponse(response);
+  const status = mapClapayStatus(data.status);
+  if (status === "approved") {
+    const claimed = await storage.claimDepositApproval(deposit.id);
+    if (claimed) await creditApprovedDeposit(claimed, "Dépôt Mobile Money");
+    await storage.clearClapayStatusCheckCount(deposit.id).catch(() => undefined);
+    return await storage.getDeposit(deposit.id);
+  }
+  if (status === "rejected") {
+    await storage.claimDepositRejection(deposit.id);
+    await storage.clearClapayStatusCheckCount(deposit.id).catch(() => undefined);
+    return await storage.getDeposit(deposit.id);
+  }
+  return storage.updateDeposit(deposit.id, {
+    status: "processing",
+    ...(data.signature ? { clapaySignature: String(data.signature) } : {}),
+  });
+}
+
+const CLAPAY_MAX_USER_STATUS_CHECKS = 5;
+
+async function reconcileClapayWithdrawal(withdrawal: Withdrawal, response: Record<string, any>) {
+  if (!withdrawal.clapayTransactionId || !(await validateClapayTransaction(withdrawal, response, "CASHIN"))) {
+    throw new Error("Les données vérifiées par Clapay ne correspondent pas à ce retrait.");
+  }
+  const data = unwrapClapayResponse(response);
+  const status = mapClapayStatus(data.status);
+  if (status === "pending") {
+    return storage.updateWithdrawal(withdrawal.id, {
+      status: "processing",
+      ...(data.signature ? { clapaySignature: String(data.signature) } : {}),
+    });
+  }
+  const finalized = await storage.claimWithdrawalFinalization(withdrawal.id, status);
+  if (!finalized) return storage.getWithdrawal(withdrawal.id);
+  const updated = await storage.updateWithdrawal(withdrawal.id, {
+    clapaySignature: String(data.signature || withdrawal.clapaySignature || ""),
+  });
+  if (status === "rejected") await refundRejectedWithdrawal(updated, "Clapay");
+  return updated;
 }
 
 async function reconcileDrimPayDeposit(
@@ -514,6 +623,8 @@ const SENSITIVE_SETTING_KEYS = new Set([
   "omnipayCallbackKey",
   "westpayWebhookSecret",
   "ashtechWebhookSecret",
+  "clapayWebhookSecret",
+  "clapayWebhookUniqueKey",
 ]);
 const INPAY_COUNTRY_CODES = ["SN", "ML", "CI", "BF", "TG", "BJ", "GH", "CM", "CG", "KE", "TZ", "UG", "ZA"];
 const INPAY_MERCHANT_SETTING_KEYS = new Set(
@@ -535,6 +646,8 @@ const PUBLIC_SETTING_KEYS = new Set([
   "drimpayPayinEnabled", "drimpayPayoutEnabled",
   "drimpayPayinCountries", "drimpayPayoutCountries",
   "inpayEnabled", "inpayChannelName", "inpayCountries",
+  "clapayPayinEnabled", "clapayPayinCountries",
+  "clapayPayoutEnabled", "clapayPayoutCountries",
 ]);
 const ADMIN_SETTING_KEYS = new Set([
   ...Array.from(PUBLIC_SETTING_KEYS),
@@ -685,13 +798,15 @@ export async function registerRoutes(
     const isRobotPayRequest =
       /^\/api\/deposit\/provider(?:\/|$)/.test(path) ||
       /^\/api\/drimpay\/(?:operators|payin)(?:\/|$)/.test(path) ||
+      /^\/api\/clapay\/(?:operators|payin)(?:\/|$)/.test(path) ||
       /^\/api\/deposits\/\d+\/drimpay-status$/.test(path) ||
+      /^\/api\/deposits\/\d+\/clapay-status$/.test(path) ||
       (isRobotPaySource && /^\/api\/(?:deposits|payment-numbers|ashtechpay|sendavapay)(?:\/|$)/.test(path));
     const isPaymentRequest =
       /^\/api\/deposits(?:\/|$)/.test(path) ||
       /^\/api\/(?:payment-channels|payment-numbers|soleaspay\/services)(?:\/|$)/.test(path) ||
       /^\/api\/deposit\/provider(?:\/|$)/.test(path) ||
-      /^\/api\/(?:drimpay|ashtechpay|sendavapay)(?:\/|$)/.test(path);
+      /^\/api\/(?:drimpay|clapay|ashtechpay|sendavapay)(?:\/|$)/.test(path);
     if (!isPaymentRequest) return next();
 
     const originalJson = res.json.bind(res);
@@ -2080,6 +2195,240 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/clapay/operators/:country", requireAuth, async (req, res) => {
+    try {
+      const country = getRouteParam(req.params.country).trim().toUpperCase();
+      if (!isClapayConfigured() || !isClapayWebhookConfigured()) {
+        return res.status(503).json({ message: "Clapay n'est pas entièrement configuré sur le serveur." });
+      }
+      const settings = await storage.getSettings();
+      if (!isClapayCountryEnabled(settings, "Payin", country)) {
+        return res.status(403).json({ message: "Les paiements Clapay ne sont pas activés pour ce pays." });
+      }
+      const countryRecord = (await storage.getActiveCountries()).find(
+        (item) => item.code.trim().toUpperCase() === country,
+      );
+      if (!countryRecord) return res.status(404).json({ message: "Pays indisponible." });
+      await clapayGetCountryData(country);
+      const providerOperators = await clapayGetOperators(country);
+      const operators = filterConfiguredClapayOperators(
+        parseDrimPayOperators(countryRecord.operators),
+        providerOperators,
+        "MERCHANT",
+      );
+      res.json({ country, operators: operators.map((operator) => ({ ...operator, provider: "clapay" })) });
+    } catch (error: any) {
+      console.error("[clapay] operator catalog error:", error?.message || error);
+      res.status(502).json({ message: error.message || "Impossible de charger les opérateurs Clapay." });
+    }
+  });
+
+  app.post("/api/clapay/payin", requireAuth, async (req, res) => {
+    let depositId: number | undefined;
+    try {
+      const user = await storage.getUser(req.session.userId!);
+      if (!user) return res.status(401).json({ message: "Non authentifié." });
+      if (!isClapayConfigured() || !isClapayWebhookConfigured()) {
+        return res.status(503).json({ message: "Clapay n'est pas entièrement configuré sur le serveur." });
+      }
+      const settings = await storage.getSettings();
+      const country = String(req.body?.country || "").trim().toUpperCase();
+      if (!isClapayCountryEnabled(settings, "Payin", country)) {
+        return res.status(403).json({ message: "Les dépôts Clapay ne sont pas activés pour ce pays." });
+      }
+      const countryRecord = (await storage.getActiveCountries()).find(
+        (item) => item.code.trim().toUpperCase() === country,
+      );
+      if (!countryRecord) return res.status(400).json({ message: "Pays indisponible." });
+
+      const operatorId = String(req.body?.operator || "").trim().toUpperCase();
+      const providerOperators = await clapayGetOperators(country);
+      const configuredOperators = parseDrimPayOperators(countryRecord.operators);
+      const allowedOperators = filterConfiguredClapayOperators(configuredOperators, providerOperators, "MERCHANT");
+      const operator = allowedOperators.find((item) => item.id === operatorId);
+      if (!operator) return res.status(400).json({ message: "Opérateur non autorisé pour ce pays." });
+
+      const amount = Number(req.body?.amount);
+      const minDeposit = Number.parseInt(settings.minDeposit || "4000", 10);
+      if (!Number.isSafeInteger(amount) || amount <= 0 || amount < minDeposit) {
+        return res.status(400).json({ message: `Montant minimum : ${minDeposit.toLocaleString()} FCFA.` });
+      }
+      const countryData = await clapayGetCountryData(country);
+      const expectedPhoneLength = Number(countryData.phone_length || countryData.phoneLength || 0) || undefined;
+      const phone = normalizeClapayPhone(
+        String(req.body?.phone || ""),
+        countryRecord.phonePrefix,
+        expectedPhoneLength,
+      );
+      const baseUrl = getPaymentWebhookBaseUrl(req);
+      if (!baseUrl.startsWith("https://")) {
+        return res.status(400).json({ message: "Clapay exige des URLs publiques HTTPS pour le retour et le webhook." });
+      }
+      const deposit = await storage.createDeposit({
+        userId: user.id,
+        amount,
+        accountName: user.fullName,
+        accountNumber: `+${countryRecord.phonePrefix}${phone}`,
+        country,
+        paymentMethod: "Clapay",
+        channelName: "Clapay",
+        status: "processing",
+      });
+      depositId = deposit.id;
+      const transactionId = `SCOTGOLD-PAYIN-${deposit.id}`;
+      await storage.updateDeposit(deposit.id, { clapayTransactionId: transactionId });
+
+      const nameParts = String(user.fullName || "Client").trim().split(/\s+/);
+      const firstName = nameParts.shift() || "Client";
+      const lastName = nameParts.join(" ") || firstName;
+      const result = unwrapClapayResponse(await clapayInitiatePayment({
+        transaction_id: transactionId,
+        additional_infos: {
+          customer_email: `customer-${user.id}@example.invalid`,
+          customer_firstname: firstName,
+          customer_lastname: lastName,
+          customer_phone: phone,
+        },
+        amount,
+        callback_url: `${baseUrl}/api/webhooks/clapay`,
+        return_url: `${baseUrl}/deposit?clapay_return=1&depositId=${deposit.id}`,
+        country_code: country,
+        operators_code: [operator.id],
+        method: "MERCHANT",
+        tunnel: "CHECKOUTPAGE",
+      }));
+      const signature = String(result.signature || "").trim();
+      if (!signature) {
+        return res.status(502).json({
+          message: "Clapay n'a pas fourni la signature de suivi. Ne relancez pas le paiement; contactez l'administration.",
+          depositId: deposit.id,
+          statusCheckRequired: true,
+        });
+      }
+      if (result.transaction_id && String(result.transaction_id) !== transactionId) {
+        return res.status(502).json({
+          message: "Clapay a renvoyé une référence de transaction inattendue. Ne relancez pas le paiement.",
+          depositId: deposit.id,
+          statusCheckRequired: true,
+        });
+      }
+      await storage.updateDeposit(deposit.id, {
+        status: "processing",
+        clapaySignature: signature,
+        clapayTransactionId: transactionId,
+      });
+      const paymentUrl = validateClapayPaymentUrl(result.payment_url || result.payment_url_operator);
+      const paymentOtp = result.payment_otp === undefined || result.payment_otp === null
+        ? ""
+        : String(result.payment_otp);
+      return res.json({
+        depositId: deposit.id,
+        status: "processing",
+        paymentUrl: paymentUrl || "",
+        paymentLinkUnavailable: Boolean((result.payment_url || result.payment_url_operator) && !paymentUrl),
+        paymentOtp,
+        message: paymentOtp
+          ? "Saisissez le code d'achat affiché dans l'application MyNita pour terminer le paiement."
+          : paymentUrl
+            ? "Ouvrez la page sécurisée Clapay pour confirmer votre paiement."
+            : "Le paiement a été créé. Votre statut sera vérifié automatiquement.",
+      });
+    } catch (error: any) {
+      if (depositId && error?.providerRejected) {
+        await storage.updateDeposit(depositId, { status: "rejected", processedAt: new Date() }).catch(() => undefined);
+      }
+      console.error("[clapay] payin error:", error?.message || error);
+      return res.status(error?.providerRejected ? 400 : 502).json({
+        message: error.message || "Impossible d'initialiser le dépôt Clapay.",
+        ...(depositId && !error?.providerRejected ? { depositId, statusCheckRequired: true } : {}),
+      });
+    }
+  });
+
+  app.post("/api/deposits/:id/clapay-status", requireAuth, async (req, res) => {
+    try {
+      const deposit = await storage.getDeposit(Number.parseInt(getRouteParam(req.params.id), 10));
+      if (!deposit || !deposit.clapayTransactionId) {
+        return res.status(404).json({ message: "Dépôt Clapay introuvable." });
+      }
+      if (deposit.userId !== req.session.userId) return res.status(403).json({ message: "Accès refusé." });
+      if (!deposit.clapaySignature || ["approved", "rejected"].includes(deposit.status)) {
+        return res.json({ status: deposit.status });
+      }
+      const attempt = await storage.incrementClapayStatusCheckCount(deposit.id);
+      if (attempt > CLAPAY_MAX_USER_STATUS_CHECKS) {
+        return res.json({ status: deposit.status, checkLimitReached: true });
+      }
+      try {
+        const response = await clapayCheckStatus(deposit.clapaySignature);
+        const updated = await reconcileClapayDeposit(deposit, response);
+        const status = updated?.status || deposit.status;
+        return res.json({
+          status,
+          checkLimitReached: status === "processing" && attempt >= CLAPAY_MAX_USER_STATUS_CHECKS,
+        });
+      } catch (error: any) {
+        console.warn("[clapay] user status query unavailable:", error?.message || error);
+        return res.json({
+          status: deposit.status,
+          checkUnavailable: true,
+          checkLimitReached: attempt >= CLAPAY_MAX_USER_STATUS_CHECKS,
+        });
+      }
+    } catch (error: any) {
+      console.error("[clapay] user status error:", error?.message || error);
+      res.status(500).json({ message: "Impossible de vérifier ce dépôt." });
+    }
+  });
+
+  app.post("/api/webhooks/clapay", async (req, res) => {
+    try {
+      if (!isClapayWebhookConfigured()) {
+        return res.status(503).json({ message: "Secrets webhook Clapay non configurés." });
+      }
+      const { secret, uniqueKey } = getClapayWebhookSecrets();
+      const payload = req.body && typeof req.body === "object" && !Array.isArray(req.body)
+        ? req.body as Record<string, any>
+        : {};
+      if (!verifyClapayWebhookSignature(payload, req.get("Nowallet-Signature"), secret, uniqueKey)) {
+        return res.status(401).json({ message: "Signature de webhook invalide." });
+      }
+      const data = payload.data && typeof payload.data === "object"
+        ? payload.data as Record<string, any>
+        : payload;
+      const transactionId = String(data.transaction_id || "").trim();
+      const callbackSignature = String(data.signature || "").trim();
+      let deposit = transactionId
+        ? await storage.getDepositByClapayTransactionId(transactionId)
+        : undefined;
+      let withdrawal = transactionId
+        ? await storage.getWithdrawalByClapayTransactionId(transactionId)
+        : undefined;
+      if (!deposit && callbackSignature) deposit = await storage.getDepositByClapaySignature(callbackSignature);
+      if (!withdrawal && callbackSignature) withdrawal = await storage.getWithdrawalByClapaySignature(callbackSignature);
+      if (!deposit && !withdrawal) return res.json({ received: true });
+      if (deposit && withdrawal) {
+        return res.status(409).json({ message: "Référence Clapay ambiguë." });
+      }
+
+      const storedSignature = deposit?.clapaySignature || withdrawal?.clapaySignature;
+      if (!storedSignature) return res.json({ received: true });
+      if (callbackSignature && callbackSignature !== storedSignature) {
+        return res.status(401).json({ message: "La signature de transaction ne correspond pas." });
+      }
+      if (deposit && ["approved", "rejected"].includes(deposit.status)) return res.json({ received: true });
+      if (withdrawal && ["approved", "rejected"].includes(withdrawal.status)) return res.json({ received: true });
+
+      const verified = await clapayCheckStatus(storedSignature);
+      if (deposit) await reconcileClapayDeposit(deposit, verified);
+      if (withdrawal) await reconcileClapayWithdrawal(withdrawal, verified);
+      return res.json({ received: true });
+    } catch (error: any) {
+      console.error("[clapay webhook] processing error:", error?.message || error);
+      return res.status(502).json({ message: "La notification Clapay n'a pas pu être vérifiée." });
+    }
+  });
+
   // ── AshtechPay Direct API ───────────────────────────────────────────────────
   app.get("/api/ashtechpay/countries", requireAuth, async (_req, res) => {
     try {
@@ -3259,6 +3608,40 @@ export async function registerRoutes(
     }
   });
 
+  app.post("/api/admin/deposits/:id/clapay/status", requireAdmin, async (req, res) => {
+    const depositId = Number.parseInt(getRouteParam(req.params.id), 10);
+    try {
+      if (!isClapayConfigured()) {
+        return res.status(503).json({ message: "Clapay n'est pas configuré sur le serveur." });
+      }
+      const deposit = await storage.getDeposit(depositId);
+      if (!deposit || !deposit.clapayTransactionId) {
+        return res.status(404).json({ message: "Dépôt Clapay introuvable." });
+      }
+      if (!deposit.clapaySignature) {
+        return res.status(409).json({ message: "Clapay n'a pas encore fourni la signature de suivi." });
+      }
+      if (["approved", "rejected"].includes(deposit.status)) {
+        return res.json({ status: deposit.status });
+      }
+      const result = await clapayCheckStatus(deposit.clapaySignature);
+      const updated = await reconcileClapayDeposit(deposit, result);
+      await storage.logAdminAction(
+        req.session.userId!,
+        "check_clapay_deposit_status",
+        deposit.userId,
+        `Vérification du dépôt Clapay ${deposit.id}`,
+      );
+      return res.json({
+        status: updated?.status || deposit.status,
+        providerStatus: unwrapClapayResponse(result).status || "UNKNOWN",
+      });
+    } catch (error: any) {
+      console.error("[clapay] admin deposit status error:", error?.message || error);
+      return res.status(502).json({ message: error.message || "Impossible de vérifier le dépôt Clapay." });
+    }
+  });
+
   app.get("/api/admin/deposits/soleaspay-stats", requireAdmin, async (req, res) => {
     try {
       const allDeposits = await storage.getDeposits();
@@ -3617,6 +4000,149 @@ export async function registerRoutes(
     } catch (error: any) {
       console.error("[drimpay] payout status error:", error?.message || error);
       return res.status(502).json({ message: error.message || "Impossible de vérifier le retrait DrimPay." });
+    }
+  });
+
+  app.post("/api/admin/withdrawals/:id/clapay", requireAdmin, async (req, res) => {
+    const withdrawalId = Number.parseInt(getRouteParam(req.params.id), 10);
+    let transactionId = "";
+    try {
+      const withdrawal = await storage.getWithdrawal(withdrawalId);
+      if (!withdrawal) return res.status(404).json({ message: "Retrait introuvable." });
+      if (withdrawal.status !== "pending") {
+        return res.status(409).json({ message: "Ce retrait a déjà été traité ou envoyé." });
+      }
+      if (!isClapayConfigured() || !isClapayWebhookConfigured()) {
+        return res.status(503).json({ message: "Clapay n'est pas entièrement configuré sur le serveur." });
+      }
+      const settings = await storage.getSettings();
+      const country = withdrawal.country.trim().toUpperCase();
+      if (!isClapayCountryEnabled(settings, "Payout", country)) {
+        return res.status(403).json({ message: `Les retraits Clapay ne sont pas activés pour ${country}.` });
+      }
+      const countryRecord = (await storage.getActiveCountries()).find(
+        (item) => item.code.trim().toUpperCase() === country,
+      );
+      if (!countryRecord) return res.status(400).json({ message: "Pays indisponible." });
+
+      await clapayGetCountryData(country);
+      const providerOperators = await clapayGetOperators(country);
+      const configuredOperators = parseDrimPayOperators(countryRecord.operators);
+      const payoutOperators = filterConfiguredClapayOperators(configuredOperators, providerOperators, "CASHIN");
+      const normalizeName = (value: string) => value.normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+      const requestedOperator = normalizeName(withdrawal.paymentMethod);
+      const operator = payoutOperators.find((item) => normalizeName(item.name) === requestedOperator);
+      if (!operator) {
+        return res.status(400).json({ message: "Cet opérateur n'est pas autorisé pour les retraits Clapay." });
+      }
+      if (operator.requiresOtp) {
+        return res.status(400).json({
+          message: "Clapay exige un code opérateur qui n'est pas disponible pour l'envoi automatique de ce retrait.",
+        });
+      }
+      const expectedPhoneLength = Number(
+        (await clapayGetCountryData(country)).phone_length || 0,
+      ) || undefined;
+      const phone = normalizeClapayPhone(withdrawal.accountNumber, countryRecord.phonePrefix, expectedPhoneLength);
+      const baseUrl = getPaymentWebhookBaseUrl(req);
+      if (!baseUrl.startsWith("https://")) {
+        return res.status(400).json({ message: "Clapay exige une URL webhook publique en HTTPS." });
+      }
+
+      transactionId = `SCOTGOLD-PAYOUT-${withdrawal.id}`;
+      const claimed = await storage.claimClapayWithdrawal(withdrawal.id, transactionId);
+      if (!claimed) {
+        return res.status(409).json({ message: "Ce retrait est déjà en cours de traitement." });
+      }
+      const nameParts = withdrawal.accountName.trim().split(/\s+/);
+      const firstName = nameParts.shift() || "Client";
+      const lastName = nameParts.join(" ") || firstName;
+      const initiated = unwrapClapayResponse(await clapayInitiatePayment({
+        transaction_id: transactionId,
+        additional_infos: {
+          customer_email: `customer-${withdrawal.userId}@example.invalid`,
+          customer_firstname: firstName,
+          customer_lastname: lastName,
+          customer_phone: phone,
+        },
+        amount: withdrawal.netAmount,
+        callback_url: `${baseUrl}/api/webhooks/clapay`,
+        return_url: `${baseUrl}/withdrawal`,
+        country_code: country,
+        operators_code: [operator.id],
+        method: "CASHIN",
+        tunnel: "API",
+      }));
+      const signature = String(initiated.signature || "").trim();
+      if (!signature) {
+        return res.status(502).json({
+          message: "Clapay n'a pas fourni de signature de suivi. Ne renvoyez pas ce retrait.",
+          statusCheckRequired: true,
+        });
+      }
+      if (initiated.transaction_id && String(initiated.transaction_id) !== transactionId) {
+        await storage.updateWithdrawal(withdrawal.id, { clapaySignature: signature });
+        return res.status(502).json({
+          message: "Clapay a renvoyé une référence inattendue. Vérifiez le statut avant toute nouvelle action.",
+          statusCheckRequired: true,
+        });
+      }
+      await storage.updateWithdrawal(withdrawal.id, { clapaySignature: signature });
+
+      let updated = await storage.getWithdrawal(withdrawal.id);
+      if (!updated) throw new Error("Retrait introuvable après l'envoi à Clapay.");
+      try {
+        const status = await clapayCheckStatus(signature);
+        updated = await reconcileClapayWithdrawal(updated, status) || updated;
+      } catch (statusError: any) {
+        console.warn("[clapay] payout accepted; status check deferred:", statusError?.message || statusError);
+      }
+      await storage.logAdminAction(
+        req.session.userId!,
+        "send_withdrawal_to_clapay",
+        withdrawal.userId,
+        `Retrait ${withdrawal.id} envoyé à Clapay (${country})`,
+      );
+      return res.json(updated);
+    } catch (error: any) {
+      if (transactionId && error?.providerRejected) {
+        await storage.releaseClapayWithdrawal(withdrawalId, transactionId).catch(() => undefined);
+      }
+      console.error("[clapay] payout error:", error?.message || error);
+      return res.status(error?.providerRejected ? 400 : 502).json({
+        message: error.message || "Erreur d'envoi Clapay.",
+        statusCheckRequired: Boolean(transactionId) && !error?.providerRejected,
+      });
+    }
+  });
+
+  app.post("/api/admin/withdrawals/:id/clapay/status", requireAdmin, async (req, res) => {
+    const withdrawalId = Number.parseInt(getRouteParam(req.params.id), 10);
+    try {
+      if (!isClapayConfigured()) {
+        return res.status(503).json({ message: "Clapay n'est pas configuré sur le serveur." });
+      }
+      const withdrawal = await storage.getWithdrawal(withdrawalId);
+      if (!withdrawal || !withdrawal.clapayTransactionId) {
+        return res.status(404).json({ message: "Retrait Clapay introuvable." });
+      }
+      if (!withdrawal.clapaySignature) {
+        return res.status(409).json({ message: "Clapay n'a pas encore fourni de signature de suivi." });
+      }
+      if (["approved", "rejected"].includes(withdrawal.status)) return res.json(withdrawal);
+      const result = await clapayCheckStatus(withdrawal.clapaySignature);
+      const updated = await reconcileClapayWithdrawal(withdrawal, result);
+      await storage.logAdminAction(
+        req.session.userId!,
+        "check_clapay_withdrawal_status",
+        withdrawal.userId,
+        `Vérification du retrait Clapay ${withdrawal.id}`,
+      );
+      return res.json(updated);
+    } catch (error: any) {
+      console.error("[clapay] admin payout status error:", error?.message || error);
+      return res.status(502).json({ message: error.message || "Impossible de vérifier le retrait Clapay." });
     }
   });
 
@@ -4292,6 +4818,43 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/admin/clapay/balance/:country", requireAdmin, async (req, res) => {
+    const country = getRouteParam(req.params.country).trim().toUpperCase();
+    try {
+      if (!isClapayConfigured()) {
+        return res.status(503).json({ message: "Clapay n'est pas configuré sur le serveur." });
+      }
+      if (!isClapayCountry(country)) {
+        return res.status(400).json({ message: "Pays non pris en charge par Clapay." });
+      }
+      const settings = await storage.getSettings();
+      const allowedCountries = [
+        ...(settings.clapayPayinCountries || "").split(","),
+        ...(settings.clapayPayoutCountries || "").split(","),
+      ].map((code) => code.trim().toUpperCase()).filter(Boolean);
+      if (!allowedCountries.includes(country)) {
+        return res.status(403).json({ message: "Ajoutez ce pays aux pays autorisés de Clapay avant de consulter son solde." });
+      }
+      const result = unwrapClapayResponse(await clapayGetBalance(country));
+      const balance = result.balance ?? result.potentialBalance;
+      if (balance === undefined || balance === null) {
+        return res.status(502).json({ message: "Clapay n'a pas retourné le solde de ce portefeuille." });
+      }
+      return res.json({
+        country,
+        balance,
+        currency: result.currency || "",
+        deposit: result.deposit ?? null,
+        withdrawal: result.withdrawal ?? null,
+        possibleWithdrawal: result.possibleWithdrawal ?? null,
+        updatedAt: result.update ?? null,
+      });
+    } catch (error: any) {
+      console.error("[clapay] balance error:", error?.message || error);
+      return res.status(502).json({ message: error.message || "Impossible de consulter le solde Clapay." });
+    }
+  });
+
   app.get("/api/admin/inpay/balance/:country", requireAdmin, async (req, res) => {
     const country = String(req.params.country).trim().toUpperCase();
     try {
@@ -4515,7 +5078,7 @@ export async function registerRoutes(
       const enabledCodes = (value: string | undefined) =>
         (value || "").split(",").map(code => code.trim().toUpperCase()).filter(Boolean);
       const ashtechCountries = enabledCodes(settings.ashtechCountries);
-      const providers: Array<{ provider: "ashtech" | "sendavapay" | "drimpay"; name: string }> = [];
+      const providers: Array<{ provider: "ashtech" | "sendavapay" | "drimpay" | "clapay"; name: string }> = [];
       if (settings.ashtechEnabled === "true" && ashtechCountries.includes(country)) {
         providers.push({ provider: "ashtech", name: settings.ashtechChannelName || "AshtechPay" });
       }
@@ -4528,6 +5091,13 @@ export async function registerRoutes(
         isDrimPayCountryEnabled(settings, "Payin", country)
       ) {
         providers.push({ provider: "drimpay", name: "DrimPay" });
+      }
+      if (
+        isClapayConfigured() &&
+        isClapayWebhookConfigured() &&
+        isClapayCountryEnabled(settings, "Payin", country)
+      ) {
+        providers.unshift({ provider: "clapay", name: "Clapay" });
       }
       if (providers.length > 0) {
         return res.json({ ...providers[0], providers });

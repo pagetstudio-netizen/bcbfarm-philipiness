@@ -92,6 +92,10 @@ const settingsSchema = z.object({
   drimpayPayoutEnabled: z.boolean(),
   drimpayPayinCountries: z.string(),
   drimpayPayoutCountries: z.string(),
+  clapayPayinEnabled: z.boolean(),
+  clapayPayinCountries: z.string(),
+  clapayPayoutEnabled: z.boolean(),
+  clapayPayoutCountries: z.string(),
   inpayEnabled: z.boolean(),
   inpayChannelName: z.string().min(1, "Nom requis"),
   inpayCountries: z.string(),
@@ -170,6 +174,10 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
       drimpayPayoutEnabled: false,
       drimpayPayinCountries: "",
       drimpayPayoutCountries: "",
+      clapayPayinEnabled: false,
+      clapayPayinCountries: "",
+      clapayPayoutEnabled: false,
+      clapayPayoutCountries: "",
       inpayEnabled: false,
       inpayChannelName: "InPay",
       inpayCountries: "",
@@ -224,6 +232,10 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
         drimpayPayoutEnabled: settings.drimpayPayoutEnabled === "true",
         drimpayPayinCountries: settings.drimpayPayinCountries || "",
         drimpayPayoutCountries: settings.drimpayPayoutCountries || "",
+        clapayPayinEnabled: settings.clapayPayinEnabled === "true",
+        clapayPayinCountries: settings.clapayPayinCountries || "",
+        clapayPayoutEnabled: settings.clapayPayoutEnabled === "true",
+        clapayPayoutCountries: settings.clapayPayoutCountries || "",
         inpayEnabled: settings.inpayEnabled === "true",
         inpayChannelName: settings.inpayChannelName || "InPay",
         inpayCountries: settings.inpayCountries || "",
@@ -251,6 +263,8 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
         ashtechEnabled: String(data.ashtechEnabled),
         drimpayPayinEnabled: String(data.drimpayPayinEnabled),
         drimpayPayoutEnabled: String(data.drimpayPayoutEnabled),
+        clapayPayinEnabled: String(data.clapayPayinEnabled),
+        clapayPayoutEnabled: String(data.clapayPayoutEnabled),
         inpayEnabled: String(data.inpayEnabled),
       };
       const response = await apiRequest("POST", "/api/admin/settings", serialized);
@@ -274,6 +288,11 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
 
   const [inpayBalances, setInpayBalances] = useState<Record<string, string>>({});
   const [drimpayBalances, setDrimpayBalances] = useState<Record<string, string>>({});
+  const [clapayBalances, setClapayBalances] = useState<Record<string, string>>({});
+  const clapayBalanceCountries = Array.from(new Set([
+    ...form.watch("clapayPayinCountries").split(","),
+    ...form.watch("clapayPayoutCountries").split(","),
+  ].map((code) => code.trim().toUpperCase()).filter((code) => /^[A-Z]{2}$/.test(code))));
   const drimpayBalanceMutation = useMutation({
     mutationFn: async (country: string) => {
       const response = await apiRequest("GET", `/api/admin/drimpay/balance/${country}`);
@@ -300,6 +319,20 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
     },
     onError: (error: any) => {
       toast({ title: "Erreur InPay", description: error.message, variant: "destructive" });
+    },
+  });
+  const clapayBalanceMutation = useMutation({
+    mutationFn: async (country: string) => {
+      const response = await apiRequest("GET", `/api/admin/clapay/balance/${country}`);
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Solde Clapay indisponible");
+      return { country, balance: String(data.balance), currency: String(data.currency || "") };
+    },
+    onSuccess: ({ country, balance, currency }) => {
+      setClapayBalances((current) => ({ ...current, [country]: `${balance} ${currency}`.trim() }));
+    },
+    onError: (error: any) => {
+      toast({ title: "Erreur Clapay", description: error.message, variant: "destructive" });
     },
   });
 
@@ -832,6 +865,87 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
               <p>• <code className="rounded bg-cyan-100 px-1">DRIMPAY_WEBHOOK_SECRET</code> — secret de signature des notifications</p>
               <p>Configurez l’URL webhook DrimPay : <code className="rounded bg-cyan-100 px-1">/api/webhooks/drimpay</code></p>
               <p className="font-semibold text-red-600">Ne saisissez jamais ces clés dans ce formulaire. Les activations restent sans effet tant que les Secrets serveur ne sont pas configurés.</p>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base flex items-center gap-2">
+              <Zap className="w-5 h-5 text-blue-600" />
+              ClaPay — Dépôts, retraits et soldes par pays
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex items-center justify-between rounded-xl border p-3">
+              <div>
+                <p className="text-sm font-semibold text-gray-800">Activer les dépôts ClaPay</p>
+                <p className="text-xs text-gray-500">Ouvre le parcours sécurisé ClaPay, dont la redirection Wave et les paiements Niger.</p>
+              </div>
+              <FormField control={form.control} name="clapayPayinEnabled" render={({ field }) => (
+                <FormItem className="flex items-center gap-2 space-y-0">
+                  <FormLabel className="text-xs text-gray-500">{field.value ? "Actif" : "Désactivé"}</FormLabel>
+                  <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl>
+                </FormItem>
+              )} />
+            </div>
+            <FormField control={form.control} name="clapayPayinCountries" render={({ field }) => (
+              <FormItem>
+                <FormLabel>Pays autorisés pour les dépôts ClaPay</FormLabel>
+                <FormControl><Input {...field} placeholder="TG,CI,BF,CM,NE" /></FormControl>
+                <FormDescription className="text-xs">Codes pays séparés par des virgules. Le pays et ses opérateurs doivent aussi être actifs dans l’application et dans ClaPay.</FormDescription>
+                <FormMessage />
+              </FormItem>
+            )} />
+            <div className="flex items-center justify-between rounded-xl border p-3">
+              <div>
+                <p className="text-sm font-semibold text-gray-800">Activer l’envoi des retraits ClaPay</p>
+                <p className="text-xs text-gray-500">Les retraits restent envoyés par un administrateur et sont vérifiés par référence ClaPay.</p>
+              </div>
+              <FormField control={form.control} name="clapayPayoutEnabled" render={({ field }) => (
+                <FormItem className="flex items-center gap-2 space-y-0">
+                  <FormLabel className="text-xs text-gray-500">{field.value ? "Actif" : "Désactivé"}</FormLabel>
+                  <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl>
+                </FormItem>
+              )} />
+            </div>
+            <FormField control={form.control} name="clapayPayoutCountries" render={({ field }) => (
+              <FormItem>
+                <FormLabel>Pays autorisés pour les retraits ClaPay</FormLabel>
+                <FormControl><Input {...field} placeholder="TG,CI,BF,CM,NE" /></FormControl>
+                <FormDescription className="text-xs">Seuls les opérateurs configurés et sans OTP opérateur requis sont proposés aux retraits automatiques.</FormDescription>
+                <FormMessage />
+              </FormItem>
+            )} />
+            <div className="space-y-2">
+              <p className="text-sm font-semibold text-gray-800">Soldes ClaPay par pays autorisé</p>
+              {clapayBalanceCountries.length ? clapayBalanceCountries.map((code) => (
+                <div key={code} className="flex items-center justify-between gap-3 rounded-lg border p-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium">{code}</p>
+                    {clapayBalances[code] !== undefined && (
+                      <p className="text-xs text-blue-700">Solde ClaPay : {clapayBalances[code]}</p>
+                    )}
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => clapayBalanceMutation.mutate(code)}
+                    disabled={clapayBalanceMutation.isPending}
+                  >
+                    {clapayBalanceMutation.isPending && clapayBalanceMutation.variables === code
+                      ? <Loader2 className="w-4 h-4 animate-spin" />
+                      : "Solde"}
+                  </Button>
+                </div>
+              )) : <p className="text-xs text-gray-500">Ajoutez d’abord les codes pays dans les listes autorisées.</p>}
+            </div>
+            <div className="rounded-xl border border-blue-100 bg-blue-50 p-3 text-xs text-blue-950 space-y-1">
+              <p className="font-semibold">Secrets serveur requis (ne pas les saisir ici) :</p>
+              <p>• <code className="rounded bg-blue-100 px-1">CLAPAY_API_TOKEN</code> — jeton API</p>
+              <p>• <code className="rounded bg-blue-100 px-1">CLAPAY_WEBHOOK_SECRET</code> et <code className="rounded bg-blue-100 px-1">CLAPAY_WEBHOOK_UNIQUE_KEY</code> — signature des notifications</p>
+              <p>URL à enregistrer chez ClaPay : <code className="rounded bg-blue-100 px-1">/api/webhooks/clapay</code></p>
+              <p className="font-semibold text-red-700">Les fonctionnalités restent désactivées par défaut et nécessitent ces secrets avant activation.</p>
             </div>
           </CardContent>
         </Card>

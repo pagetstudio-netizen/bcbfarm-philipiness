@@ -44,6 +44,10 @@ export default function AdminWithdrawals() {
     .split(",")
     .map((code) => code.trim().toUpperCase())
     .filter(Boolean);
+  const clapayPayoutCountries = (platformSettings?.clapayPayoutCountries || "")
+    .split(",")
+    .map((code) => code.trim().toUpperCase())
+    .filter(Boolean);
 
   const withdrawals = allWithdrawals?.filter(w =>
     statusFilter === "all" ? true : w.status === statusFilter
@@ -161,6 +165,38 @@ export default function AdminWithdrawals() {
     onSettled: () => setProcessingId(null),
   });
 
+  const clapayMutation = useMutation({
+    mutationFn: async ({ id, checkStatus }: { id: number; checkStatus: boolean }) => {
+      setProcessingId(id);
+      const action = checkStatus ? "clapay/status" : "clapay";
+      const response = await fetch(`/api/admin/withdrawals/${id}/${action}`, {
+        method: "POST",
+        credentials: "include",
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || `Erreur ${response.status}`);
+      return { data, checkStatus };
+    },
+    onSuccess: ({ data, checkStatus }) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/withdrawals"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/stats"] });
+      if (checkStatus) {
+        const status = data.status === "approved"
+          ? "confirmé"
+          : data.status === "rejected"
+            ? "refusé et remboursé"
+            : "toujours en traitement";
+        toast({ title: "Statut ClaPay vérifié", description: `Le retrait est ${status}.` });
+      } else {
+        toast({ title: "Retrait envoyé à ClaPay" });
+      }
+    },
+    onError: (error: any) => {
+      toast({ title: "Erreur ClaPay", description: error.message, variant: "destructive" });
+    },
+    onSettled: () => setProcessingId(null),
+  });
+
   const filteredWithdrawals = withdrawals?.filter(w =>
     w.accountNumber.includes(filter) ||
     w.user.phone.includes(filter) ||
@@ -169,6 +205,7 @@ export default function AdminWithdrawals() {
     ((w as any).inpayOrderNumber && (w as any).inpayOrderNumber.toLowerCase().includes(filter.toLowerCase())) ||
     (w.omnipayReference && w.omnipayReference.toLowerCase().includes(filter.toLowerCase())) ||
     (w.drimpayReference && w.drimpayReference.toLowerCase().includes(filter.toLowerCase())) ||
+    (w.clapayTransactionId && w.clapayTransactionId.toLowerCase().includes(filter.toLowerCase())) ||
     (w.drimpayExternalRef && w.drimpayExternalRef.toLowerCase().includes(filter.toLowerCase())) ||
     getTransactionOrderNumber("withdrawal", w.id).includes(filter.toLowerCase())
   ) || [];
@@ -320,6 +357,12 @@ export default function AdminWithdrawals() {
                       <p className="font-mono font-medium text-foreground">{withdrawal.drimpayExternalRef}</p>
                     </div>
                   )}
+                  {withdrawal.clapayTransactionId && (
+                    <div className="col-span-2">
+                      <p className="text-muted-foreground">Référence de transaction ClaPay</p>
+                      <p className="font-mono font-medium text-foreground">{withdrawal.clapayTransactionId}</p>
+                    </div>
+                  )}
                 </div>
 
                 {withdrawal.status === "pending" && (
@@ -363,6 +406,21 @@ export default function AdminWithdrawals() {
                           {processingId === withdrawal.id
                             ? <Loader2 className="w-4 h-4 animate-spin" />
                             : <><Send className="w-4 h-4 mr-1" /> Envoyer à DrimPay</>}
+                        </Button>
+                      )}
+                    {platformSettings?.clapayPayoutEnabled === "true" &&
+                      clapayPayoutCountries.includes(withdrawal.country.trim().toUpperCase()) && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="flex-1"
+                          onClick={() => clapayMutation.mutate({ id: withdrawal.id, checkStatus: false })}
+                          disabled={processingId === withdrawal.id}
+                          data-testid={`button-send-clapay-${withdrawal.id}`}
+                        >
+                          {processingId === withdrawal.id
+                            ? <Loader2 className="w-4 h-4 animate-spin" />
+                            : <><Send className="w-4 h-4 mr-1" /> Envoyer à ClaPay</>}
                         </Button>
                       )}
                     <Button
@@ -415,6 +473,20 @@ export default function AdminWithdrawals() {
                         : <><RefreshCw className="w-4 h-4 mr-1" /> Vérifier le statut DrimPay</>}
                     </Button>
                   )}
+                {withdrawal.status === "processing" && withdrawal.clapayTransactionId && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="w-full"
+                    onClick={() => clapayMutation.mutate({ id: withdrawal.id, checkStatus: true })}
+                    disabled={processingId === withdrawal.id}
+                    data-testid={`button-check-clapay-${withdrawal.id}`}
+                  >
+                    {processingId === withdrawal.id
+                      ? <Loader2 className="w-4 h-4 animate-spin mr-1" />
+                      : <><RefreshCw className="w-4 h-4 mr-1" /> Vérifier le statut ClaPay</>}
+                  </Button>
+                )}
               </CardContent>
             </Card>
           ))
