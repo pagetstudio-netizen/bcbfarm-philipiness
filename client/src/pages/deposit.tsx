@@ -122,7 +122,8 @@ export default function DepositPage() {
   const ppayprosAvailable =
     PPAYPROS_COUNTRY_CODES.includes(country.toUpperCase() as typeof PPAYPROS_COUNTRY_CODES[number]) &&
     ppayprosCountries.includes(country.toUpperCase()) &&
-    platformSettings?.ppayprosPayinEnabled === "true";
+    platformSettings?.ppayprosPayinEnabled === "true" &&
+    (country.toUpperCase() !== "CI" || platformSettings?.ppayprosPayinCiConfirmed === "true");
   const inpayEnabled = platformSettings?.inpayEnabled === "true";
   const inpayChannelName = platformSettings?.inpayChannelName || "InPay";
   const inpayCountries = platformSettings?.inpayCountries || "";

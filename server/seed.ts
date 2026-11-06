@@ -301,6 +301,8 @@ export async function seed() {
     { key: "ashtechCountries", value: "BF,TG,CM,BJ" },
     { key: "ashtechWebhookSecret", value: "" },
     { key: "ppayprosPayinCountries", value: "BJ" },
+    { key: "ppayprosPayinCiConfirmed", value: "false" },
+    { key: "ppayprosPayoutCiConfirmed", value: "false" },
     { key: "inpayEnabled", value: "false" },
     { key: "inpayChannelName", value: "InPay" },
     { key: "inpayCountries", value: "" },

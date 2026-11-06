@@ -86,8 +86,10 @@ const settingsSchema = z.object({
   westpayWebhookSecret: z.string(),
   ppayprosPayinEnabled: z.boolean(),
   ppayprosPayinCountries: z.string(),
+  ppayprosPayinCiConfirmed: z.boolean(),
   ppayprosPayoutEnabled: z.boolean(),
   ppayprosPayoutTgConfirmed: z.boolean(),
+  ppayprosPayoutCiConfirmed: z.boolean(),
   ashtechEnabled: z.boolean(),
   ashtechChannelName: z.string().min(1, "Nom requis"),
   ashtechCountries: z.string(),
@@ -169,8 +171,10 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
       westpayWebhookSecret: "",
       ppayprosPayinEnabled: false,
       ppayprosPayinCountries: "BJ",
+      ppayprosPayinCiConfirmed: false,
       ppayprosPayoutEnabled: false,
       ppayprosPayoutTgConfirmed: false,
+      ppayprosPayoutCiConfirmed: false,
       ashtechEnabled: true,
       ashtechChannelName: "AshtechPay",
       ashtechCountries: "BF,TG,CM,BJ",
@@ -225,8 +229,10 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
         westpayWebhookSecret: settings.westpayWebhookSecret || "",
         ppayprosPayinEnabled: settings.ppayprosPayinEnabled === "true",
         ppayprosPayinCountries: settings.ppayprosPayinCountries ?? "BJ",
+        ppayprosPayinCiConfirmed: settings.ppayprosPayinCiConfirmed === "true",
         ppayprosPayoutEnabled: settings.ppayprosPayoutEnabled === "true",
         ppayprosPayoutTgConfirmed: settings.ppayprosPayoutTgConfirmed === "true",
+        ppayprosPayoutCiConfirmed: settings.ppayprosPayoutCiConfirmed === "true",
         sendavapayEnabled: settings.sendavapayEnabled === "true",
         sendavapayChannelName: settings.sendavapayChannelName || "SendavaPay",
         sendavapayWebhookSecret: settings.sendavapayWebhookSecret || "",
@@ -264,8 +270,10 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
         westpayEnabled: String(data.westpayEnabled),
         ppayprosPayinEnabled: String(data.ppayprosPayinEnabled),
         ppayprosPayinCountries: data.ppayprosPayinCountries,
+        ppayprosPayinCiConfirmed: String(data.ppayprosPayinCiConfirmed),
         ppayprosPayoutEnabled: String(data.ppayprosPayoutEnabled),
         ppayprosPayoutTgConfirmed: String(data.ppayprosPayoutTgConfirmed),
+        ppayprosPayoutCiConfirmed: String(data.ppayprosPayoutCiConfirmed),
         ashtechEnabled: String(data.ashtechEnabled),
         drimpayPayinEnabled: String(data.drimpayPayinEnabled),
         drimpayPayoutEnabled: String(data.drimpayPayoutEnabled),
@@ -744,7 +752,7 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
           <CardHeader className="pb-2">
             <CardTitle className="text-base flex items-center gap-2">
               <Zap className="w-5 h-5 text-emerald-600" />
-              PPayPros — dépôts par pays
+              PPayPros — dépôts et retraits par pays
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -767,11 +775,33 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
                   <Input {...field} placeholder="BJ,TG,CI,BF,CM" />
                 </FormControl>
                 <FormDescription className="text-xs">
-                  Codes ISO séparés par des virgules. Chaque pays utilise ses propres identifiants dans les Secrets.
+                  Codes ISO séparés par des virgules. Le Pay-in Côte d’Ivoire utilise le code 837. Chaque pays utilise ses propres identifiants dans les Secrets.
                 </FormDescription>
                 <FormMessage />
               </FormItem>
             )} />
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3">
+              <div>
+                <p className="text-sm font-semibold text-amber-900">Autoriser les dépôts PPayPros en Côte d’Ivoire</p>
+                <p className="text-xs text-amber-800">
+                  Code Pay-in documenté : 837. À activer seulement après confirmation de l’échelle des montants XOF.
+                </p>
+              </div>
+              <FormField control={form.control} name="ppayprosPayinCiConfirmed" render={({ field }) => (
+                <FormItem className="flex items-center gap-2 space-y-0">
+                  <FormLabel className="text-xs text-amber-800">
+                    {!isSuperAdmin ? "Super admin uniquement" : field.value ? "Confirmé" : "Bloqué"}
+                  </FormLabel>
+                  <FormControl>
+                    <Switch
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                      disabled={!isSuperAdmin}
+                    />
+                  </FormControl>
+                </FormItem>
+              )} />
+            </div>
             <div className="flex items-center justify-between rounded-xl border p-3">
               <div>
                 <p className="text-sm font-semibold text-gray-800">Activer les retraits PPayPros</p>
@@ -806,6 +836,28 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
                 </FormItem>
               )} />
             </div>
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3">
+              <div>
+                <p className="text-sm font-semibold text-amber-900">Autoriser les retraits PPayPros en Côte d’Ivoire</p>
+                <p className="text-xs text-amber-800">
+                  Codes documentés : 1 Orange, 2 MTN, 3 Moov, 6 Wave. À activer seulement après confirmation du montant XOF et validation du compte de payout.
+                </p>
+              </div>
+              <FormField control={form.control} name="ppayprosPayoutCiConfirmed" render={({ field }) => (
+                <FormItem className="flex items-center gap-2 space-y-0">
+                  <FormLabel className="text-xs text-amber-800">
+                    {!isSuperAdmin ? "Super admin uniquement" : field.value ? "Confirmé" : "Bloqué"}
+                  </FormLabel>
+                  <FormControl>
+                    <Switch
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                      disabled={!isSuperAdmin}
+                    />
+                  </FormControl>
+                </FormItem>
+              )} />
+            </div>
             <div className="rounded-xl bg-emerald-50 border border-emerald-100 p-3 text-xs text-emerald-800 space-y-1">
               <p className="font-semibold">Identifiants séparés à définir dans les Secrets :</p>
               <p>• Bénin : <code className="bg-emerald-100 px-1 rounded">PPAYPROS_MCH_NO_BJ</code>, <code className="bg-emerald-100 px-1 rounded">PPAYPROS_APP_ID_BJ</code>, <code className="bg-emerald-100 px-1 rounded">PPAYPROS_PRIVATE_KEY_BJ</code></p>
@@ -818,7 +870,7 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
               <p>Callbacks à configurer côté PPayPros :</p>
               <p>• <code className="bg-emerald-100 px-1 rounded">/api/webhooks/ppaypros/payin</code></p>
               <p>• <code className="bg-emerald-100 px-1 rounded">/api/webhooks/ppaypros/payout</code></p>
-              <p className="font-semibold text-red-600 mt-1">Ne saisissez jamais les identifiants dans le panel ou la base de données. Le Togo reste bloqué tant que la confirmation PPayPros ci-dessus n’est pas activée.</p>
+              <p className="font-semibold text-red-600 mt-1">Ne saisissez jamais les identifiants dans le panel ou la base de données. Les dépôts Côte d’Ivoire et les retraits Togo/Côte d’Ivoire restent bloqués tant que leur confirmation respective n’est pas activée.</p>
             </div>
           </CardContent>
         </Card>

@@ -61,7 +61,8 @@ import {
   formatPpayProsPhone,
   isPpayProsPayinEnabledForCountry,
   isPpayProsPayoutEnabledForCountry,
-  canAdminUpdatePpayProsTgPayoutConfirmation,
+  canAdminUpdatePpayProsCountryConfirmation,
+  getPpayProsPayoutAccountCode,
   getPpayProsCredentials,
   parsePpayProsMerchantOrderNo,
   PpayProsApiError,
@@ -650,7 +651,7 @@ const PUBLIC_SETTING_KEYS = new Set([
   "sendavapayEnabled", "sendavapayChannelName",
   "westpayEnabled", "westpayChannelName", "westpayCountries",
   "ppayprosPayinEnabled", "ppayprosPayinCountries", "ppayprosPayoutEnabled",
-  "ppayprosPayoutTgConfirmed",
+  "ppayprosPayinCiConfirmed", "ppayprosPayoutTgConfirmed", "ppayprosPayoutCiConfirmed",
   "ashtechEnabled", "ashtechChannelName", "ashtechCountries",
   "drimpayPayinEnabled", "drimpayPayoutEnabled",
   "drimpayPayinCountries", "drimpayPayoutCountries",
@@ -4203,13 +4204,16 @@ export async function registerRoutes(
       if (!isPpayProsPayoutEnabledForCountry(payoutCountry, settings)) {
         return res.status(400).json({
           message: payoutCountry === "TG"
-            ? "Le retrait PPayPros Togo reste bloqué tant que sa compatibilité n’est pas confirmée dans les paramètres."
-            : "PPayPros est activé uniquement pour les retraits du Bénin et du Togo confirmé.",
+            ? "Le retrait PPayPros au Togo reste bloqué jusqu’à confirmation dans les paramètres."
+            : payoutCountry === "CI"
+              ? "Le retrait PPayPros en Côte d’Ivoire reste bloqué jusqu’à confirmation dans les paramètres."
+              : "PPayPros est activé uniquement pour les retraits des pays confirmés.",
         });
       }
 
       // Validate country-specific credentials and phone before claiming the withdrawal.
       getPpayProsCredentials(payoutCountry);
+      getPpayProsPayoutAccountCode(payoutCountry, withdrawal.paymentMethod);
       const accountPhone = payoutCountry === "BJ"
         ? formatPpayProsBeninPhone(withdrawal.accountNumber)
         : formatPpayProsPhone(withdrawal.accountNumber, payoutCountry);
@@ -4227,6 +4231,7 @@ export async function registerRoutes(
           amountXof: withdrawal.netAmount,
           accountName: withdrawal.accountName,
           accountNumber: accountPhone,
+          paymentMethod: withdrawal.paymentMethod,
           accountPhone,
           accountEmail: `user${withdrawal.userId}@tonnew.app`,
           notifyUrl: `${getPublicBaseUrl(req)}/api/webhooks/ppaypros/payout`,
@@ -4273,7 +4278,7 @@ export async function registerRoutes(
       if (!withdrawal) return res.status(404).json({ message: "Retrait non trouvé" });
       const merchantOrderNo = createPpayProsMerchantOrderNo("payout", withdrawal.id);
       if (
-        !["BJ", "TG"].includes(withdrawal.country.trim().toUpperCase()) ||
+        !["BJ", "TG", "CI"].includes(withdrawal.country.trim().toUpperCase()) ||
         withdrawal.omnipayReference !== merchantOrderNo
       ) {
         return res.status(400).json({ message: "Ce retrait ne possède pas de référence PPayPros." });
@@ -5002,39 +5007,48 @@ export async function registerRoutes(
 
   app.post("/api/admin/settings", requireAdmin, async (req, res) => {
     try {
-      const requestedTgPayoutConfirmation = req.body?.ppayprosPayoutTgConfirmed;
-      let normalizedTgPayoutConfirmation: string | undefined;
-      if (requestedTgPayoutConfirmation !== undefined) {
-        if (requestedTgPayoutConfirmation === true || requestedTgPayoutConfirmation === "true") {
-          normalizedTgPayoutConfirmation = "true";
-        } else if (requestedTgPayoutConfirmation === false || requestedTgPayoutConfirmation === "false") {
-          normalizedTgPayoutConfirmation = "false";
-        } else {
-          return res.status(400).json({ message: "Valeur de confirmation PPayPros Togo invalide." });
-        }
-
-        const [adminUser, currentSettings] = await Promise.all([
-          storage.getUser(req.session.userId!),
-          storage.getSettings(),
-        ]);
-        const currentValue = currentSettings.ppayprosPayoutTgConfirmed ?? "false";
-        if (!canAdminUpdatePpayProsTgPayoutConfirmation(
-          Boolean(adminUser?.isSuperAdmin),
-          currentValue,
-          normalizedTgPayoutConfirmation,
-        )) {
-          return res.status(403).json({
-            message: "Seul un super administrateur peut modifier la confirmation du payout PPayPros Togo.",
+      const ppayProsCountryConfirmations = {
+        ppayprosPayinCiConfirmed: "Pay-in Côte d’Ivoire",
+        ppayprosPayoutTgConfirmed: "Togo",
+        ppayprosPayoutCiConfirmed: "Payout Côte d’Ivoire",
+      } as const;
+      type PpayProsCountryConfirmationKey = keyof typeof ppayProsCountryConfirmations;
+      const normalizedPpayProsConfirmations: Partial<Record<PpayProsCountryConfirmationKey, string>> = {};
+      const [adminUser, currentSettings] = await Promise.all([
+        storage.getUser(req.session.userId!),
+        storage.getSettings(),
+      ]);
+      for (const key of Object.keys(ppayProsCountryConfirmations) as PpayProsCountryConfirmationKey[]) {
+        const requestedValue = req.body?.[key];
+        if (requestedValue === undefined) continue;
+        const normalizedValue =
+          requestedValue === true || requestedValue === "true" ? "true"
+            : requestedValue === false || requestedValue === "false" ? "false"
+              : null;
+        if (normalizedValue === null) {
+          return res.status(400).json({
+            message: `Valeur de confirmation PPayPros ${ppayProsCountryConfirmations[key]} invalide.`,
           });
         }
+        const currentValue = currentSettings[key] ?? "false";
+        if (!canAdminUpdatePpayProsCountryConfirmation(
+          Boolean(adminUser?.isSuperAdmin),
+          currentValue,
+          normalizedValue,
+        )) {
+          return res.status(403).json({
+            message: `Seul un super administrateur peut modifier la confirmation PPayPros ${ppayProsCountryConfirmations[key]}.`,
+          });
+        }
+        normalizedPpayProsConfirmations[key] = normalizedValue;
       }
 
       const entries = Object.entries(req.body);
       for (const [key, value] of entries) {
         if (!ADMIN_SETTING_KEYS.has(key)) continue;
         if (SENSITIVE_SETTING_KEYS.has(key) && (value === "" || value === MASKED_SETTING_VALUE)) continue;
-        const storedValue = key === "ppayprosPayoutTgConfirmed"
-          ? normalizedTgPayoutConfirmation!
+        const storedValue = Object.prototype.hasOwnProperty.call(normalizedPpayProsConfirmations, key)
+          ? normalizedPpayProsConfirmations[key as PpayProsCountryConfirmationKey]!
           : value as string;
         await storage.setSetting(key, storedValue, req.session.userId);
       }

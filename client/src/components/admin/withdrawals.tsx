@@ -46,6 +46,7 @@ export default function AdminWithdrawals() {
     .filter(Boolean);
   const ppayprosPayoutEnabled = platformSettings?.ppayprosPayoutEnabled === "true";
   const ppayprosPayoutTgConfirmed = platformSettings?.ppayprosPayoutTgConfirmed === "true";
+  const ppayprosPayoutCiConfirmed = platformSettings?.ppayprosPayoutCiConfirmed === "true";
   const drimpayPayoutCountries = (platformSettings?.drimpayPayoutCountries || "")
     .split(",")
     .map((code) => code.trim().toUpperCase())
@@ -389,7 +390,8 @@ export default function AdminWithdrawals() {
                     )}
                     {ppayprosPayoutEnabled && (
                       withdrawal.country.trim().toUpperCase() === "BJ" ||
-                      (withdrawal.country.trim().toUpperCase() === "TG" && ppayprosPayoutTgConfirmed)
+                      (withdrawal.country.trim().toUpperCase() === "TG" && ppayprosPayoutTgConfirmed) ||
+                      (withdrawal.country.trim().toUpperCase() === "CI" && ppayprosPayoutCiConfirmed)
                     ) && (
                       <Button
                         size="sm"
@@ -455,7 +457,7 @@ export default function AdminWithdrawals() {
                   </div>
                 )}
                 {withdrawal.status === "processing" &&
-                  ["BJ", "TG"].includes(withdrawal.country.trim().toUpperCase()) &&
+                  ["BJ", "TG", "CI"].includes(withdrawal.country.trim().toUpperCase()) &&
                   withdrawal.omnipayReference === `PPOUT-${withdrawal.id}` && (
                     <Button
                       size="sm"

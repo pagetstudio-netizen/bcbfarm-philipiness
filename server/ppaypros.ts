@@ -91,8 +91,10 @@ export function isPpayProsPayinEnabledForCountry(
   country: string,
   settings: Record<string, string>,
 ): boolean {
-  return settings.ppayprosPayinEnabled === "true" &&
-    getPpayProsEnabledCountries(settings).includes(country.trim().toUpperCase());
+  const normalizedCountry = country.trim().toUpperCase();
+  if (settings.ppayprosPayinEnabled !== "true" ||
+      !getPpayProsEnabledCountries(settings).includes(normalizedCountry)) return false;
+  return normalizedCountry !== "CI" || settings.ppayprosPayinCiConfirmed === "true";
 }
 
 export function isPpayProsPayoutEnabledForCountry(
@@ -102,15 +104,42 @@ export function isPpayProsPayoutEnabledForCountry(
   const normalizedCountry = country.trim().toUpperCase();
   if (settings.ppayprosPayoutEnabled !== "true") return false;
   if (normalizedCountry === "BJ") return true;
-  return normalizedCountry === "TG" && settings.ppayprosPayoutTgConfirmed === "true";
+  if (normalizedCountry === "TG") return settings.ppayprosPayoutTgConfirmed === "true";
+  return normalizedCountry === "CI" && settings.ppayprosPayoutCiConfirmed === "true";
 }
 
-export function canAdminUpdatePpayProsTgPayoutConfirmation(
+export function canAdminUpdatePpayProsCountryConfirmation(
   isSuperAdmin: boolean,
   currentValue: string | undefined,
   requestedValue: string,
 ): boolean {
   return isSuperAdmin || requestedValue === (currentValue ?? "false");
+}
+
+export const canAdminUpdatePpayProsPayoutConfirmation =
+  canAdminUpdatePpayProsCountryConfirmation;
+export const canAdminUpdatePpayProsTgPayoutConfirmation =
+  canAdminUpdatePpayProsCountryConfirmation;
+
+const PPAYPROS_CI_PAYOUT_BANK_CODES = [
+  { match: /orange/, code: "1" },
+  { match: /mtn|momo/, code: "2" },
+  { match: /moov/, code: "3" },
+  { match: /wave/, code: "6" },
+] as const;
+
+export function getPpayProsPayoutAccountCode(country: string, paymentMethod: string): string {
+  const normalizedCountry = country.trim().toUpperCase();
+  if (normalizedCountry === "CI") {
+    const operator = paymentMethod.trim().toLowerCase();
+    const bankCode = PPAYPROS_CI_PAYOUT_BANK_CODES.find(({ match }) => match.test(operator))?.code;
+    if (!bankCode) {
+      throw new Error("L’opérateur de retrait n’a pas de code PPayPros documenté pour la Côte d’Ivoire.");
+    }
+    return bankCode;
+  }
+  if (normalizedCountry === "BJ" || normalizedCountry === "TG") return "Bank";
+  throw new Error(`Le payout PPayPros n’est pas pris en charge pour ${normalizedCountry || "ce pays"}.`);
 }
 
 function signedValueString(params: Record<string, unknown>, privateKey: string): string {
@@ -288,27 +317,27 @@ export async function createPpayProsPayout(params: {
   amountXof: number;
   accountName: string;
   accountNumber: string;
+  paymentMethod: string;
   accountPhone: string;
   accountEmail: string;
   notifyUrl: string;
 }): Promise<PpayProsPayoutResult> {
   const country = (params.country || "BJ").trim().toUpperCase();
-  if (country !== "BJ" && country !== "TG") {
-    throw new Error("Les retraits PPayPros sont pris en charge uniquement au Bénin et au Togo.");
+  if (country !== "BJ" && country !== "TG" && country !== "CI") {
+    throw new Error("Les retraits PPayPros sont pris en charge uniquement au Bénin, au Togo et en Côte d’Ivoire.");
   }
   const formatPayoutPhone = (phone: string) => country === "BJ"
     ? formatPpayProsBeninPhone(phone)
     : formatPpayProsPhone(phone, country);
   const accountNumber = formatPayoutPhone(params.accountNumber);
-  // PPayPros documents BANK_CARD for other countries and "Bank" when no
-  // bank code exists. Togo-specific wallet routing is not listed in the docs;
-  // the API route is guarded by the separate admin confirmation setting.
+  // PPayPros documents BANK_CARD for other countries. Côte d’Ivoire provides
+  // wallet-specific account codes; Benin and Togo use the documented Bank fallback.
   const data = await postSigned("/api/payout/pay", {
     mchOrderNo: params.merchantOrderNo,
     amount: toPpayProsAmount(params.amountXof),
     entryType: "BANK_CARD",
     accountNo: accountNumber,
-    accountCode: "Bank",
+    accountCode: getPpayProsPayoutAccountCode(country, params.paymentMethod),
     accountName: params.accountName,
     accountEmail: params.accountEmail,
     accountPhone: formatPayoutPhone(params.accountPhone),
