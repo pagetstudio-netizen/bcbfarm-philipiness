@@ -125,6 +125,22 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
   const [currentPage, setCurrentPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState<"all" | "banned" | "blocked" | "promoter">("all");
   const [selectedUser, setSelectedUser] = useState<UserWithTeam | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<UserWithTeam | null>(null);
+  const [deleteConfirmation, setDeleteConfirmation] = useState("");
+  const deleteMutation = useMutation({
+    mutationFn: async () => {
+      if (!deleteTarget) throw new Error("Utilisateur introuvable.");
+      await apiRequest("DELETE", `/api/admin/users/${deleteTarget.id}`, { confirmation: deleteConfirmation });
+    },
+    onSuccess: () => {
+      setDeleteTarget(null);
+      setDeleteConfirmation("");
+      setSelectedUser(null);
+      queryClient.invalidateQueries();
+      toast({ title: "Compte supprimé définitivement" });
+    },
+    onError: (error: Error) => toast({ title: error.message, variant: "destructive" }),
+  });
   const [editBalance, setEditBalance] = useState("");
   const [spinsToGrant, setSpinsToGrant] = useState("1");
   const [newPassword, setNewPassword] = useState("");
@@ -945,6 +961,18 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
                     </Button>
                   )}
 
+                  {isSuperAdmin && !selectedUser.isSuperAdmin && (
+                    <Button
+                      variant="destructive"
+                      className="col-span-2"
+                      data-testid="button-delete-user"
+                      onClick={() => { setDeleteConfirmation(""); setDeleteTarget(selectedUser); }}
+                    >
+                      <Trash2 className="w-4 h-4 mr-2" />
+                      Supprimer définitivement
+                    </Button>
+                  )}
+
                   {isSuperAdmin && selectedUser.isAdmin && !selectedUser.isSuperAdmin && (
                     <Button
                       variant="outline"
@@ -1024,6 +1052,33 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
               </div>
             </div>
           )}
+        </DialogContent>
+      </Dialog>
+      <Dialog open={!!deleteTarget} onOpenChange={(open) => {
+        if (!open && !deleteMutation.isPending) { setDeleteTarget(null); setDeleteConfirmation(""); }
+      }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Supprimer définitivement ce compte ?</DialogTitle></DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            Le compte de {deleteTarget?.fullName} ({deleteTarget?.phone}, {deleteTarget?.country}),
+            son solde, ses transactions et ses produits seront effacés de la base de données.
+            Cette action est irréversible. Les comptes des autres utilisateurs seront conservés.
+          </p>
+          <label htmlFor="delete-user-confirmation" className="text-sm">
+            Saisissez le numéro exact : {deleteTarget?.phone}
+          </label>
+          <Input id="delete-user-confirmation" data-testid="input-delete-user-confirmation"
+            value={deleteConfirmation} onChange={(event) => setDeleteConfirmation(event.target.value)}
+            disabled={deleteMutation.isPending} autoComplete="off" />
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="outline" disabled={deleteMutation.isPending}
+              onClick={() => { setDeleteTarget(null); setDeleteConfirmation(""); }}>Annuler</Button>
+            <Button variant="destructive" data-testid="button-confirm-delete-user"
+              disabled={deleteMutation.isPending || deleteConfirmation !== deleteTarget?.phone}
+              onClick={() => deleteMutation.mutate()}>
+              {deleteMutation.isPending ? "Suppression…" : "Supprimer définitivement"}
+            </Button>
+          </div>
         </DialogContent>
       </Dialog>
     </div>

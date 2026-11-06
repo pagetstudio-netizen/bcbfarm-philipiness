@@ -24,6 +24,7 @@ import { DAILY_CHECKIN_BONUS, getLocalDayStart } from "./daily-checkin-policy";
 import { eq, and, asc, desc, sql, gte, lte, or, isNull, inArray, lt, ne, ilike } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { hashPassword } from "./password-utils";
+import { validateUserDeletion } from "./user-deletion-policy";
 
 const DRIMPAY_STATUS_CHECK_SETTING_PREFIX = "__internal_drimpay_status_checks:";
 const CLAPAY_STATUS_CHECK_SETTING_PREFIX = "__internal_clapay_status_checks:";
@@ -91,6 +92,7 @@ export interface IStorage {
   getUserByReferralCode(code: string): Promise<User | undefined>;
   createUser(data: Partial<User>): Promise<User>;
   updateUser(id: number, data: Partial<User>): Promise<User>;
+  deleteUserPermanently(userId: number, actorId: number, confirmation: unknown): Promise<void>;
   claimDailyCheckinBonus(userId: number): Promise<{
     userFound: boolean;
     claimed: boolean;
@@ -265,6 +267,46 @@ export interface IStorage {
 }
 
 export class DatabaseStorage implements IStorage {
+  async deleteUserPermanently(userId: number, actorId: number, confirmation: unknown): Promise<void> {
+    await db.transaction(async (tx) => {
+      // Lock both accounts: roles and the target must remain valid until commit.
+      const locked = await tx.select().from(users)
+        .where(inArray(users.id, [actorId, userId])).orderBy(asc(users.id)).for("update");
+      const actor = locked.find((user) => user.id === actorId);
+      const target = locked.find((user) => user.id === userId);
+      validateUserDeletion(actor, target, confirmation);
+      const [processing] = await tx.select({ id: withdrawals.id }).from(withdrawals)
+        .where(and(eq(withdrawals.userId, userId), eq(withdrawals.status, "processing"))).limit(1);
+      if (processing) throw new Error("Un retrait est en cours de traitement. Attendez son statut final avant de supprimer ce compte.");
+
+      await tx.delete(giftCodeClaims).where(eq(giftCodeClaims.userId, userId));
+      // Keep codes and claims belonging to other users; transfer administrative ownership.
+      await tx.update(giftCodes).set({ createdBy: actorId }).where(eq(giftCodes.createdBy, userId));
+      await tx.delete(referralCommissions).where(or(
+        eq(referralCommissions.userId, userId), eq(referralCommissions.fromUserId, userId),
+      ));
+      await tx.delete(userTasks).where(eq(userTasks.userId, userId));
+      await tx.delete(userStakings).where(eq(userStakings.userId, userId));
+      await tx.delete(userProducts).where(eq(userProducts.userId, userId));
+      await tx.delete(transactions).where(eq(transactions.userId, userId));
+      await tx.delete(deposits).where(eq(deposits.userId, userId));
+      await tx.delete(withdrawals).where(eq(withdrawals.userId, userId));
+      await tx.delete(withdrawalWallets).where(eq(withdrawalWallets.userId, userId));
+      await tx.delete(adminAuditLog).where(or(
+        eq(adminAuditLog.adminId, userId), eq(adminAuditLog.targetUserId, userId),
+      ));
+      await tx.update(users).set({ referredBy: null }).where(eq(users.referredBy, target!.referralCode));
+      await tx.update(users).set({ adminSetBy: null }).where(eq(users.adminSetBy, userId));
+      await tx.update(users).set({ bankerSetBy: null }).where(eq(users.bankerSetBy, userId));
+      await tx.update(users).set({ promoterSetBy: null }).where(eq(users.promoterSetBy, userId));
+      await tx.update(deposits).set({ processedBy: null }).where(eq(deposits.processedBy, userId));
+      await tx.update(withdrawals).set({ processedBy: null }).where(eq(withdrawals.processedBy, userId));
+      await tx.update(platformSettings).set({ modifiedBy: null }).where(eq(platformSettings.modifiedBy, userId));
+      await tx.execute(sql`DELETE FROM "session" WHERE sess->>'userId' = ${String(userId)}`);
+      await tx.delete(users).where(eq(users.id, userId));
+    });
+  }
+
   // Users
   async getUser(id: number): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.id, id));

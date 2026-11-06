@@ -4442,6 +4442,34 @@ export async function registerRoutes(
     }
   });
 
+  app.delete("/api/admin/users/:id", requireAdmin, async (req, res) => {
+    const actor = await storage.getUser(req.session.userId!);
+    if (!actor?.isSuperAdmin) {
+      return res.status(403).json({ message: "Suppression réservée aux super administrateurs." });
+    }
+    const userId = Number(getRouteParam(req.params.id));
+    if (!Number.isSafeInteger(userId) || userId <= 0) {
+      return res.status(400).json({ message: "Identifiant utilisateur invalide." });
+    }
+    try {
+      await storage.deleteUserPermanently(userId, actor.id, req.body?.confirmation);
+      return res.json({ message: "Compte et données personnelles supprimés définitivement." });
+    } catch (error: any) {
+      console.error("User deletion failed", { userId, error: error.message });
+      const allowedMessages = [
+        "Suppression réservée aux super administrateurs.",
+        "Utilisateur introuvable.",
+        "La suppression de votre compte ou d'un super administrateur est interdite.",
+        "Saisissez le numéro exact du compte pour confirmer la suppression.",
+        "Un retrait est en cours de traitement. Attendez son statut final avant de supprimer ce compte.",
+      ];
+      return res.status(allowedMessages.includes(error.message) ? 400 : 500).json({
+        message: allowedMessages.includes(error.message)
+          ? error.message : "Suppression impossible. Aucune donnée n'a été supprimée.",
+      });
+    }
+  });
+
   app.post("/api/admin/users/:id/:action", requireAdmin, async (req, res) => {
     try {
       const userId = parseInt(getRouteParam(req.params.id));
