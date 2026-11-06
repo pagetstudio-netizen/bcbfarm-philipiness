@@ -87,6 +87,7 @@ const settingsSchema = z.object({
   ppayprosPayinEnabled: z.boolean(),
   ppayprosPayinCountries: z.string(),
   ppayprosPayoutEnabled: z.boolean(),
+  ppayprosPayoutTgConfirmed: z.boolean(),
   ashtechEnabled: z.boolean(),
   ashtechChannelName: z.string().min(1, "Nom requis"),
   ashtechCountries: z.string(),
@@ -169,6 +170,7 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
       ppayprosPayinEnabled: false,
       ppayprosPayinCountries: "BJ",
       ppayprosPayoutEnabled: false,
+      ppayprosPayoutTgConfirmed: false,
       ashtechEnabled: true,
       ashtechChannelName: "AshtechPay",
       ashtechCountries: "BF,TG,CM,BJ",
@@ -224,6 +226,7 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
         ppayprosPayinEnabled: settings.ppayprosPayinEnabled === "true",
         ppayprosPayinCountries: settings.ppayprosPayinCountries ?? "BJ",
         ppayprosPayoutEnabled: settings.ppayprosPayoutEnabled === "true",
+        ppayprosPayoutTgConfirmed: settings.ppayprosPayoutTgConfirmed === "true",
         sendavapayEnabled: settings.sendavapayEnabled === "true",
         sendavapayChannelName: settings.sendavapayChannelName || "SendavaPay",
         sendavapayWebhookSecret: settings.sendavapayWebhookSecret || "",
@@ -262,6 +265,7 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
         ppayprosPayinEnabled: String(data.ppayprosPayinEnabled),
         ppayprosPayinCountries: data.ppayprosPayinCountries,
         ppayprosPayoutEnabled: String(data.ppayprosPayoutEnabled),
+        ppayprosPayoutTgConfirmed: String(data.ppayprosPayoutTgConfirmed),
         ashtechEnabled: String(data.ashtechEnabled),
         drimpayPayinEnabled: String(data.drimpayPayinEnabled),
         drimpayPayoutEnabled: String(data.drimpayPayoutEnabled),
@@ -771,12 +775,34 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
             <div className="flex items-center justify-between rounded-xl border p-3">
               <div>
                 <p className="text-sm font-semibold text-gray-800">Activer les retraits PPayPros</p>
-                <p className="text-xs text-gray-500">Ajoute l’envoi manuel à PPayPros pour les retraits béninois en attente.</p>
+                <p className="text-xs text-gray-500">Ajoute l’envoi manuel à PPayPros pour les retraits des pays autorisés.</p>
               </div>
               <FormField control={form.control} name="ppayprosPayoutEnabled" render={({ field }) => (
                 <FormItem className="flex items-center gap-2 space-y-0">
                   <FormLabel className="text-xs text-gray-500">{field.value ? "Actif" : "Désactivé"}</FormLabel>
                   <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl>
+                </FormItem>
+              )} />
+            </div>
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3">
+              <div>
+                <p className="text-sm font-semibold text-amber-900">Autoriser les retraits PPayPros au Togo</p>
+                <p className="text-xs text-amber-800">
+                  À activer uniquement après confirmation PPayPros du Mobile Money Togo, du routage BANK_CARD/Bank et de l’échelle XOF.
+                </p>
+              </div>
+              <FormField control={form.control} name="ppayprosPayoutTgConfirmed" render={({ field }) => (
+                <FormItem className="flex items-center gap-2 space-y-0">
+                  <FormLabel className="text-xs text-amber-800">
+                    {!isSuperAdmin ? "Super admin uniquement" : field.value ? "Confirmé" : "Bloqué"}
+                  </FormLabel>
+                  <FormControl>
+                    <Switch
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                      disabled={!isSuperAdmin}
+                    />
+                  </FormControl>
                 </FormItem>
               )} />
             </div>
@@ -792,7 +818,7 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
               <p>Callbacks à configurer côté PPayPros :</p>
               <p>• <code className="bg-emerald-100 px-1 rounded">/api/webhooks/ppaypros/payin</code></p>
               <p>• <code className="bg-emerald-100 px-1 rounded">/api/webhooks/ppaypros/payout</code></p>
-              <p className="font-semibold text-red-600 mt-1">Ne saisissez jamais les identifiants dans le panel ou la base de données. Les retraits PPayPros restent limités au Bénin.</p>
+              <p className="font-semibold text-red-600 mt-1">Ne saisissez jamais les identifiants dans le panel ou la base de données. Le Togo reste bloqué tant que la confirmation PPayPros ci-dessus n’est pas activée.</p>
             </div>
           </CardContent>
         </Card>

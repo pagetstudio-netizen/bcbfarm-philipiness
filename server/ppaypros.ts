@@ -95,6 +95,24 @@ export function isPpayProsPayinEnabledForCountry(
     getPpayProsEnabledCountries(settings).includes(country.trim().toUpperCase());
 }
 
+export function isPpayProsPayoutEnabledForCountry(
+  country: string,
+  settings: Record<string, string>,
+): boolean {
+  const normalizedCountry = country.trim().toUpperCase();
+  if (settings.ppayprosPayoutEnabled !== "true") return false;
+  if (normalizedCountry === "BJ") return true;
+  return normalizedCountry === "TG" && settings.ppayprosPayoutTgConfirmed === "true";
+}
+
+export function canAdminUpdatePpayProsTgPayoutConfirmation(
+  isSuperAdmin: boolean,
+  currentValue: string | undefined,
+  requestedValue: string,
+): boolean {
+  return isSuperAdmin || requestedValue === (currentValue ?? "false");
+}
+
 function signedValueString(params: Record<string, unknown>, privateKey: string): string {
   const fields = Object.entries(params)
     .filter(([key, value]) => key !== "sign" && value !== null && value !== undefined && value !== "")
@@ -275,10 +293,16 @@ export async function createPpayProsPayout(params: {
   notifyUrl: string;
 }): Promise<PpayProsPayoutResult> {
   const country = (params.country || "BJ").trim().toUpperCase();
-  if (country !== "BJ") {
-    throw new Error("Les retraits PPayPros hors Bénin ne sont pas activés.");
+  if (country !== "BJ" && country !== "TG") {
+    throw new Error("Les retraits PPayPros sont pris en charge uniquement au Bénin et au Togo.");
   }
-  const accountNumber = formatPpayProsBeninPhone(params.accountNumber);
+  const formatPayoutPhone = (phone: string) => country === "BJ"
+    ? formatPpayProsBeninPhone(phone)
+    : formatPpayProsPhone(phone, country);
+  const accountNumber = formatPayoutPhone(params.accountNumber);
+  // PPayPros documents BANK_CARD for other countries and "Bank" when no
+  // bank code exists. Togo-specific wallet routing is not listed in the docs;
+  // the API route is guarded by the separate admin confirmation setting.
   const data = await postSigned("/api/payout/pay", {
     mchOrderNo: params.merchantOrderNo,
     amount: toPpayProsAmount(params.amountXof),
@@ -287,7 +311,7 @@ export async function createPpayProsPayout(params: {
     accountCode: "Bank",
     accountName: params.accountName,
     accountEmail: params.accountEmail,
-    accountPhone: formatPpayProsBeninPhone(params.accountPhone),
+    accountPhone: formatPayoutPhone(params.accountPhone),
     notifyUrl: params.notifyUrl,
   }, country);
   return data as PpayProsPayoutResult;

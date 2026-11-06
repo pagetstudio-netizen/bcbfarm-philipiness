@@ -40,6 +40,7 @@ export default function AdminWithdrawals() {
     queryKey: ["/api/settings"],
   });
   const ppayprosPayoutEnabled = platformSettings?.ppayprosPayoutEnabled === "true";
+  const ppayprosPayoutTgConfirmed = platformSettings?.ppayprosPayoutTgConfirmed === "true";
   const drimpayPayoutCountries = (platformSettings?.drimpayPayoutCountries || "")
     .split(",")
     .map((code) => code.trim().toUpperCase())
@@ -379,7 +380,10 @@ export default function AdminWithdrawals() {
                         ? <Loader2 className="w-4 h-4 animate-spin" />
                         : <><Send className="w-4 h-4 mr-1" /> Envoyer à InPay</>}
                     </Button>
-                    {ppayprosPayoutEnabled && withdrawal.country.trim().toUpperCase() === "BJ" && (
+                    {ppayprosPayoutEnabled && (
+                      withdrawal.country.trim().toUpperCase() === "BJ" ||
+                      (withdrawal.country.trim().toUpperCase() === "TG" && ppayprosPayoutTgConfirmed)
+                    ) && (
                       <Button
                         size="sm"
                         variant="outline"

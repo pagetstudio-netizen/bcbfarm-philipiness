@@ -2,10 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   createPpayProsPayin,
+  createPpayProsPayout,
+  canAdminUpdatePpayProsTgPayoutConfirmation,
   getPpayProsCredentials,
   getPpayProsEnabledCountries,
   getPpayProsWayCode,
   isPpayProsPayinEnabledForCountry,
+  isPpayProsPayoutEnabledForCountry,
 } from "./ppaypros";
 import { normalizePpayProsPhone, PPAYPROS_COUNTRY_CODES } from "@shared/phone";
 
@@ -118,6 +121,97 @@ test("PPayPros phone formats follow country-specific published rules", () => {
   assert.equal(normalizePpayProsPhone("0123456789", "CM"), "0123456789");
   assert.equal(normalizePpayProsPhone("9012345", "TG"), null);
   assert.equal(normalizePpayProsPhone("1234567890", "CI"), null);
+});
+
+test("PPayPros payout country gates keep Togo disabled until separately confirmed", () => {
+  assert.equal(isPpayProsPayoutEnabledForCountry("BJ", {
+    ppayprosPayoutEnabled: "true",
+  }), true);
+  assert.equal(isPpayProsPayoutEnabledForCountry("TG", {
+    ppayprosPayoutEnabled: "true",
+  }), false);
+  assert.equal(isPpayProsPayoutEnabledForCountry("TG", {
+    ppayprosPayoutEnabled: "true",
+    ppayprosPayoutTgConfirmed: "true",
+  }), true);
+  assert.equal(isPpayProsPayoutEnabledForCountry("TG", {
+    ppayprosPayoutEnabled: "false",
+    ppayprosPayoutTgConfirmed: "true",
+  }), false);
+  assert.equal(isPpayProsPayoutEnabledForCountry("CI", {
+    ppayprosPayoutEnabled: "true",
+    ppayprosPayoutTgConfirmed: "true",
+  }), false);
+});
+
+test("only super admins can change Togo payout confirmation", () => {
+  assert.equal(canAdminUpdatePpayProsTgPayoutConfirmation(false, undefined, "false"), true);
+  assert.equal(canAdminUpdatePpayProsTgPayoutConfirmation(false, "true", "true"), true);
+  assert.equal(canAdminUpdatePpayProsTgPayoutConfirmation(false, "false", "true"), false);
+  assert.equal(canAdminUpdatePpayProsTgPayoutConfirmation(false, "true", "false"), false);
+  assert.equal(canAdminUpdatePpayProsTgPayoutConfirmation(true, "false", "true"), true);
+});
+
+test("PPayPros Togo payout uses its own credentials and 8-digit wallet number", async () => {
+  let request: Record<string, unknown> | undefined;
+  await withPpayProsEnvironment(countryCredentials("TG"), async () => {
+    globalThis.fetch = async (_input, init) => {
+      request = JSON.parse(String(init?.body)) as Record<string, unknown>;
+      return new Response(JSON.stringify({
+        code: 0,
+        data: { transferId: "TGO-TEST-1", state: 1 },
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    };
+
+    await createPpayProsPayout({
+      country: "TG",
+      merchantOrderNo: "PPOUT-TG-1",
+      amountXof: 1000,
+      accountName: "Test Wallet",
+      accountNumber: "+228 90 12 34 56",
+      accountPhone: "90123456",
+      accountEmail: "user@example.test",
+      notifyUrl: "https://merchant.example.test/api/webhooks/ppaypros/payout",
+    });
+  });
+
+  assert.equal(request?.mchNo, "merchant-TG");
+  assert.equal(request?.entryType, "BANK_CARD");
+  assert.equal(request?.accountCode, "Bank");
+  assert.equal(request?.accountNo, "90123456");
+  assert.equal(request?.accountPhone, "90123456");
+  assert.equal(request?.amount, 100000);
+  assert.equal(typeof request?.sign, "string");
+});
+
+test("PPayPros Benin payout keeps its existing credentials and phone normalization", async () => {
+  let request: Record<string, unknown> | undefined;
+  await withPpayProsEnvironment(countryCredentials("BJ"), async () => {
+    globalThis.fetch = async (_input, init) => {
+      request = JSON.parse(String(init?.body)) as Record<string, unknown>;
+      return new Response(JSON.stringify({
+        code: 0,
+        data: { transferId: "BEN-TEST-1", state: 1 },
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    };
+
+    await createPpayProsPayout({
+      country: "BJ",
+      merchantOrderNo: "PPOUT-BJ-1",
+      amountXof: 1000,
+      accountName: "Test Wallet",
+      accountNumber: "90123456",
+      accountPhone: "90123456",
+      accountEmail: "user@example.test",
+      notifyUrl: "https://merchant.example.test/api/webhooks/ppaypros/payout",
+    });
+  });
+
+  assert.equal(request?.mchNo, "merchant-BJ");
+  assert.equal(request?.accountNo, "0190123456");
+  assert.equal(request?.accountPhone, "0190123456");
+  assert.equal(request?.entryType, "BANK_CARD");
+  assert.equal(request?.accountCode, "Bank");
 });
 
 test("PPayPros payins use the country account, route code, and Côte d’Ivoire extParam", async () => {
