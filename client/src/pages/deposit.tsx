@@ -447,11 +447,8 @@ export default function DepositPage() {
   const ppayprosInitiateMutation = useMutation({
     mutationFn: async () => {
       const paymentCountry = country.trim().toUpperCase();
-      if (paymentCountry === "TG" && user?.country?.trim().toUpperCase() !== "TG") {
+      if (user?.country?.trim().toUpperCase() !== paymentCountry) {
         throw new Error("Le pays choisi doit correspondre au pays enregistré sur votre compte.");
-      }
-      if (paymentCountry !== "TG" && user?.country?.toUpperCase() !== "BJ") {
-        throw new Error("Ce paiement nécessite un compte enregistré au Bénin.");
       }
       const customerPhone = normalizePpayProsPhone(user?.phone, paymentCountry);
       if (!customerPhone) {
