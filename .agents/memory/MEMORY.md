@@ -38,3 +38,4 @@
 - [Product catalog source](product-catalog-source.md) — Product names and financial terms come from the database; startup must not restore hardcoded catalog values.
 - [Product purchase confirmation](product-purchase-confirmation.md) — Product-buy confirmations use the compact white NON/OUI dialog; leave unrelated white dialogs unchanged.
 - [Admin audit visibility](admin-audit-visibility.md) — Super admins need a restricted journal showing non-super-admin actions, actor identity, and account details.
+- [Admin role scope](admin-role-scope.md) — Non-super administrators may access withdrawal management only; other admin pages and actions are super-admin-only.

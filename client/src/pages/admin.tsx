@@ -32,60 +32,76 @@ export default function AdminPage() {
       </header>
 
       <div className="p-4">
-        <Tabs value={activeTab} onValueChange={setActiveTab}>
+        <Tabs value={user.isSuperAdmin ? activeTab : "withdrawals"} onValueChange={setActiveTab}>
           <div className="overflow-x-auto -mx-4 px-4">
             <TabsList className="w-max">
-              <TabsTrigger value="dashboard" data-testid="tab-dashboard">Tableau de bord</TabsTrigger>
-              <TabsTrigger value="deposits" data-testid="tab-deposits">Depots</TabsTrigger>
+              {user.isSuperAdmin && (
+                <>
+                  <TabsTrigger value="dashboard" data-testid="tab-dashboard">Tableau de bord</TabsTrigger>
+                  <TabsTrigger value="deposits" data-testid="tab-deposits">Depots</TabsTrigger>
+                </>
+              )}
               <TabsTrigger value="withdrawals" data-testid="tab-withdrawals">Retraits</TabsTrigger>
-              <TabsTrigger value="users" data-testid="tab-users">Utilisateurs</TabsTrigger>
-              <TabsTrigger value="products" data-testid="tab-products">Produits</TabsTrigger>
-              <TabsTrigger value="payment-numbers" data-testid="tab-payment-numbers">Numéros</TabsTrigger>
-              <TabsTrigger value="countries" data-testid="tab-countries">Pays</TabsTrigger>
-              <TabsTrigger value="giftcodes" data-testid="tab-giftcodes">Codes Cadeaux</TabsTrigger>
-              <TabsTrigger value="settings" data-testid="tab-settings">Parametres</TabsTrigger>
-              <TabsTrigger value="security" data-testid="tab-security">Sécurité</TabsTrigger>
+              {user.isSuperAdmin && (
+                <>
+                  <TabsTrigger value="users" data-testid="tab-users">Utilisateurs</TabsTrigger>
+                  <TabsTrigger value="products" data-testid="tab-products">Produits</TabsTrigger>
+                  <TabsTrigger value="payment-numbers" data-testid="tab-payment-numbers">Numéros</TabsTrigger>
+                  <TabsTrigger value="countries" data-testid="tab-countries">Pays</TabsTrigger>
+                  <TabsTrigger value="giftcodes" data-testid="tab-giftcodes">Codes Cadeaux</TabsTrigger>
+                  <TabsTrigger value="settings" data-testid="tab-settings">Parametres</TabsTrigger>
+                  <TabsTrigger value="security" data-testid="tab-security">Sécurité</TabsTrigger>
+                </>
+              )}
             </TabsList>
           </div>
 
-          <TabsContent value="dashboard" className="mt-4">
-            <AdminDashboard isSuperAdmin={user.isSuperAdmin} />
-          </TabsContent>
+          {user.isSuperAdmin && (
+            <>
+              <TabsContent value="dashboard" className="mt-4">
+                <AdminDashboard isSuperAdmin={user.isSuperAdmin} />
+              </TabsContent>
 
-          <TabsContent value="deposits" className="mt-4">
-            <AdminDeposits />
-          </TabsContent>
+              <TabsContent value="deposits" className="mt-4">
+                <AdminDeposits />
+              </TabsContent>
+            </>
+          )}
 
           <TabsContent value="withdrawals" className="mt-4">
             <AdminWithdrawals />
           </TabsContent>
 
-          <TabsContent value="users" className="mt-4">
-            <AdminUsers isSuperAdmin={user.isSuperAdmin} />
-          </TabsContent>
+          {user.isSuperAdmin && (
+            <>
+              <TabsContent value="users" className="mt-4">
+                <AdminUsers isSuperAdmin={user.isSuperAdmin} />
+              </TabsContent>
 
-          <TabsContent value="products" className="mt-4">
-            <AdminProducts />
-          </TabsContent>
+              <TabsContent value="products" className="mt-4">
+                <AdminProducts />
+              </TabsContent>
 
-          <TabsContent value="payment-numbers" className="mt-4">
-            <AdminPaymentNumbers />
-          </TabsContent>
+              <TabsContent value="payment-numbers" className="mt-4">
+                <AdminPaymentNumbers />
+              </TabsContent>
 
-          <TabsContent value="countries" className="mt-4">
-            <AdminCountries />
-          </TabsContent>
+              <TabsContent value="countries" className="mt-4">
+                <AdminCountries />
+              </TabsContent>
 
-          <TabsContent value="giftcodes" className="mt-4">
-            <AdminGiftCodes />
-          </TabsContent>
+              <TabsContent value="giftcodes" className="mt-4">
+                <AdminGiftCodes />
+              </TabsContent>
 
-          <TabsContent value="settings" className="mt-4">
-            <AdminSettings isSuperAdmin={user.isSuperAdmin} />
-          </TabsContent>
-          <TabsContent value="security" className="mt-4">
-            <AdminBlockedIps />
-          </TabsContent>
+              <TabsContent value="settings" className="mt-4">
+                <AdminSettings isSuperAdmin={user.isSuperAdmin} />
+              </TabsContent>
+              <TabsContent value="security" className="mt-4">
+                <AdminBlockedIps />
+              </TabsContent>
+            </>
+          )}
         </Tabs>
       </div>
     </div>

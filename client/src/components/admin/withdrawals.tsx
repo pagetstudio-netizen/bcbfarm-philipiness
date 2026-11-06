@@ -39,6 +39,11 @@ export default function AdminWithdrawals() {
   const { data: platformSettings } = useQuery<Record<string, string>>({
     queryKey: ["/api/settings"],
   });
+  const inpayEnabled = platformSettings?.inpayEnabled === "true";
+  const inpayCountries = (platformSettings?.inpayCountries || "")
+    .split(",")
+    .map((code) => code.trim().toUpperCase())
+    .filter(Boolean);
   const ppayprosPayoutEnabled = platformSettings?.ppayprosPayoutEnabled === "true";
   const ppayprosPayoutTgConfirmed = platformSettings?.ppayprosPayoutTgConfirmed === "true";
   const drimpayPayoutCountries = (platformSettings?.drimpayPayoutCountries || "")
@@ -368,18 +373,20 @@ export default function AdminWithdrawals() {
 
                 {withdrawal.status === "pending" && (
                   <div className="flex flex-wrap gap-2">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="flex-1"
-                      onClick={() => inpayMutation.mutate(withdrawal.id)}
-                      disabled={processingId === withdrawal.id}
-                      data-testid={`button-send-inpay-${withdrawal.id}`}
-                    >
-                      {processingId === withdrawal.id
-                        ? <Loader2 className="w-4 h-4 animate-spin" />
-                        : <><Send className="w-4 h-4 mr-1" /> Envoyer à InPay</>}
-                    </Button>
+                    {inpayEnabled && inpayCountries.includes(withdrawal.country.trim().toUpperCase()) && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="flex-1"
+                        onClick={() => inpayMutation.mutate(withdrawal.id)}
+                        disabled={processingId === withdrawal.id}
+                        data-testid={`button-send-inpay-${withdrawal.id}`}
+                      >
+                        {processingId === withdrawal.id
+                          ? <Loader2 className="w-4 h-4 animate-spin" />
+                          : <><Send className="w-4 h-4 mr-1" /> Envoyer à InPay</>}
+                      </Button>
+                    )}
                     {ppayprosPayoutEnabled && (
                       withdrawal.country.trim().toUpperCase() === "BJ" ||
                       (withdrawal.country.trim().toUpperCase() === "TG" && ppayprosPayoutTgConfirmed)
@@ -448,6 +455,7 @@ export default function AdminWithdrawals() {
                   </div>
                 )}
                 {withdrawal.status === "processing" &&
+                  ["BJ", "TG"].includes(withdrawal.country.trim().toUpperCase()) &&
                   withdrawal.omnipayReference === `PPOUT-${withdrawal.id}` && (
                     <Button
                       size="sm"

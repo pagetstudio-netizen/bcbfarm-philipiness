@@ -107,12 +107,19 @@ function BankerRoute({ children }: { children: React.ReactNode }) {
   }
 
   if (!user) return <Redirect to="/login" />;
+  if (user.isAdmin && !user.isSuperAdmin) return <Redirect to={ADMIN_PATH} />;
   if (!(user as any).isBanker && !user.isAdmin) return <Redirect to="/" />;
 
   return <>{children}</>;
 }
 
-function AdminRoute({ children }: { children: React.ReactNode }) {
+function AdminRoute({
+  children,
+  superAdminOnly = false,
+}: {
+  children: React.ReactNode;
+  superAdminOnly?: boolean;
+}) {
   const { user, isLoading } = useAuth();
 
   if (isLoading) {
@@ -121,6 +128,9 @@ function AdminRoute({ children }: { children: React.ReactNode }) {
 
   if (!user || !user.isAdmin) {
     return <Redirect to="/" />;
+  }
+  if (superAdminOnly && !user.isSuperAdmin) {
+    return <Redirect to={ADMIN_PATH} />;
   }
 
   return <>{children}</>;
@@ -374,7 +384,7 @@ function Router() {
         </AdminRoute>
       </Route>
       <Route path={`${ADMIN_PATH}/team/:id`}>
-        <AdminRoute>
+        <AdminRoute superAdminOnly>
           <AdminTeamPage />
         </AdminRoute>
       </Route>

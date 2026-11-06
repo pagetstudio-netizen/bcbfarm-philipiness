@@ -4,6 +4,10 @@ import { randomInt, timingSafeEqual } from "node:crypto";
 import session from "express-session";
 import { storage } from "./storage";
 import { databaseUrl, pool } from "./db";
+import {
+  canNonSuperAdminAccessAdminRoute,
+  canNonSuperAdminAccessBankerRoute,
+} from "./admin-access";
 import { registerSchema, loginSchema, depositSchema, walletSchema, phoneNumberSchema, type Deposit, type Product, type User, type Withdrawal } from "@shared/schema";
 import {
   changeUserPassword,
@@ -718,6 +722,11 @@ async function requireAdmin(req: Request, res: Response, next: NextFunction) {
   if (!user?.isAdmin || user.isBanned) {
     return res.status(403).json({ message: "Accès refusé" });
   }
+  if (!user.isSuperAdmin && !canNonSuperAdminAccessAdminRoute(req.method, req.path)) {
+    return res.status(403).json({
+      message: "Les administrateurs non super administrateurs ont accès uniquement à la gestion des retraits.",
+    });
+  }
   next();
 }
 
@@ -728,6 +737,12 @@ async function requireBanker(req: Request, res: Response, next: NextFunction) {
   const user = await storage.getUser(req.session.userId);
   if ((!user?.isAdmin && !user?.isBanker) || user.isBanned) {
     return res.status(403).json({ message: "Accès refusé" });
+  }
+  if (user.isAdmin && !user.isSuperAdmin &&
+      !canNonSuperAdminAccessBankerRoute(req.method, req.path)) {
+    return res.status(403).json({
+      message: "Les administrateurs non super administrateurs ont accès uniquement à la gestion des retraits.",
+    });
   }
   next();
 }
@@ -4258,7 +4273,7 @@ export async function registerRoutes(
       if (!withdrawal) return res.status(404).json({ message: "Retrait non trouvé" });
       const merchantOrderNo = createPpayProsMerchantOrderNo("payout", withdrawal.id);
       if (
-        withdrawal.country.trim().toUpperCase() !== "BJ" ||
+        !["BJ", "TG"].includes(withdrawal.country.trim().toUpperCase()) ||
         withdrawal.omnipayReference !== merchantOrderNo
       ) {
         return res.status(400).json({ message: "Ce retrait ne possède pas de référence PPayPros." });
