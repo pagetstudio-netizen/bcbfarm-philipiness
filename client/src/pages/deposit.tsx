@@ -445,12 +445,23 @@ export default function DepositPage() {
 
   const ppayprosInitiateMutation = useMutation({
     mutationFn: async () => {
-      if (user?.country?.toUpperCase() !== "BJ") {
+      const paymentCountry = country.trim().toUpperCase();
+      if (paymentCountry === "TG" && user?.country?.trim().toUpperCase() !== "TG") {
+        throw new Error("Le pays choisi doit correspondre au pays enregistré sur votre compte.");
+      }
+      if (paymentCountry !== "TG" && user?.country?.toUpperCase() !== "BJ") {
         throw new Error("Ce paiement nécessite un compte enregistré au Bénin.");
       }
-      const customerPhone = normalizePpayProsPhone(user?.phone, country);
+      const customerPhone = normalizePpayProsPhone(user?.phone, paymentCountry);
       if (!customerPhone) {
-        throw new Error("Le numéro béninois enregistré sur votre compte est invalide. Les 8 chiffres locaux sont complétés avec 01.");
+        const phoneMessages: Record<string, string> = {
+          BJ: "Le numéro béninois enregistré sur votre compte est invalide. Les 8 chiffres locaux sont complétés avec 01.",
+          TG: "Le numéro togolais enregistré sur votre compte doit contenir 8 chiffres.",
+          CI: "Le numéro ivoirien enregistré sur votre compte doit commencer par 0 et contenir 10 chiffres.",
+          CM: "Le numéro camerounais enregistré sur votre compte doit contenir 9 ou 10 chiffres.",
+          BF: "Le numéro burkinabè enregistré sur votre compte est invalide.",
+        };
+        throw new Error(phoneMessages[paymentCountry] || "Le numéro enregistré sur votre compte est invalide.");
       }
       const res = await apiRequest("POST", "/api/deposits", {
         amount: Number(amount),

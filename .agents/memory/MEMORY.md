@@ -37,3 +37,4 @@
 - [Authentication viewport](authentication-viewport.md) — Keep auth screens fixed; preserve Admin-configured countries, the shared selector, supplied icons, and server-verified login/signup codes.
 - [Product catalog source](product-catalog-source.md) — Product names and financial terms come from the database; startup must not restore hardcoded catalog values.
 - [Product purchase confirmation](product-purchase-confirmation.md) — Product-buy confirmations use the compact white NON/OUI dialog; leave unrelated white dialogs unchanged.
+- [Admin audit visibility](admin-audit-visibility.md) — Super admins need a restricted journal showing non-super-admin actions, actor identity, and account details.

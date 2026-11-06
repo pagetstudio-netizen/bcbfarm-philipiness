@@ -21,11 +21,34 @@ import { getStablePurchaseSpinAwards } from "./fortune-wheel-policy";
 import { hasQualifyingActiveStableProduct } from "./withdrawal-product-eligibility";
 import { FORTUNE_WHEEL_DRAW_PRIZES } from "@shared/fortune-wheel";
 import { DAILY_CHECKIN_BONUS, getLocalDayStart } from "./daily-checkin-policy";
-import { eq, and, asc, desc, sql, gte, lte, or, isNull, inArray, lt, ne } from "drizzle-orm";
+import { eq, and, asc, desc, sql, gte, lte, or, isNull, inArray, lt, ne, ilike } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { hashPassword } from "./password-utils";
 
 const DRIMPAY_STATUS_CHECK_SETTING_PREFIX = "__internal_drimpay_status_checks:";
 const CLAPAY_STATUS_CHECK_SETTING_PREFIX = "__internal_clapay_status_checks:";
+
+export interface AdminAuditLogEntry {
+  id: number;
+  adminId: number;
+  actorName: string;
+  actorPhone: string;
+  actorCountry: string;
+  actorIsAdmin: boolean;
+  actorIsBanker: boolean;
+  action: string;
+  targetUserId: number | null;
+  targetName: string | null;
+  targetPhone: string | null;
+  targetCountry: string | null;
+  details: string;
+  createdAt: Date;
+}
+
+export interface AdminAuditLogPage {
+  items: AdminAuditLogEntry[];
+  hasMore: boolean;
+}
 
 function productTermsAtPurchase(product: Product, userProduct: UserProduct): Product {
   return {
@@ -190,6 +213,7 @@ export interface IStorage {
   // Admin
   getStats(): Promise<any>;
   logAdminAction(adminId: number, action: string, targetUserId: number | null, details: string): Promise<void>;
+  getNonSuperAdminAuditLogs(limit: number, offset: number, search: string): Promise<AdminAuditLogPage>;
   resetStats(): Promise<void>;
   
   // Gift Codes
@@ -2021,6 +2045,58 @@ export class DatabaseStorage implements IStorage {
 
   async logAdminAction(adminId: number, action: string, targetUserId: number | null, details: string): Promise<void> {
     await db.insert(adminAuditLog).values({ adminId, action, targetUserId, details });
+  }
+
+  async getNonSuperAdminAuditLogs(
+    limit: number,
+    offset: number,
+    search: string,
+  ): Promise<AdminAuditLogPage> {
+    const actor = alias(users, "audit_actor");
+    const target = alias(users, "audit_target");
+    const conditions = [eq(actor.isSuperAdmin, false)];
+    const query = search.trim();
+    if (query) {
+      const pattern = `%${query}%`;
+      const searchCondition = or(
+        ilike(actor.fullName, pattern),
+        ilike(actor.phone, pattern),
+        ilike(target.fullName, pattern),
+        ilike(target.phone, pattern),
+        ilike(adminAuditLog.action, pattern),
+        ilike(adminAuditLog.details, pattern),
+      );
+      if (searchCondition) conditions.push(searchCondition);
+    }
+
+    const rows = await db.select({
+      id: adminAuditLog.id,
+      adminId: adminAuditLog.adminId,
+      actorName: actor.fullName,
+      actorPhone: actor.phone,
+      actorCountry: actor.country,
+      actorIsAdmin: actor.isAdmin,
+      actorIsBanker: actor.isBanker,
+      action: adminAuditLog.action,
+      targetUserId: adminAuditLog.targetUserId,
+      targetName: target.fullName,
+      targetPhone: target.phone,
+      targetCountry: target.country,
+      details: adminAuditLog.details,
+      createdAt: adminAuditLog.createdAt,
+    })
+      .from(adminAuditLog)
+      .innerJoin(actor, eq(actor.id, adminAuditLog.adminId))
+      .leftJoin(target, eq(target.id, adminAuditLog.targetUserId))
+      .where(and(...conditions))
+      .orderBy(desc(adminAuditLog.createdAt), desc(adminAuditLog.id))
+      .limit(limit + 1)
+      .offset(offset);
+
+    return {
+      items: rows.slice(0, limit),
+      hasMore: rows.length > limit,
+    };
   }
 
   async resetStats(): Promise<void> {

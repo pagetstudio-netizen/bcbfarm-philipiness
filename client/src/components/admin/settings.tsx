@@ -10,9 +10,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Loader2, Save, Link, Clock, Users, Zap } from "lucide-react";
+import AdminAuditLog from "./audit-log";
 
 const NETWORKS = [
   { value: "telegram", label: "Telegram" },
@@ -341,8 +343,16 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
   }
 
   return (
-    <Form {...form}>
-      <form onSubmit={form.handleSubmit((data) => updateMutation.mutate(data))} className="space-y-4">
+    <Tabs defaultValue="settings" className="space-y-4">
+      <TabsList className="grid w-full max-w-lg grid-cols-2">
+        <TabsTrigger value="settings" data-testid="tab-admin-settings">Paramètres</TabsTrigger>
+        {isSuperAdmin && (
+          <TabsTrigger value="audit-log" data-testid="tab-admin-audit-log">Journal des actions</TabsTrigger>
+        )}
+      </TabsList>
+      <TabsContent value="settings" className="space-y-4">
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit((data) => updateMutation.mutate(data))} className="space-y-4">
 
         {/* ── Liens & Réseaux sociaux ── */}
         <Card>
@@ -1085,7 +1095,14 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
             </>
           )}
         </Button>
-      </form>
-    </Form>
+          </form>
+        </Form>
+      </TabsContent>
+      {isSuperAdmin && (
+        <TabsContent value="audit-log">
+          <AdminAuditLog />
+        </TabsContent>
+      )}
+    </Tabs>
   );
 }

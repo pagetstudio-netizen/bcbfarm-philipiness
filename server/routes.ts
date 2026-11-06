@@ -3701,7 +3701,12 @@ export async function registerRoutes(
         await storage.processDepositReferralCommissions(deposit.userId, deposit.amount);
       }
 
-      await storage.logAdminAction(req.session.userId!, "approve_deposit", deposit.userId, `Dépôt ${deposit.id} approuvé: ${deposit.amount}F`);
+      await storage.logAdminAction(
+        req.session.userId!,
+        "approve_deposit",
+        deposit.userId,
+        `Dépôt ${deposit.id} approuvé: ${deposit.amount} FCFA; compte de paiement ${deposit.accountNumber || "non renseigné"}; opérateur ${deposit.paymentMethod || deposit.channelName || "non renseigné"}.`,
+      );
       res.json(deposit);
     } catch (error: any) {
       res.status(400).json({ message: error.message });
@@ -3723,10 +3728,15 @@ export async function registerRoutes(
 
       if (ban) {
         await storage.updateUser(deposit.userId, { isBanned: true });
-        await storage.logAdminAction(req.session.userId!, "ban_user", deposit.userId, `Utilisateur banni pour fraude`);
+        await storage.logAdminAction(req.session.userId!, "ban_user", deposit.userId, "Utilisateur banni pour fraude.");
       }
 
-      await storage.logAdminAction(req.session.userId!, "reject_deposit", deposit.userId, `Dépôt ${deposit.id} rejeté`);
+      await storage.logAdminAction(
+        req.session.userId!,
+        "reject_deposit",
+        deposit.userId,
+        `Dépôt ${deposit.id} rejeté; compte de paiement ${deposit.accountNumber || "non renseigné"}; opérateur ${deposit.paymentMethod || deposit.channelName || "non renseigné"}.`,
+      );
       res.json(deposit);
     } catch (error: any) {
       res.status(400).json({ message: error.message });
@@ -3810,7 +3820,12 @@ export async function registerRoutes(
         processedBy: req.session.userId,
       });
 
-      await storage.logAdminAction(req.session.userId!, "approve_withdrawal", withdrawalData.userId, `Retrait ${withdrawal.id} approuvé: ${withdrawalData.netAmount}F`);
+      await storage.logAdminAction(
+        req.session.userId!,
+        "approve_withdrawal",
+        withdrawalData.userId,
+        `Retrait ${withdrawal.id} approuvé: ${withdrawalData.netAmount} FCFA; compte destinataire ${withdrawalData.accountNumber}; titulaire ${withdrawalData.accountName}; pays ${withdrawalData.country}; opérateur ${withdrawalData.paymentMethod}.`,
+      );
       res.json(withdrawal);
     } catch (error: any) {
       res.status(400).json({ message: error.message });
@@ -3831,7 +3846,12 @@ export async function registerRoutes(
         await storage.adjustBalance(user.id, "withdrawal", withdrawal.amount);
       }
 
-      await storage.logAdminAction(req.session.userId!, "reject_withdrawal", withdrawal.userId, `Retrait ${withdrawal.id} rejeté et remboursé`);
+      await storage.logAdminAction(
+        req.session.userId!,
+        "reject_withdrawal",
+        withdrawal.userId,
+        `Retrait ${withdrawal.id} rejeté et remboursé; compte destinataire ${withdrawal.accountNumber}; titulaire ${withdrawal.accountName}; pays ${withdrawal.country}; opérateur ${withdrawal.paymentMethod}.`,
+      );
       res.json(withdrawal);
     } catch (error: any) {
       res.status(400).json({ message: error.message });
@@ -3878,7 +3898,7 @@ export async function registerRoutes(
         req.session.userId!,
         "send_withdrawal_to_inpay",
         withdrawal.userId,
-        `Retrait ${withdrawal.id} envoyé à InPay (${country})`,
+        `Retrait ${withdrawal.id} envoyé à InPay: ${withdrawal.netAmount} FCFA; compte ${withdrawal.accountNumber}; titulaire ${withdrawal.accountName}; opérateur ${withdrawal.paymentMethod}; pays ${country}.`,
       );
       res.json(updated);
     } catch (error: any) {
@@ -3962,7 +3982,7 @@ export async function registerRoutes(
         req.session.userId!,
         "send_withdrawal_to_drimpay",
         withdrawal.userId,
-        `Retrait ${withdrawal.id} envoyé à DrimPay (${country})`,
+        `Retrait ${withdrawal.id} envoyé à DrimPay: ${withdrawal.netAmount} FCFA; compte ${withdrawal.accountNumber}; titulaire ${withdrawal.accountName}; opérateur ${withdrawal.paymentMethod}; pays ${country}.`,
       );
       return res.json(updated);
     } catch (error: any) {
@@ -4105,7 +4125,7 @@ export async function registerRoutes(
         req.session.userId!,
         "send_withdrawal_to_clapay",
         withdrawal.userId,
-        `Retrait ${withdrawal.id} envoyé à Clapay (${country})`,
+        `Retrait ${withdrawal.id} envoyé à Clapay: ${withdrawal.netAmount} FCFA; compte ${withdrawal.accountNumber}; titulaire ${withdrawal.accountName}; opérateur ${withdrawal.paymentMethod}; pays ${country}.`,
       );
       return res.json(updated);
     } catch (error: any) {
@@ -4202,7 +4222,7 @@ export async function registerRoutes(
           req.session.userId!,
           "send_withdrawal_to_ppaypros",
           withdrawal.userId,
-          `Retrait ${withdrawal.id} envoyé à PPayPros (Bénin)`,
+          `Retrait ${withdrawal.id} envoyé à PPayPros: ${withdrawal.netAmount} FCFA; compte ${withdrawal.accountNumber}; titulaire ${withdrawal.accountName}; opérateur ${withdrawal.paymentMethod}; pays ${withdrawal.country}.`,
         );
         return res.json(updated);
       } catch (error: any) {
@@ -4346,7 +4366,7 @@ export async function registerRoutes(
         req.session.userId!,
         "update_withdrawal_wallet",
         userId,
-        "Compte de retrait mis à jour par l'administration",
+        `Compte de retrait mis à jour: ${data.paymentMethod}, numéro ${data.accountNumber}, titulaire ${data.accountName}.`,
       );
       return res.json(wallet);
     } catch (error: any) {
@@ -4405,12 +4425,23 @@ export async function registerRoutes(
           if (!Number.isFinite(balance) || balance < 0) {
             return res.status(400).json({ message: "Saisissez un solde valide, positif ou nul." });
           }
+          const targetUser = await storage.getUser(userId);
+          if (!targetUser) return res.status(404).json({ message: "Utilisateur introuvable." });
+          const previousBalance = Number(targetUser.balance || 0);
           await storage.setBalance(userId, balance);
+          const delta = balance - previousBalance;
+          const formatAmount = (amount: number) =>
+            new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 }).format(amount);
+          const changeLabel = delta > 0
+            ? `Crédit de ${formatAmount(delta)} FCFA`
+            : delta < 0
+              ? `Diminution de ${formatAmount(Math.abs(delta))} FCFA`
+              : "Solde réenregistré sans changement";
           await storage.logAdminAction(
             req.session.userId!,
             "update_balance",
             userId,
-            `Solde du compte modifié: ${balance}F`,
+            `${changeLabel}; solde ${formatAmount(previousBalance)} → ${formatAmount(balance)} FCFA; compte ${targetUser.phone} (${targetUser.country}).`,
           );
           break;
         }
@@ -4784,6 +4815,26 @@ export async function registerRoutes(
       res.json({ success: true });
     } catch (error: any) {
       res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.get("/api/admin/audit-logs", requireAdmin, async (req, res) => {
+    try {
+      const admin = await storage.getUser(req.session.userId!);
+      if (!admin?.isSuperAdmin) {
+        return res.status(403).json({ message: "Journal réservé au super administrateur." });
+      }
+
+      const parsedLimit = Number.parseInt(String(req.query.limit || "50"), 10);
+      const parsedOffset = Number.parseInt(String(req.query.offset || "0"), 10);
+      const limit = Number.isFinite(parsedLimit) ? Math.min(Math.max(parsedLimit, 1), 100) : 50;
+      const offset = Number.isFinite(parsedOffset) ? Math.min(Math.max(parsedOffset, 0), 1_000_000) : 0;
+      const search = String(req.query.search || "").trim().slice(0, 100);
+      const page = await storage.getNonSuperAdminAuditLogs(limit, offset, search);
+      return res.json({ ...page, limit, offset });
+    } catch (error: any) {
+      console.error("[admin-audit] journal query failed:", error?.message || error);
+      return res.status(500).json({ message: "Impossible de charger le journal d’administration." });
     }
   });
 
@@ -5202,7 +5253,12 @@ export async function registerRoutes(
         await storage.updateUser(user.id, { hasDeposited: true });
         await storage.createTransaction({ userId: user.id, type: "deposit", amount: deposit.amount.toString(), description: "Dépôt validé par bankier" });
       }
-      await storage.logAdminAction(req.session.userId!, "approve_deposit", deposit.userId, `Dépôt ${deposit.id} approuvé par bankier: ${deposit.amount}F`);
+      await storage.logAdminAction(
+        req.session.userId!,
+        "approve_deposit",
+        deposit.userId,
+        `Dépôt ${deposit.id} approuvé: ${deposit.amount} FCFA; compte de paiement ${deposit.accountNumber || "non renseigné"}; opérateur ${deposit.paymentMethod || deposit.channelName || "non renseigné"}.`,
+      );
       res.json(deposit);
     } catch (error: any) {
       res.status(400).json({ message: error.message });
@@ -5217,7 +5273,12 @@ export async function registerRoutes(
         processedBy: req.session.userId,
         screenshot: null,
       });
-      await storage.logAdminAction(req.session.userId!, "reject_deposit", deposit.userId, `Dépôt ${deposit.id} rejeté par bankier`);
+      await storage.logAdminAction(
+        req.session.userId!,
+        "reject_deposit",
+        deposit.userId,
+        `Dépôt ${deposit.id} rejeté; compte de paiement ${deposit.accountNumber || "non renseigné"}; opérateur ${deposit.paymentMethod || deposit.channelName || "non renseigné"}.`,
+      );
       res.json(deposit);
     } catch (error: any) {
       res.status(400).json({ message: error.message });
@@ -5234,7 +5295,12 @@ export async function registerRoutes(
         processedAt: new Date(),
         processedBy: req.session.userId,
       });
-      await storage.logAdminAction(req.session.userId!, "approve_withdrawal", withdrawalData.userId, `Retrait ${withdrawal.id} approuvé par bankier: ${withdrawalData.netAmount}F`);
+      await storage.logAdminAction(
+        req.session.userId!,
+        "approve_withdrawal",
+        withdrawalData.userId,
+        `Retrait ${withdrawal.id} approuvé: ${withdrawalData.netAmount} FCFA; compte destinataire ${withdrawalData.accountNumber}; titulaire ${withdrawalData.accountName}; pays ${withdrawalData.country}; opérateur ${withdrawalData.paymentMethod}.`,
+      );
       res.json(withdrawal);
     } catch (error: any) {
       res.status(400).json({ message: error.message });
@@ -5252,7 +5318,12 @@ export async function registerRoutes(
       if (user) {
         await storage.adjustBalance(user.id, "withdrawal", withdrawal.amount);
       }
-      await storage.logAdminAction(req.session.userId!, "reject_withdrawal", withdrawal.userId, `Retrait ${withdrawal.id} rejeté par bankier et remboursé`);
+      await storage.logAdminAction(
+        req.session.userId!,
+        "reject_withdrawal",
+        withdrawal.userId,
+        `Retrait ${withdrawal.id} rejeté et remboursé; compte destinataire ${withdrawal.accountNumber}; titulaire ${withdrawal.accountName}; pays ${withdrawal.country}; opérateur ${withdrawal.paymentMethod}.`,
+      );
       res.json(withdrawal);
     } catch (error: any) {
       res.status(400).json({ message: error.message });
