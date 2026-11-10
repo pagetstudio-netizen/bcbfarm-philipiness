@@ -3,7 +3,6 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { useAuth } from "@/lib/auth";
-import telegramIcon from "@assets/groupService1_1793177028432.png";
 import "./home-welcome-popup.css";
 
 interface HomePopupSettings {
@@ -143,6 +142,15 @@ export default function HomeWelcomePopup() {
                   <p>
                     6. Rejoignez notre groupe Telegram pour en savoir plus sur les gains potentiels.
                   </p>
+                  <p>
+                    <strong>Devenez agent gagnant :</strong> chaque mardi, vous recevrez une
+                    commission de 5 % sur les dépôts de vos filleuls. Les commissions sont versées
+                    automatiquement tous les mardis.
+                  </p>
+                  <p>
+                    <strong>Bonus de recharge du lundi au vendredi :</strong> en rechargeant votre
+                    compte du lundi au vendredi, vous recevrez un bonus de 5 %.
+                  </p>
                 </div>
               </div>
             </div>
@@ -157,7 +165,7 @@ export default function HomeWelcomePopup() {
                   aria-label={joinLabel}
                 >
                   <span className="home-welcome-telegram-icon" aria-hidden="true">
-                    <img src={telegramIcon} alt="" />
+                    <img src="/whatsapp.svg" alt="" />
                   </span>
                   <span className="home-welcome-telegram-label">{joinLabel}</span>
                 </a>
@@ -169,7 +177,7 @@ export default function HomeWelcomePopup() {
                   aria-label="Chaîne Telegram, lien non configuré"
                 >
                   <span className="home-welcome-telegram-icon" aria-hidden="true">
-                    <img src={telegramIcon} alt="" />
+                    <img src="/whatsapp.svg" alt="" />
                   </span>
                   <span className="home-welcome-telegram-label">{joinLabel}</span>
                 </button>
