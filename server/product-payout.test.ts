@@ -10,6 +10,11 @@ test("daily payout never exceeds the remaining product return", () => {
   assert.equal(calculateDailyPayout(1500, 1450, 100, 2), 50);
 });
 
+test("final daily payout tops up a rounded daily amount to the exact total return", () => {
+  assert.equal(calculateDailyPayout(40000, 39627, 333, 1, true), 373);
+  assert.equal(calculateDailyPayout(40000, 39627, 333, 1), 333);
+});
+
 test("daily payout treats invalid and negative amounts as zero", () => {
   assert.equal(calculateDailyPayout(1500, 1500, 100, 2), 0);
   assert.equal(calculateDailyPayout(1500, 0, Number.NaN, 2), 0);

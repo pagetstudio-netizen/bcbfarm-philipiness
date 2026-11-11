@@ -196,9 +196,12 @@ export default function InvestPage() {
                       <span>{productDisplayName}</span>
                     </div>
                     <div className="scotgold-product-metrics">
-                      <ProductMetric value={formatMoney(product.price)} label="Prix" />
+                      <ProductMetric value={formatMoney(product.price)} label="Prix d’achat" />
                       <ProductMetric value={formatMoney(product.dailyEarnings)} label={dailyLabel} />
-                      <ProductMetric value={formatAmount(product.cycleDays)} label="Jours" />
+                      <ProductMetric
+                        value={`${formatAmount(product.cycleDays)} jours`}
+                        label="Durée"
+                      />
                       <ProductMetric value={formatMoney(product.totalReturn)} label={totalLabel} />
                     </div>
                     <button
@@ -253,7 +256,7 @@ export default function InvestPage() {
                     <span>{productName}</span>
                   </div>
                   <div className="scotgold-product-metrics">
-                    <ProductMetric value={formatMoney(product?.price)} label="Prix" />
+                    <ProductMetric value={formatMoney(product?.price)} label="Prix d’achat" />
                     <ProductMetric value={formatMoney(product?.dailyEarnings)} label={dailyLabel} />
                     <ProductMetric value={formatAmount(userProduct.daysRemaining)} label="Jours restants" />
                     <ProductMetric value={formatMoney(userProduct.totalEarned ?? 0)} label="Gains cumulés" />

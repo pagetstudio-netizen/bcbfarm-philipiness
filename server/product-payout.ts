@@ -9,14 +9,14 @@ export function calculateDailyPayout(
   alreadyPaid: number,
   dailyEarnings: number,
   elapsedCycles: number,
+  isFinalCycle = false,
 ): number {
   const safeTotalReturn = Number.isFinite(totalReturn) ? Math.max(0, totalReturn) : 0;
   const safeAlreadyPaid = Number.isFinite(alreadyPaid) ? Math.max(0, alreadyPaid) : 0;
   const safeDailyEarnings = Number.isFinite(dailyEarnings) ? Math.max(0, dailyEarnings) : 0;
   const safeElapsedCycles = Number.isFinite(elapsedCycles) ? Math.max(0, elapsedCycles) : 0;
+  const remainingReturn = Math.max(0, safeTotalReturn - Math.min(safeTotalReturn, safeAlreadyPaid));
 
-  return Math.min(
-    safeTotalReturn - Math.min(safeTotalReturn, safeAlreadyPaid),
-    safeDailyEarnings * safeElapsedCycles,
-  );
+  if (isFinalCycle) return remainingReturn;
+  return Math.min(remainingReturn, safeDailyEarnings * safeElapsedCycles);
 }

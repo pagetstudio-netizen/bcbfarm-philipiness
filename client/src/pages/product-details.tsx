@@ -160,7 +160,13 @@ export default function ProductDetailsPage() {
 
           <div className="product-detail-metrics" aria-label="Détails des gains">
             <div className="product-detail-metric-row">
-              <span>{product.isFree ? "Bonus quotidien :" : "Gain journalier calculé :"}</span>
+              <span>
+                {product.isFree
+                  ? "Bonus quotidien :"
+                  : product.productType === "stable"
+                    ? "Gain quotidien :"
+                    : "Gain journalier calculé :"}
+              </span>
               <strong>{formatFcfa(dailyEarnings)}</strong>
             </div>
             <div className="product-detail-metric-row">
@@ -168,13 +174,13 @@ export default function ProductDetailsPage() {
                 {product.isFree
                   ? "Gain total :"
                   : product.productType === "stable"
-                    ? "Rendement total prévu :"
+                    ? "Gain total :"
                     : "Gain total à l’échéance :"}
               </span>
               <strong>{formatFcfa(totalReturn)}</strong>
             </div>
             <div className="product-detail-metric-row">
-              <span>Cycle :</span>
+              <span>Durée :</span>
               <strong>{cycleDays} {cycleDays === 1 ? "jour" : "jours"}</strong>
             </div>
             {product.stockLimit != null && (
@@ -198,7 +204,7 @@ export default function ProductDetailsPage() {
       <div className="product-detail-purchase-bar">
         <div className="product-detail-purchase-inner">
           <div className="product-detail-price">
-            <span>Prix :</span>
+            <span>Prix d’achat :</span>
             <strong>{product.isFree ? "Gratuit" : formatFcfa(price)}</strong>
           </div>
           <button

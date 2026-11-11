@@ -1091,14 +1091,16 @@ export class DatabaseStorage implements IStorage {
 
         const newDaysRemaining = Math.max(0, userProduct.daysRemaining - cyclesToAccrue);
         const newLastEarningDate = new Date(lastEarning.getTime() + cyclesToAccrue * 24 * 60 * 60 * 1000);
-        const newTotalEarned = Math.min(totalReturn, accruedSoFar + dailyEarnings * cyclesToAccrue);
+        const isMature = isStablePosition && (daysSincePurchase >= cycleDays || newDaysRemaining === 0);
+        const newTotalEarned = isMature
+          ? totalReturn
+          : Math.min(totalReturn, accruedSoFar + dailyEarnings * cyclesToAccrue);
         const dailyPayout = isStablePosition
-          ? calculateDailyPayout(totalReturn, prepaidEarnings, dailyEarnings, cyclesToAccrue)
+          ? calculateDailyPayout(totalReturn, prepaidEarnings, dailyEarnings, cyclesToAccrue, isMature)
           : 0;
         const newPrepaidEarnings = Math.min(totalReturn, prepaidEarnings + dailyPayout);
 
         if (isStablePosition) {
-          const isMature = daysSincePurchase >= cycleDays || newDaysRemaining === 0;
           await db.transaction(async (tx) => {
             const [paidPosition] = await tx.update(userProducts)
               .set({
