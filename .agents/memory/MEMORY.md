@@ -2,6 +2,7 @@
 - [SendavaPay integration](sendavapay-integration.md) — Payin deposit flow: backend creates+initiates, user phone auto-used, OTP/redirect handled, webhook HMAC verified.
 - [Imported database setup](imported-database-setup.md) — Preserve an existing Replit session table when applying a first-run Drizzle schema.
 - [Database hosting choice](database-hosting-choice.md) — Supabase is the only application database for both Replit and Plesk.
+- [Platform setting source](platform-setting-source.md) — Keep mutable business settings in Supabase; do not hardcode requested values or add them to startup seeds.
 - [Startup database safety](startup-database-safety.md) — Never drop tables or columns from startup seeding; gate destructive maintenance scripts behind explicit review.
 - [Plesk GitHub deployment](plesk-github-deployment.md) — Plesk pulls dist; the user manages secret values and must not be asked to share them.
 - [Login privacy](login-privacy.md) — Do not persist passwords or phone numbers in browser storage; privacy scans classify remembered phone numbers as sensitive.

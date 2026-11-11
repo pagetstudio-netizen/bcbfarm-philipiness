@@ -8,12 +8,14 @@ export default function RulesPage() {
   });
 
   const signupBonus = settings?.signupBonus || "500";
+  const dailyCheckinBonus = settings?.dailyCheckinBonus;
   const minDeposit = settings?.minDeposit || "4000";
   const minWithdrawal = settings?.minWithdrawal || "1500";
   const withdrawalFees = settings?.withdrawalFees || "18";
   const withdrawalStartHour = settings?.withdrawalStartHour || "9";
   const withdrawalEndHour = settings?.withdrawalEndHour || "17";
   const maxWithdrawalsPerDay = settings?.maxWithdrawalsPerDay || "1";
+  const disableSundayWithdrawals = settings?.disableSundayWithdrawals === "true";
   const lv1 = settings?.level1Commission || "15";
   const lv2 = settings?.level2Commission || "2";
   const lv3 = settings?.level3Commission || "1";
@@ -45,8 +47,9 @@ export default function RulesPage() {
             <li>Le montant minimum de dépôt est de {parseInt(minDeposit).toLocaleString()} FCFA.</li>
             <li>Le montant minimum de retrait est de {parseInt(minWithdrawal).toLocaleString()} FCFA.</li>
             <li>Les frais de retrait sont fixés à {withdrawalFees}% pour couvrir les frais de transaction et d'entretien.</li>
-            <li>Les retraits sont traités entre {withdrawalStartHour}h et {withdrawalEndHour}h les jours ouvrables.</li>
+            <li>Les retraits sont disponibles entre {withdrawalStartHour}h et {withdrawalEndHour}h, heure du Tchad.</li>
             <li>Limite de {maxWithdrawalsPerDay} retrait(s) maximum par jour par utilisateur.</li>
+            {disableSundayWithdrawals && <li>Les banques ne traitent pas les retraits le dimanche.</li>}
           </ul>
         </section>
 
@@ -64,6 +67,7 @@ export default function RulesPage() {
           <h2 className="text-[15px] font-bold text-[#7fc9ff] border-l-2 border-[#7fc9ff] pl-2">4. Bonus d'inscription</h2>
           <ul className="list-disc pl-5 space-y-1">
             <li>Chaque nouveau membre reçoit {parseInt(signupBonus).toLocaleString()} FCFA de bonus à l'inscription.</li>
+            <li>Le bonus de connexion quotidien est de {dailyCheckinBonus ? parseInt(dailyCheckinBonus).toLocaleString() : "—"} FCFA.</li>
           </ul>
         </section>
 

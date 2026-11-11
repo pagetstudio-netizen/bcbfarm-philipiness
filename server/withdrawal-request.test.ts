@@ -1,6 +1,17 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { requestWithdrawal } from "./withdrawal-request.ts";
+import { requestWithdrawal as requestWithdrawalAt } from "./withdrawal-request.ts";
+
+const DURING_CHAD_WITHDRAWAL_HOURS = new Date("2026-11-11T08:00:00Z");
+
+function requestWithdrawal(
+  userId: number,
+  rawAmount: unknown,
+  storage: ReturnType<typeof createWithdrawalFixtures>["storage"],
+  rawWalletId?: unknown,
+) {
+  return requestWithdrawalAt(userId, rawAmount, storage, rawWalletId, DURING_CHAD_WITHDRAWAL_HOURS);
+}
 
 function createWithdrawalFixtures(overrides: {
   user?: Record<string, unknown>;
@@ -54,6 +65,10 @@ function createWithdrawalFixtures(overrides: {
         minWithdrawal: "1000",
         maxWithdrawalsPerDay: "2",
         withdrawalFees: "20",
+        withdrawalStartHour: "9",
+        withdrawalEndHour: "17",
+        withdrawalTimezone: "Africa/Ndjamena",
+        disableSundayWithdrawals: "false",
         ...overrides.settings,
       };
     },
@@ -92,6 +107,39 @@ function createWithdrawalFixtures(overrides: {
 
   return { storage, updates, createdWithdrawals, user, wallet, alternateWallet };
 }
+
+test("withdrawal requests are rejected outside the configured Chad time window", async () => {
+  const fixtures = createWithdrawalFixtures();
+
+  await assert.rejects(
+    requestWithdrawalAt(42, 5000, fixtures.storage, undefined, new Date("2026-11-11T07:59:00Z")),
+    { message: "Les retraits sont disponibles de 9 h à 17 h, heure du Tchad." },
+  );
+  assert.deepEqual(fixtures.updates, []);
+  assert.deepEqual(fixtures.createdWithdrawals, []);
+});
+
+test("Sunday withdrawals are blocked only when the administrator enables the setting", async () => {
+  const enabled = createWithdrawalFixtures({
+    settings: { disableSundayWithdrawals: "true" },
+  });
+  await assert.rejects(
+    requestWithdrawalAt(42, 5000, enabled.storage, undefined, new Date("2026-11-15T08:00:00Z")),
+    { message: "Les banques ne traitent pas les retraits le dimanche. Veuillez réessayer lundi." },
+  );
+  assert.deepEqual(enabled.updates, []);
+  assert.deepEqual(enabled.createdWithdrawals, []);
+
+  const disabled = createWithdrawalFixtures();
+  const result = await requestWithdrawalAt(
+    42,
+    5000,
+    disabled.storage,
+    undefined,
+    new Date("2026-11-15T08:00:00Z"),
+  );
+  assert.equal(result.withdrawal.status, "pending");
+});
 
 test("withdrawal requires an active daily-earnings product, not just a historical product flag", async () => {
   const fixtures = createWithdrawalFixtures({

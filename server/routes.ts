@@ -25,7 +25,7 @@ import {
 import { z } from "zod";
 import { isProductAvailableForCountry, isValidLaunchSchedule } from "./product-schedule";
 import {
-  DAILY_CHECKIN_BONUS,
+  getDailyCheckinBonus,
   isDailyCheckinAlreadyClaimedToday,
 } from "./daily-checkin-policy";
 import { DEPOSIT_BONUS_DAYS, type DepositBonusDay } from "./deposit-bonus";
@@ -619,7 +619,8 @@ const PUBLIC_SETTING_KEYS = new Set([
   "channelLink", "channelType", "channelLabel",
   "groupLink", "groupType", "groupLabel", "noticeText", "popupButtonLabel",
   "supportEnabled", "support2Enabled", "channelEnabled", "groupEnabled",
-  "signupBonus", "minDeposit", "minWithdrawal", "withdrawalFees",
+  "signupBonus", "dailyCheckinBonus", "minDeposit", "minWithdrawal", "withdrawalFees",
+  "disableSundayWithdrawals",
   "maxWithdrawalsPerDay", "withdrawalStartHour", "withdrawalEndHour",
   "level1Commission", "level2Commission", "level3Commission",
   "sendavapayEnabled", "sendavapayChannelName",
@@ -3331,11 +3332,14 @@ export async function registerRoutes(
 
   app.get("/api/daily-checkin/status", requireAuth, async (req, res) => {
     try {
-      const user = await storage.getUser(req.session.userId!);
+      const [user, settings] = await Promise.all([
+        storage.getUser(req.session.userId!),
+        storage.getSettings(),
+      ]);
       if (!user) return res.status(404).json({ message: "Utilisateur non trouvé." });
 
       return res.json({
-        amount: DAILY_CHECKIN_BONUS,
+        amount: getDailyCheckinBonus(settings.dailyCheckinBonus),
         claimedToday: isDailyCheckinAlreadyClaimedToday(user.lastDailyBonusClaim),
       });
     } catch (error: any) {
@@ -3355,10 +3359,13 @@ export async function registerRoutes(
           message: "Vous avez déjà récupéré votre bonus pour aujourd'hui. Revenez demain.",
         });
       }
+      if (result.amount === undefined) {
+        throw new Error("Le montant du bonus quotidien n’a pas été retourné.");
+      }
 
       return res.json({
         success: true,
-        amount: DAILY_CHECKIN_BONUS,
+        amount: result.amount,
         balance: result.balance,
       });
     } catch (error: any) {
@@ -3481,6 +3488,8 @@ export async function registerRoutes(
         withdrawalFees: parseFloat(settings.withdrawalFees || "18"),
         withdrawalStartHour: parseInt(settings.withdrawalStartHour || "9"),
         withdrawalEndHour: parseInt(settings.withdrawalEndHour || "17"),
+        withdrawalTimezone: settings.withdrawalTimezone,
+        disableSundayWithdrawals: settings.disableSundayWithdrawals === "true",
         maxWithdrawalsPerDay: parseInt(settings.maxWithdrawalsPerDay || "1"),
         minWithdrawal: parseInt(settings.minWithdrawal || "1000"),
       });
@@ -4970,6 +4979,17 @@ export async function registerRoutes(
       const normalizedDepositBonusSettings: Partial<Record<(typeof depositBonusKeys)[number], string>> = {};
       const teamBonusKeys = ["teamBonusDay", "teamBonusPercent"] as const;
       const normalizedTeamBonusSettings: Partial<Record<(typeof teamBonusKeys)[number], string>> = {};
+      let normalizedDisableSundayWithdrawals: string | undefined;
+      if (Object.prototype.hasOwnProperty.call(req.body || {}, "disableSundayWithdrawals")) {
+        const requestedValue = req.body?.disableSundayWithdrawals;
+        if (requestedValue === true || requestedValue === "true") {
+          normalizedDisableSundayWithdrawals = "true";
+        } else if (requestedValue === false || requestedValue === "false") {
+          normalizedDisableSundayWithdrawals = "false";
+        } else {
+          return res.status(400).json({ message: "Le réglage des retraits du dimanche est invalide." });
+        }
+      }
       if (depositBonusKeys.some((key) => Object.prototype.hasOwnProperty.call(req.body || {}, key))) {
         if (!adminUser?.isSuperAdmin) {
           return res.status(403).json({ message: "Seul un super administrateur peut configurer le bonus de recharge." });
@@ -5045,6 +5065,8 @@ export async function registerRoutes(
             ? normalizedDepositBonusSettings[key as (typeof depositBonusKeys)[number]]!
             : Object.prototype.hasOwnProperty.call(normalizedTeamBonusSettings, key)
               ? normalizedTeamBonusSettings[key as (typeof teamBonusKeys)[number]]!
+            : key === "disableSundayWithdrawals" && normalizedDisableSundayWithdrawals !== undefined
+              ? normalizedDisableSundayWithdrawals
               : value as string;
         await storage.setSetting(key, storedValue, req.session.userId);
       }

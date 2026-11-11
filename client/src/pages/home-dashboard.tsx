@@ -287,7 +287,8 @@ export default function HomeDashboard() {
                     id="daily-checkin-message"
                     className="fortune-wheel-modal__message"
                   >
-                    Bonus de connexion disponible : 50 FCFA.
+                    Bonus de connexion disponible :{" "}
+                    {dailyBonusStatusQuery.data?.amount.toLocaleString("fr-FR") ?? "—"} FCFA.
                   </DialogPrimitive.Description>
                   <p className="fortune-wheel-modal__detail">
                     Vous pouvez récupérer ce bonus une fois par jour.
@@ -323,7 +324,7 @@ export default function HomeDashboard() {
                     ? "VÉRIFICATION…"
                     : dailyBonusClaimMutation.isPending
                       ? "RÉCUPÉRATION…"
-                      : "RÉCUPÉRER 50 FCFA"}
+                       : `RÉCUPÉRER ${dailyBonusStatusQuery.data?.amount.toLocaleString("fr-FR") ?? "—"} FCFA`}
                 </button>
               )}
             </div>

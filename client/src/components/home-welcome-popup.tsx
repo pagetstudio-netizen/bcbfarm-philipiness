@@ -10,9 +10,11 @@ interface HomePopupSettings {
   popupButtonLabel?: string;
   level1Commission?: string;
   signupBonus?: string;
+  dailyCheckinBonus?: string;
   maxWithdrawalsPerDay?: string;
   withdrawalStartHour?: string;
   withdrawalEndHour?: string;
+  disableSundayWithdrawals?: string;
 }
 
 function safeTelegramUrl(value?: string) {
@@ -48,7 +50,10 @@ function withdrawalNotice(settings?: HomePopupSettings) {
     ? `dans la limite de ${limit} retrait${limit > 1 ? "s" : ""} par jour`
     : "sans limite quotidienne";
 
-  return `Les retraits sont disponibles de ${startHour} h à ${endHour} h, ${limitText}.`;
+  const sundayText = settings?.disableSundayWithdrawals === "true"
+    ? " Les banques ne traitent pas les retraits le dimanche."
+    : "";
+  return `Les retraits sont disponibles de ${startHour} h à ${endHour} h, heure du Tchad, ${limitText}.${sundayText}`;
 }
 
 export default function HomeWelcomePopup() {
@@ -131,7 +136,7 @@ export default function HomeWelcomePopup() {
                 </p>
                 <div className="home-welcome-points">
                   <p>1. Bonus d’inscription : {formatFcfa(settings?.signupBonus ?? "500")}</p>
-                  <p>2. Bonus de connexion quotidien : 50 FCFA</p>
+                  <p>2. Bonus de connexion quotidien : {formatFcfa(settings?.dailyCheckinBonus)}</p>
                   <p>
                     3. Invitez d’autres personnes à investir et recevez une commission de{" "}
                     {formatPercent(settings?.level1Commission)} sur leur premier achat éligible.

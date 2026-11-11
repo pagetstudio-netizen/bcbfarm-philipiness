@@ -85,6 +85,7 @@ const settingsSchema = z.object({
   maxWithdrawalsPerDay: z.string().min(1, "Requis"),
   withdrawalStartHour: z.string().min(1, "Heure requise"),
   withdrawalEndHour: z.string().min(1, "Heure requise"),
+  disableSundayWithdrawals: z.boolean(),
   level1Commission: z.string().min(1, "Commission requise"),
   level2Commission: z.string().min(1, "Commission requise"),
   level3Commission: z.string().min(1, "Commission requise"),
@@ -199,6 +200,7 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
       maxWithdrawalsPerDay: "1",
       withdrawalStartHour: "9",
       withdrawalEndHour: "17",
+      disableSundayWithdrawals: false,
       level1Commission: "15",
       level2Commission: "2",
       level3Commission: "1",
@@ -265,6 +267,7 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
         maxWithdrawalsPerDay: settings.maxWithdrawalsPerDay || "1",
         withdrawalStartHour: settings.withdrawalStartHour || "9",
         withdrawalEndHour: settings.withdrawalEndHour || "17",
+        disableSundayWithdrawals: settings.disableSundayWithdrawals === "true",
         level1Commission: settings.level1Commission || "15",
         level2Commission: settings.level2Commission || "2",
         level3Commission: settings.level3Commission || "1",
@@ -316,6 +319,7 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
         support2Enabled: String(data.support2Enabled),
         channelEnabled: String(data.channelEnabled),
         groupEnabled: String(data.groupEnabled),
+        disableSundayWithdrawals: String(data.disableSundayWithdrawals),
         depositBonusEnabled: String(data.depositBonusEnabled),
         sendavapayEnabled: String(data.sendavapayEnabled),
         westpayEnabled: String(data.westpayEnabled),
@@ -782,6 +786,19 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
                 </FormItem>
               )} />
             </div>
+            <FormField control={form.control} name="disableSundayWithdrawals" render={({ field }) => (
+              <FormItem className="flex items-center justify-between rounded-xl border p-3">
+                <div className="space-y-1">
+                  <FormLabel>Désactiver les retraits le dimanche</FormLabel>
+                  <FormDescription>
+                    Si activé, les demandes du dimanche sont bloquées et les utilisateurs voient un message sur le traitement bancaire.
+                  </FormDescription>
+                </div>
+                <FormControl>
+                  <Switch checked={field.value} onCheckedChange={field.onChange} />
+                </FormControl>
+              </FormItem>
+            )} />
           </CardContent>
         </Card>
 

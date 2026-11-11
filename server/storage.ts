@@ -20,7 +20,7 @@ import { isFirstPaidStableProductPurchase } from "./referral-commission-policy";
 import { getStablePurchaseSpinAwards } from "./fortune-wheel-policy";
 import { hasQualifyingActiveStableProduct } from "./withdrawal-product-eligibility";
 import { FORTUNE_WHEEL_DRAW_PRIZES } from "@shared/fortune-wheel";
-import { DAILY_CHECKIN_BONUS, getLocalDayStart } from "./daily-checkin-policy";
+import { getDailyCheckinBonus, getLocalDayStart } from "./daily-checkin-policy";
 import {
   calculateDepositBonusAmount,
   isDepositBonusEligible,
@@ -112,6 +112,7 @@ export interface IStorage {
     userFound: boolean;
     claimed: boolean;
     balance?: string;
+    amount?: number;
   }>;
   adjustBalance(userId: number, wallet: "deposit" | "withdrawal", amount: number, executor?: any): Promise<boolean>;
   getFortuneWheelStatus(
@@ -413,14 +414,16 @@ export class DatabaseStorage implements IStorage {
     userFound: boolean;
     claimed: boolean;
     balance?: string;
+    amount?: number;
   }> {
+    const bonusAmount = getDailyCheckinBonus(await this.getSetting("dailyCheckinBonus"));
     const now = new Date();
     const todayStart = getLocalDayStart(now);
 
     return db.transaction(async (tx) => {
       const [updatedUser] = await tx.update(users).set({
-        balance: sql`${users.balance} + ${DAILY_CHECKIN_BONUS}`,
-        depositBalance: sql`${users.depositBalance} + ${DAILY_CHECKIN_BONUS}`,
+        balance: sql`${users.balance} + ${bonusAmount}`,
+        depositBalance: sql`${users.depositBalance} + ${bonusAmount}`,
         lastDailyBonusClaim: now,
       }).where(and(
         eq(users.id, userId),
@@ -437,13 +440,14 @@ export class DatabaseStorage implements IStorage {
       await tx.insert(transactions).values({
         userId,
         type: "daily_checkin",
-        amount: String(DAILY_CHECKIN_BONUS),
+        amount: String(bonusAmount),
         description: "Bonus de présence quotidien",
       });
 
       return {
         userFound: true,
         claimed: true,
+        amount: bonusAmount,
         balance: updatedUser.balance,
       };
     });

@@ -1,4 +1,9 @@
 import type { User, Withdrawal, WithdrawalWallet } from "../shared/schema";
+import {
+  isSundayInTimeZone,
+  isWithinWithdrawalHours,
+  SUNDAY_WITHDRAWAL_BLOCK_MESSAGE,
+} from "../shared/withdrawal-hours";
 
 export interface WithdrawalRequestStorage {
   getUser(userId: number): Promise<User | undefined>;
@@ -30,6 +35,7 @@ export async function requestWithdrawal(
   rawAmount: unknown,
   storage: WithdrawalRequestStorage,
   rawWalletId?: unknown,
+  now = new Date(),
 ) {
   const numericAmount = Number(rawAmount);
   const user = await storage.getUser(userId);
@@ -38,8 +44,33 @@ export async function requestWithdrawal(
     throw new WithdrawalRequestError("Non authentifié", 401);
   }
 
-  const settingsForWithdrawal = await storage.getSettings();
-  const minWithdrawal = parseInt(settingsForWithdrawal.minWithdrawal || "1000");
+  const settings = await storage.getSettings();
+  const startHour = settings.withdrawalStartHour;
+  const endHour = settings.withdrawalEndHour;
+  const timeZone = settings.withdrawalTimezone;
+  if (settings.disableSundayWithdrawals === "true") {
+    let isSunday = false;
+    try {
+      isSunday = isSundayInTimeZone(now, timeZone);
+    } catch {
+      throw new WithdrawalRequestError("Le fuseau horaire des retraits n’est pas correctement configuré.", 500);
+    }
+    if (isSunday) throw new WithdrawalRequestError(SUNDAY_WITHDRAWAL_BLOCK_MESSAGE);
+  }
+
+  let withinHours = false;
+  try {
+    withinHours = isWithinWithdrawalHours(now, startHour, endHour, timeZone);
+  } catch {
+    throw new WithdrawalRequestError("Les horaires de retrait ne sont pas correctement configurés.", 500);
+  }
+  if (!withinHours) {
+    throw new WithdrawalRequestError(
+      `Les retraits sont disponibles de ${startHour} h à ${endHour} h, heure du Tchad.`,
+    );
+  }
+
+  const minWithdrawal = parseInt(settings.minWithdrawal || "1000");
   if (!Number.isInteger(numericAmount) || numericAmount < minWithdrawal) {
     throw new WithdrawalRequestError(`Montant minimum: ${minWithdrawal} FCFA`);
   }
@@ -89,15 +120,13 @@ export async function requestWithdrawal(
   }
 
   const todayCount = await storage.getUserWithdrawalCountToday(user.id);
-  const settingsForMax = await storage.getSettings();
-  const maxPerDay = parseInt(settingsForMax.maxWithdrawalsPerDay || "1");
+  const maxPerDay = parseInt(settings.maxWithdrawalsPerDay || "1");
   if (todayCount >= maxPerDay) {
     throw new WithdrawalRequestError(
       `Maximum ${maxPerDay} retrait${maxPerDay > 1 ? "s" : ""} par jour`,
     );
   }
 
-  const settings = await storage.getSettings();
   const fees = parseFloat(settings.withdrawalFees || "18");
   const feeAmount = Math.round(numericAmount * fees / 100);
   const netAmount = numericAmount - feeAmount;

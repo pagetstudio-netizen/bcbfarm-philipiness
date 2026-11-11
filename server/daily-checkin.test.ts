@@ -1,13 +1,18 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  DAILY_CHECKIN_BONUS,
+  getDailyCheckinBonus,
   getLocalDayStart,
   isDailyCheckinAlreadyClaimedToday,
 } from "./daily-checkin-policy";
 
-test("daily check-in bonus is 50 FCFA", () => {
-  assert.equal(DAILY_CHECKIN_BONUS, 50);
+test("daily check-in bonus is read from its database setting", () => {
+  assert.equal(getDailyCheckinBonus("20"), 20);
+});
+
+test("missing or invalid daily check-in settings fail explicitly", () => {
+  assert.throws(() => getDailyCheckinBonus(null), /n’est pas configuré correctement/);
+  assert.throws(() => getDailyCheckinBonus("20.5"), /n’est pas configuré correctement/);
 });
 
 test("a user who has not claimed can collect today's bonus", () => {

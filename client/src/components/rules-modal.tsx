@@ -13,12 +13,14 @@ export default function RulesModal({ open, onClose }: RulesModalProps) {
   });
 
   const signupBonus = settings?.signupBonus || "500";
+  const dailyCheckinBonus = settings?.dailyCheckinBonus;
   const minDeposit = settings?.minDeposit || "4000";
   const minWithdrawal = settings?.minWithdrawal || "1500";
   const withdrawalFees = settings?.withdrawalFees || "18";
   const withdrawalStartHour = settings?.withdrawalStartHour || "9";
   const withdrawalEndHour = settings?.withdrawalEndHour || "17";
   const maxWithdrawalsPerDay = settings?.maxWithdrawalsPerDay || "1";
+  const disableSundayWithdrawals = settings?.disableSundayWithdrawals === "true";
   const lv1 = settings?.level1Commission || "15";
   const lv2 = settings?.level2Commission || "2";
   const lv3 = settings?.level3Commission || "1";
@@ -46,8 +48,9 @@ export default function RulesModal({ open, onClose }: RulesModalProps) {
               <ul className="space-y-1">
                 <li>- Montant minimum : {parseInt(minWithdrawal).toLocaleString()} FCFA</li>
                 <li>- Frais de retrait : {withdrawalFees}%</li>
-                <li>- Horaires : {withdrawalStartHour}h - {withdrawalEndHour}h</li>
+                <li>- Horaires : {withdrawalStartHour}h - {withdrawalEndHour}h, heure du Tchad</li>
                 <li>- Maximum {maxWithdrawalsPerDay} retrait(s) par jour</li>
+                {disableSundayWithdrawals && <li>- Les banques ne traitent pas les retraits le dimanche</li>}
                 <li>- Un produit actif est requis pour retirer</li>
                 <li>- Un portefeuille de retrait doit être enregistré</li>
               </ul>
@@ -74,7 +77,10 @@ export default function RulesModal({ open, onClose }: RulesModalProps) {
 
             <section>
               <h4 className="font-medium text-foreground mb-2">5. Bonus d'inscription</h4>
-              <p>Chaque nouveau membre reçoit {parseInt(signupBonus).toLocaleString()} FCFA de bonus à l'inscription.</p>
+              <ul className="space-y-1">
+                <li>- Inscription : {parseInt(signupBonus).toLocaleString()} FCFA</li>
+                <li>- Connexion quotidienne : {dailyCheckinBonus ? parseInt(dailyCheckinBonus).toLocaleString() : "—"} FCFA</li>
+              </ul>
             </section>
           </div>
         </ScrollArea>

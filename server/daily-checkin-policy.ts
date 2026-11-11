@@ -1,4 +1,15 @@
-export const DAILY_CHECKIN_BONUS = 50;
+export function getDailyCheckinBonus(value: string | null | undefined): number {
+  const normalized = value?.trim();
+  if (!normalized || !/^\d+$/.test(normalized)) {
+    throw new Error("Le bonus quotidien de connexion n’est pas configuré correctement.");
+  }
+
+  const amount = Number(normalized);
+  if (!Number.isSafeInteger(amount)) {
+    throw new Error("Le bonus quotidien de connexion n’est pas configuré correctement.");
+  }
+  return amount;
+}
 
 export function getLocalDayStart(now: Date = new Date()): Date {
   const start = new Date(now);
