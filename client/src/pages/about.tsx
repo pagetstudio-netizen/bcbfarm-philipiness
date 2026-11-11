@@ -40,10 +40,6 @@ export default function AboutPage() {
             <strong className="text-[#795d22]">ACN :</strong>{" "}
             <span className="text-[#284c9b]">127 042 773</span>
           </p>
-          <p className="mt-2 text-[15px] font-bold leading-7">
-            <strong className="text-[#795d22]">Statut figurant dans l’avis ASIC du 6 juin 2025 :</strong>{" "}
-            <span className="text-[#a12632]">en liquidation</span>
-          </p>
           <p className="mt-3 text-[15px] font-bold leading-7">
             Consultez l’avis officiel publié par l’ASIC :
           </p>
@@ -55,18 +51,13 @@ export default function AboutPage() {
           >
             Vérifier l’avis sur le site officiel ASIC
           </a>
-          <p className="mt-3 text-sm font-bold leading-6 text-[#565656]">
-            Cet avis concerne l’entité portant ce nom et cet ACN. Il ne confirme pas, à lui seul,
-            que cette plateforme est exploitée par cette entité.
-          </p>
         </section>
 
         <section className="mt-10">
           <h2 className="text-lg font-bold text-[#151936]">Contrat électronique de souscription</h2>
           <p className="mt-3 text-[15px] font-bold leading-7">
             Ce modèle présente les conditions de souscription affichées par la plateforme pour le
-            membre identifié ci-dessous. L’avis ASIC indiqué plus haut ne confirme pas que l’entité
-            inscrite est l’exploitant de la plateforme.
+            membre identifié ci-dessous.
           </p>
 
           <h3 className="mt-6 text-base font-bold text-[#795d22]">
@@ -80,10 +71,6 @@ export default function AboutPage() {
             <p>
               <strong className="text-[#795d22]">ACN :</strong>{" "}
               <span className="text-[#284c9b]">127 042 773</span>
-            </p>
-            <p>
-              <strong className="text-[#795d22]">Statut indiqué par l’ASIC :</strong>{" "}
-              <span className="text-[#a12632]">en liquidation</span>
             </p>
           </div>
 
@@ -107,29 +94,13 @@ export default function AboutPage() {
             </p>
           </div>
 
-          <h3 className="mt-7 text-base font-bold text-[#795d22]">Article 1 — Objet</h3>
-          <p className="mt-2 text-[15px] font-bold leading-7">
-            Le contrat définit les conditions applicables à l’achat du produit choisi par le membre.
-            Le prix, la durée et les modalités de crédit éventuel sont ceux affichés pour ce produit
-            au moment de l’achat.
-          </p>
-
           <h3 className="mt-7 text-base font-bold text-[#795d22]">
-            Article 2 — Prise d’effet et durée
+            Article 1 — Prise d’effet et durée
           </h3>
           <p className="mt-2 text-[15px] font-bold leading-7">
             Pour chaque achat confirmé, le contrat prend effet à la date de validation de la
             transaction et s’applique pendant un an, sous réserve des conditions présentées lors de
             cet achat.
-          </p>
-
-          <p className="mt-6 text-sm font-bold leading-6 text-[#565656]">
-            Ce modèle de présentation ne constitue pas un avis juridique. Les conditions détaillées
-            applicables à chaque achat doivent être consultées avant sa confirmation.
-          </p>
-          <p className="mt-3 text-sm font-bold leading-6 text-[#a12632]">
-            La mention de l’ACN ne confirme pas, à elle seule, l’existence d’un lien juridique entre
-            l’entité enregistrée et cette plateforme.
           </p>
         </section>
 

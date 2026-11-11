@@ -7,7 +7,7 @@
 - [Login privacy](login-privacy.md) — Do not persist passwords or phone numbers in browser storage; privacy scans classify remembered phone numbers as sensitive.
 - [Brand theme isolation](brand-theme-isolation.md) — Apply Scotgold branding throughout the app except `/robotpay`; preserve RobotPay’s original theme.
 - [Dashboard language and catalog](dashboard-language-and-catalog.md) — Keep French UI, page-name-only titles, English meta descriptions, and the five French tabs.
-- [Company profile and contract](company-profile-and-contract.md) — Use the referral code for the member number and disclose ASIC’s dated liquidation status without implying site affiliation.
+- [Company profile and contract](company-profile-and-contract.md) — Use the referral code for the member number and make only the exact profile-page edits requested.
 - [Chad availability copy](chad-availability-copy.md) — Welcome popup should say the platform is available in Chad; do not change country support settings.
 - [WhatsApp brand icon](whatsapp-brand-icon.md) — Use the WhatsApp SVG and popup copy while preserving administrator-configured destinations.
 - [Home transaction showcase](home-transaction-showcase.md) — Keep the scrolling homepage transaction sample visibly fictional, English, FCFA-only, and isolated from live account data.
