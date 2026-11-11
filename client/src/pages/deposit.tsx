@@ -6,7 +6,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import {
   ChevronLeft, ChevronDown, Check, Copy, CheckCircle, Upload, Phone, Loader2,
-  ImageIcon, ArrowRight, Zap, RefreshCw, ExternalLink, Globe2, X,
+  ArrowRight, Zap, RefreshCw, ExternalLink, Globe2, X,
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import type { ApiCountry } from "@/lib/countries";
@@ -52,7 +52,6 @@ export default function DepositPage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [, navigate] = useLocation();
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [step, setStep] = useState<Step>("amount");
   const [selectedNumber, setSelectedNumber] = useState<PaymentNumber | null>(null);
@@ -64,8 +63,6 @@ export default function DepositPage() {
   const countryPickerTriggerRef = useRef<HTMLButtonElement>(null);
   const countryPickerDialogRef = useRef<HTMLElement>(null);
   const [senderPhone, setSenderPhone] = useState(user?.phone || "");
-  const [screenshot, setScreenshot] = useState<string>("");
-  const [screenshotName, setScreenshotName] = useState("");
   const [paymentMessage, setPaymentMessage] = useState("");
   const [reference, setReference] = useState("");
 
@@ -327,19 +324,6 @@ export default function DepositPage() {
     }
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (file.size > 5 * 1024 * 1024) {
-      toast({ title: "Fichier trop grand", description: "Maximum 5 Mo", variant: "destructive" });
-      return;
-    }
-    setScreenshotName(file.name);
-    const reader = new FileReader();
-    reader.onload = (ev) => setScreenshot(ev.target?.result as string);
-    reader.readAsDataURL(file);
-  };
-
   const depositMutation = useMutation({
     mutationFn: async () => {
       if (!selectedNumber) throw new Error("Aucun numéro sélectionné");
@@ -353,7 +337,6 @@ export default function DepositPage() {
         channelName: selectedNumber.paymentLink
           ? `${selectedNumber.operatorName} - Lien de paiement`
           : `${selectedNumber.operatorName} - ${selectedNumber.phone}`,
-        screenshot: screenshot || null,
         paymentMessage: paymentMessage || null,
         reference: reference || null,
       });
@@ -380,8 +363,6 @@ export default function DepositPage() {
       setSelectedNumber(null);
       setAmount("");
       setSenderPhone(user?.phone || "");
-      setScreenshot("");
-      setScreenshotName("");
       setPaymentMessage("");
       setReference("");
     },
@@ -665,6 +646,7 @@ export default function DepositPage() {
       const res = await apiRequest("POST", "/api/sendavapay/submit-otp", {
         otpToken: svOtpToken,
         otp: svOtp,
+        depositId: svDepositId,
       });
       if (!res.ok) {
         const d = await res.json();
@@ -763,8 +745,8 @@ export default function DepositPage() {
       toast({ title: "Numéro requis", description: "Entrez le numéro depuis lequel vous avez payé", variant: "destructive" });
       return;
     }
-    if (!screenshot) {
-      toast({ title: "Capture requise", description: "Veuillez joindre la capture d'écran du paiement", variant: "destructive" });
+    if (!reference.trim()) {
+      toast({ title: "Référence requise", description: "Saisissez la référence ou l’identifiant de la transaction.", variant: "destructive" });
       return;
     }
     depositMutation.mutate();
@@ -2020,12 +2002,13 @@ export default function DepositPage() {
         </div>
 
         <div>
-          <p className="text-sm font-semibold text-gray-800 mb-2">Référence / ID transaction <span className="text-gray-400 font-normal">(optionnel)</span></p>
+          <p className="text-sm font-semibold text-gray-800 mb-2">Référence / ID transaction <span className="text-red-500">*</span></p>
           <input
             type="text"
             value={reference}
             onChange={(e) => setReference(e.target.value)}
             placeholder="Numéro de référence de la transaction"
+            required
             className="w-full border border-gray-300 rounded-md px-4 py-4 text-sm text-gray-700 outline-none bg-white"
           />
         </div>
@@ -2039,28 +2022,6 @@ export default function DepositPage() {
             rows={3}
             className="w-full border border-gray-300 rounded-md px-4 py-3 text-sm text-gray-700 outline-none bg-white resize-none"
           />
-        </div>
-
-        <div>
-          <p className="text-sm font-semibold text-gray-800 mb-2">Capture d'écran du paiement <span className="text-red-500">*</span></p>
-          <input ref={fileInputRef} type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
-          <button
-            onClick={() => fileInputRef.current?.click()}
-            className={`w-full border-2 border-dashed rounded-xl py-7 flex flex-col items-center gap-2 transition-colors ${
-              screenshot ? "border-green-400 bg-green-50" : "border-gray-300 bg-gray-50 hover:border-[#00CC2C] hover:bg-green-50"
-            }`}
-          >
-            {screenshot ? (
-              <><CheckCircle className="w-8 h-8 text-green-500" /><p className="text-sm font-medium text-green-600">{screenshotName}</p><p className="text-xs text-gray-400">Appuyez pour changer</p></>
-            ) : (
-              <><ImageIcon className="w-8 h-8 text-gray-400" /><p className="text-sm font-medium text-gray-600">Appuyez pour ajouter la capture</p><p className="text-xs text-gray-400">JPG, PNG — max 5 Mo</p></>
-            )}
-          </button>
-          {screenshot && (
-            <div className="mt-3 rounded-xl overflow-hidden border border-gray-100">
-              <img src={screenshot} alt="Capture" className="w-full max-h-52 object-contain bg-gray-50" />
-            </div>
-          )}
         </div>
 
         <button

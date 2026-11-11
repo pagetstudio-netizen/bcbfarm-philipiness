@@ -45,7 +45,7 @@ export async function requestWithdrawal(
   }
 
   if (!await storage.hasActiveStableProduct(user.id)) {
-    throw new WithdrawalRequestError("Vous devez avoir un produit stable actif pour effectuer un retrait.");
+    throw new WithdrawalRequestError("Vous devez avoir un produit à gains quotidiens actif pour effectuer un retrait.");
   }
 
   if (user.isWithdrawalBlocked) {

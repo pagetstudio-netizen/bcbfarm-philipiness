@@ -124,6 +124,7 @@ export const deposits = pgTable("deposits", {
   paymentMessage: text("payment_message"),
   reference: text("reference"),
   status: text("status").notNull().default("pending"),
+  // Legacy identifiers retained for existing deposit records; no active provider flow uses them.
   soleaspayReference: text("soleaspay_reference"),
   soleaspayOrderId: text("soleaspay_order_id"),
   inpayOrderNumber: text("inpay_order_number"),

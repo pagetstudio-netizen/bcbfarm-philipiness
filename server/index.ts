@@ -162,37 +162,28 @@ app.use((req, res, next) => {
           const result = await ashtechGetTransaction(deposit.ashtechTransactionId);
           const status = mapAshtechStatus(result.status);
           if (status === "approved") {
-            const claimed = await storage.claimDepositApproval(deposit.id);
-            if (claimed) {
-              const user = await storage.getUser(deposit.userId);
-              if (user) {
-                await storage.adjustBalance(user.id, "deposit", deposit.amount);
-                await storage.updateUser(user.id, {
-                  hasDeposited: true,
-                });
-                await storage.createTransaction({
-                  userId: user.id,
-                  type: "deposit",
-                  amount: deposit.amount.toString(),
-                  description: `Dépôt AshtechPay #${deposit.id}`,
-                });
-                await storage.processDepositReferralCommissions(user.id, deposit.amount);
-              }
+            const settings = await storage.getSettings();
+            const credited = await storage.approveAndCreditDeposit(deposit.id, {
+              bonusEnabled: settings.depositBonusEnabled === "true",
+              bonusDay: settings.depositBonusDay || "monday",
+              bonusPercent: Number(settings.depositBonusPercent || "0"),
+              descriptionLabel: "Dépôt AshtechPay",
+            });
+            if (credited) {
+              await storage.processDepositReferralCommissions(deposit.userId, deposit.amount);
             }
           } else if (status === "rejected" || expired) {
-            await storage.updateDeposit(deposit.id, {
-              status: "rejected",
-              processedAt: new Date(),
-            });
-            log(`AshtechPay deposit #${deposit.id} marked rejected${expired ? " after 3 hours" : ""}`, "ashtechpay");
+            const rejected = await storage.claimDepositRejection(deposit.id);
+            if (rejected) {
+              log(`AshtechPay deposit #${deposit.id} marked rejected${expired ? " after 3 hours" : ""}`, "ashtechpay");
+            }
           }
         } catch (error) {
           if (expired) {
-            await storage.updateDeposit(deposit.id, {
-              status: "rejected",
-              processedAt: new Date(),
-            });
-            log(`AshtechPay deposit #${deposit.id} marked rejected after 3 hours (provider unavailable)`, "ashtechpay");
+            const rejected = await storage.claimDepositRejection(deposit.id);
+            if (rejected) {
+              log(`AshtechPay deposit #${deposit.id} marked rejected after 3 hours (provider unavailable)`, "ashtechpay");
+            }
           } else {
             console.error(`[ashtechpay] reconciliation failed for deposit #${deposit.id}:`, error);
           }

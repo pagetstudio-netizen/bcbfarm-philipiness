@@ -122,6 +122,8 @@ const INCOME_TRANSACTION_TYPES = new Set([
   "earning",
   "commission",
   "deposit_commission",
+  "deposit_bonus",
+  "weekly_team_bonus",
 ]);
 
 const isIncomeTransaction = (transaction: Transaction) =>
@@ -140,6 +142,10 @@ const getTransactionTitle = (transaction: Transaction) => {
       return "Remboursement de retrait";
     case "deposit":
       return "Dépôt";
+    case "deposit_bonus":
+      return "Bonus de recharge";
+    case "weekly_team_bonus":
+      return "Bonus hebdomadaire d’équipe";
     default:
       return isRewardTransaction(transaction)
         ? getRewardTitle(transaction)
@@ -239,6 +245,8 @@ export default function HistoryPage() {
   } = useQuery<Transaction[]>({
     queryKey: ["/api/transactions"],
     enabled: Boolean(user),
+    staleTime: 0,
+    refetchOnMount: "always",
   });
 
   if (!user) return null;

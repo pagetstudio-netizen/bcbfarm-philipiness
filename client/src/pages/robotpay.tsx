@@ -436,7 +436,12 @@ export default function RobotPayPage() {
       ashtechMutation.mutate(ashtechOtp.trim());
       return;
     }
-    const res = await apiRequest("POST", "/api/sendavapay/submit-otp", { otpToken, otp, paymentSource: "robotpay" });
+    const res = await apiRequest("POST", "/api/sendavapay/submit-otp", {
+      otpToken,
+      otp,
+      depositId,
+      paymentSource: "robotpay",
+    });
     if (!res.ok) { toast({ title: "Erreur de paiement", description: BANK_CLOSED_MESSAGE, variant: "destructive" }); return; }
     setStep(2); setStatus("processing");
   };

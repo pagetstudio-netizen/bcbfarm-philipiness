@@ -101,7 +101,7 @@ export default function ReferenceMatch() {
             <p>
               1. Copiez votre lien exclusif et envoyez-le à vos amis pour qu’ils rejoignent
               votre équipe. Vous recevez une commission sur leur premier achat payé d’un
-              produit stable, selon leur niveau.
+              produit à gains quotidiens, selon leur niveau.
             </p>
             <p>
               2. Partagez votre lien dans vos groupes WhatsApp, Instagram, X, Facebook ou
@@ -109,7 +109,7 @@ export default function ReferenceMatch() {
             </p>
             <p>Par exemple :</p>
             <p>
-              Si un membre de niveau 1 effectue un premier achat payé d’un produit stable de
+              Si un membre de niveau 1 effectue un premier achat payé d’un produit à gains quotidiens de
               4 000&nbsp;FCFA, la commission est calculée au taux du niveau 1 affiché ci-dessus.
             </p>
           </div>

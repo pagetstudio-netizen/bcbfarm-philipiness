@@ -13,7 +13,7 @@ if (sourceUrl === destinationUrl) {
 }
 
 // Tables are ordered so referenced rows are copied before dependent rows.
-// The session table is intentionally excluded; copied accounts must sign in again.
+// Existing Supabase sessions are preserved; source sessions are merged by sid.
 const tables = [
   "countries",
   "users",
@@ -84,8 +84,8 @@ async function main() {
       CREATE INDEX IF NOT EXISTS "IDX_session_expire" ON public."session" ("expire");
     `);
 
-    // Refuse to merge into or overwrite a destination containing data.
-    // This makes reruns fail safely instead of duplicating or replacing rows.
+    // Refuse to merge into or overwrite destination application data.
+    // The session table is the exception: Supabase may already have valid sessions.
     for (const table of tables) {
       activeTable = table;
       const sourceColumns = await getColumns(sourceClient, table);
@@ -106,7 +106,7 @@ async function main() {
       const targetCount = await destinationClient.query(
         `SELECT COUNT(*)::bigint AS count FROM public.${quoteIdentifier(table)}`,
       );
-      if (Number(targetCount.rows[0].count) !== 0) {
+      if (table !== "session" && Number(targetCount.rows[0].count) !== 0) {
         throw new Error(`Destination table is not empty: ${table}`);
       }
     }
@@ -125,7 +125,8 @@ async function main() {
 
       if (sourceRows.rows.length > 0) {
         const placeholders = columnNames.map((_, index) => `$${index + 1}`).join(", ");
-        const insertQuery = `INSERT INTO public.${quoteIdentifier(table)} (${quotedColumns}) VALUES (${placeholders})`;
+        const conflictTarget = table === "session" ? ` ON CONFLICT ("sid") DO NOTHING` : "";
+        const insertQuery = `INSERT INTO public.${quoteIdentifier(table)} (${quotedColumns}) VALUES (${placeholders})${conflictTarget}`;
         for (const row of sourceRows.rows) {
           await destinationClient.query(insertQuery, columnNames.map(column => row[column]));
         }
@@ -141,7 +142,10 @@ async function main() {
         `SELECT COUNT(*)::bigint AS count FROM public.${quoteIdentifier(table)}`,
       );
       const actualCount = Number(result.rows[0].count);
-      if (actualCount !== expectedCounts[table]) {
+      const rowCountMismatch = table === "session"
+        ? actualCount < expectedCounts[table]
+        : actualCount !== expectedCounts[table];
+      if (rowCountMismatch) {
         throw new Error(`Row count mismatch for table: ${table}`);
       }
 

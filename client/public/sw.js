@@ -1,4 +1,4 @@
-const CACHE_NAME = "scotgold-v2";
+const CACHE_NAME = "scotgold-v3";
 const STATIC_ASSETS = [
   "/",
   "/manifest.json",

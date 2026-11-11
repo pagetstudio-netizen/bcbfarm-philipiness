@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, ChevronLeft, Headphones } from "lucide-react";
 import { useLocation } from "wouter";
-import supportTelegramIcon from "@assets/groupService_1790964597734.png";
 import "./service-screenshot.css";
 
 interface LinksSettings {
@@ -41,7 +40,7 @@ function ServiceCard({
           {kind === "support" ? (
             <Headphones />
           ) : (
-            <img src={supportTelegramIcon} alt="" />
+            <img src="/whatsapp.svg" alt="" />
           )}
         </div>
         <div className="service-card-titles">

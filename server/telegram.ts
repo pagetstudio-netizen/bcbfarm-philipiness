@@ -102,7 +102,7 @@ export function buildManualDepositNotification(data: ManualDepositNotification):
   const createdAt = new Date(data.createdAt);
   const timestamp = Number.isNaN(createdAt.getTime()) ? "—" : createdAt.toISOString();
   return [
-    "💳 <b>Nouveau paiement manuel à vérifier — RobotPay</b>",
+    "💳 <b>Nouveau dépôt manuel à vérifier</b>",
     `Dépôt : <b>#${formatTelegramValue(data.depositId)}</b> — En attente`,
     `Utilisateur : ${formatTelegramValue(data.userName)} (ID ${formatTelegramValue(data.userId)})`,
     `Téléphone du compte : <code>${formatTelegramValue(data.userPhone)}</code>`,

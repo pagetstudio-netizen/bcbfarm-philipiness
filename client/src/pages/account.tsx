@@ -119,7 +119,7 @@ export default function AccountPage() {
       onSelect: () => navigate("/change-password"),
     },
     {
-      label: "À propos de nous",
+      label: "Profil de l’entreprise",
       image: "/scotgold-account/about.png",
       onSelect: () => navigate("/about"),
     },

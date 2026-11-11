@@ -90,10 +90,9 @@ export default function HomeWelcomePopup() {
   const groupUrl = safeTelegramUrl(settings?.groupLink);
   const canJoinGroup = Boolean(groupUrl);
   const configuredJoinLabel = settings?.popupButtonLabel?.trim();
-  const joinLabel = configuredJoinLabel
-    && configuredJoinLabel !== "Cliquez ici pour rejoindre le groupe Telegram"
+  const joinLabel = configuredJoinLabel && !/telegram/i.test(configuredJoinLabel)
     ? configuredJoinLabel
-    : "Rejoignez la chaîne Telegram";
+    : "Rejoins le groupe WhatsApp";
 
   return (
     <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
@@ -138,9 +137,9 @@ export default function HomeWelcomePopup() {
                     {formatPercent(settings?.level1Commission)} sur leur premier achat éligible.
                   </p>
                   <p>4. {withdrawalNotice(settings)}</p>
-                  <p>5. SCOTGOLD est disponible dans plusieurs pays d’Afrique de l’Ouest.</p>
+                  <p>5. SCOTGOLD est disponible au Tchad.</p>
                   <p>
-                    6. Rejoignez notre groupe Telegram pour en savoir plus sur les gains potentiels.
+                    6. Rejoins WhatsApp.
                   </p>
                   <p>
                     <strong>Devenez agent gagnant :</strong> chaque mardi, vous recevrez une
@@ -174,7 +173,7 @@ export default function HomeWelcomePopup() {
                   className="home-welcome-telegram is-unavailable"
                   type="button"
                   disabled
-                  aria-label="Chaîne Telegram, lien non configuré"
+                  aria-label="Groupe WhatsApp, lien non configuré"
                 >
                   <span className="home-welcome-telegram-icon" aria-hidden="true">
                     <img src="/whatsapp.svg" alt="" />

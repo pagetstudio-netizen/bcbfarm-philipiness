@@ -360,7 +360,7 @@ export default function AdminProducts() {
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-2">
         <Button variant={productView === "stable" ? "default" : "outline"} onClick={() => setProductView("stable")}>
-          Produits stables ({products?.filter((product) => product.productType === "stable").length || 0})
+          Produits à gains quotidiens ({products?.filter((product) => product.productType === "stable").length || 0})
         </Button>
         <Button variant={productView === "activity" ? "default" : "outline"} onClick={() => setProductView("activity")}>
           Produits d’activité ({products?.filter((product) => product.productType === "activity").length || 0})
@@ -372,7 +372,7 @@ export default function AdminProducts() {
         {productView === "stable" ? (
           <Button onClick={() => { setShowCreateForm(true); createForm.reset(); }} data-testid="button-add-product">
             <Plus className="w-4 h-4 mr-2" />
-            Nouveau produit stable
+            Nouveau produit à gains quotidiens
           </Button>
         ) : (
           <Button onClick={() => { setShowActivityBatch(true); setActivityFormError(""); }} data-testid="button-add-activity-batch">
@@ -403,7 +403,7 @@ export default function AdminProducts() {
                     <div className="flex items-center gap-2">
                       <p className="font-medium text-foreground">{product.name}</p>
                       <Badge variant="outline" className="text-xs">
-                        {product.productType === "activity" ? "Activité" : "Stable"}
+                        {product.productType === "activity" ? "Activité" : "Quotidien"}
                       </Badge>
                       {product.isFree && <Badge variant="secondary" className="text-xs">Gratuit</Badge>}
                       <Badge variant={product.isActive ? "default" : "outline"} className="text-xs">
@@ -470,7 +470,7 @@ export default function AdminProducts() {
         ))
       ) : (
         <EmptyState className="py-8">
-          {productView === "activity" ? "Aucun produit d’activité planifié." : "Aucun produit stable."}
+          {productView === "activity" ? "Aucun produit d’activité planifié." : "Aucun produit à gains quotidiens."}
         </EmptyState>
       )}
 
@@ -478,7 +478,7 @@ export default function AdminProducts() {
       <Dialog open={showCreateForm} onOpenChange={(open) => { if (!open) { setShowCreateForm(false); createForm.reset(); } }}>
         <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Nouveau produit stable</DialogTitle>
+            <DialogTitle>Nouveau produit à gains quotidiens</DialogTitle>
           </DialogHeader>
           <Form {...createForm}>
             <ProductFormFields form={createForm} isPending={createMutation.isPending} submitLabel="Créer" />

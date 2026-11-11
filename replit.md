@@ -40,7 +40,7 @@ Preferred communication style: Simple, everyday language.
 
 ### Key Features
 - **Multi-country Support**: 7 African countries with different currencies (XAF, XOF, CDF) and payment methods
-- **Product System**: Scotgold-branded product offers with stable-product daily earnings
+- **Product System**: Scotgold-branded offers with earnings credited every 24 hours
 - **Referral System**: 3-level commission structure for team building
 - **Task System**: Invite-based tasks with bonus rewards
 - **Admin Panel**: Full CRUD for users, deposits, withdrawals, products, payment channels, and settings
@@ -122,13 +122,6 @@ The "Start application" workflow runs `npm run dev` and serves the app on port 5
 ---
 
 ## Recent Changes (February 2026)
-- Deposit system now uses dual approach: Soleaspay (automatic) per-country OR manual recharge channels
-- Admin can enable Soleaspay globally and select specific countries for automatic payment
-- Users from Soleaspay-enabled countries get automatic mobile money flow (no channel selection)
-- Users from non-Soleaspay countries see manual recharge channels managed by admin
-- Platform setting `soleaspayEnabled` controls global Soleaspay on/off
-- Platform setting `soleaspayCountries` stores comma-separated country codes (e.g. "TG,BF,CI")
-- Backend enforces Soleaspay for enabled countries (cannot bypass to manual)
 - InPay Africa supports direct hosted deposits for enabled countries, signed webhooks, admin-triggered payouts, and balance checks
 
 ## Recent Changes (January 2026)

@@ -7,6 +7,9 @@
 - [Login privacy](login-privacy.md) — Do not persist passwords or phone numbers in browser storage; privacy scans classify remembered phone numbers as sensitive.
 - [Brand theme isolation](brand-theme-isolation.md) — Apply Scotgold branding throughout the app except `/robotpay`; preserve RobotPay’s original theme.
 - [Dashboard language and catalog](dashboard-language-and-catalog.md) — Keep French UI, page-name-only titles, English meta descriptions, and the five French tabs.
+- [Company profile and contract](company-profile-and-contract.md) — Use the referral code for the member number and disclose ASIC’s dated liquidation status without implying site affiliation.
+- [Chad availability copy](chad-availability-copy.md) — Welcome popup should say the platform is available in Chad; do not change country support settings.
+- [WhatsApp brand icon](whatsapp-brand-icon.md) — Use the WhatsApp SVG and popup copy while preserving administrator-configured destinations.
 - [Home transaction showcase](home-transaction-showcase.md) — Keep the scrolling homepage transaction sample visibly fictional, English, FCFA-only, and isolated from live account data.
 - [Scotgold product artwork](robot-product-art.md) — Use the authorized Scotgold logo and gold imagery for the brand and customer-facing product offers.
 - [Empty-state illustration](empty-state-illustration.md) — Use the user's uploaded illustration for genuine empty results across user, Admin, Banker, and RobotPay views; leave loading, errors, and payment progress unchanged.
@@ -32,10 +35,14 @@
 - [Withdrawal product eligibility](withdrawal-product-eligibility.md) — Withdrawals require at least one active stable position; activity-only and completed positions do not qualify.
 - [Revoked product visibility](revoked-product-visibility.md) — Hide admin-revoked positions from user lists while retaining their record and distinguishing them from completed products.
 - [Referral commission eligibility](referral-commission-policy.md) — Pay referral commissions only on the referred user's first paid stable-product purchase.
-- [Product payout policy](product-payout-policy.md) — Product earnings are credited once at maturity; preserve and subtract any amounts already paid on legacy positions.
+- [Product payout policy](product-payout-policy.md) — Keep 24-hour payout wording clear and avoid the user-facing “stable” label; preserve payout limits.
 - [Unified balance](balance-separation.md) — Keep one spendable total; “Mes revenus” is informational cumulative credited earnings, not another balance.
 - [Authentication viewport](authentication-viewport.md) — Keep auth screens fixed; preserve Admin-configured countries, the shared selector, supplied icons, and server-verified login/signup codes.
 - [Product catalog source](product-catalog-source.md) — Product names and financial terms come from the database; startup must not restore hardcoded catalog values.
 - [Product purchase confirmation](product-purchase-confirmation.md) — Product-buy confirmations use the compact white NON/OUI dialog; leave unrelated white dialogs unchanged.
 - [Admin audit visibility](admin-audit-visibility.md) — Super admins need a restricted journal showing non-super-admin actions, actor identity, and account details.
 - [Admin role scope](admin-role-scope.md) — Non-super administrators may access withdrawal management only; other admin pages and actions are super-admin-only.
+- [Soleaspay retirement](soleaspay-retirement.md) — Do not restore Soleaspay payment flows; retain legacy deposit identifiers without using them.
+- [Weekly team bonus](weekly-team-bonus.md) — Admin-triggered bonus uses paid product purchases by direct referrals, from the last confirmed payout.
+- [Payment finalization security](payment-finalization-security.md) — Bind payment actions to the owner and finalize deposit or withdrawal state and balance effects atomically.
+- [Manual deposit references](manual-deposit-reference-notifications.md) — Number-based manual deposits require a transaction reference, no screenshot, and notify the configured Telegram group.

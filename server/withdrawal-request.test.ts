@@ -93,7 +93,7 @@ function createWithdrawalFixtures(overrides: {
   return { storage, updates, createdWithdrawals, user, wallet, alternateWallet };
 }
 
-test("withdrawal requires an active stable product, not just a historical product flag", async () => {
+test("withdrawal requires an active daily-earnings product, not just a historical product flag", async () => {
   const fixtures = createWithdrawalFixtures({
     user: { hasActiveProduct: true },
     hasActiveStableProduct: false,
@@ -101,7 +101,7 @@ test("withdrawal requires an active stable product, not just a historical produc
 
   await assert.rejects(
     requestWithdrawal(42, 5000, fixtures.storage),
-    { message: "Vous devez avoir un produit stable actif pour effectuer un retrait." },
+    { message: "Vous devez avoir un produit à gains quotidiens actif pour effectuer un retrait." },
   );
 
   assert.deepEqual(fixtures.updates, []);

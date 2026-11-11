@@ -66,7 +66,7 @@ export default function ProductDetailsPage() {
         description: isFree
           ? "Votre produit gratuit a été ajouté à votre compte."
           : product?.productType === "stable"
-            ? "Les gains stables sont crédités toutes les 24 heures."
+            ? "Les gains sont crédités toutes les 24 heures."
             : "Les gains du produit d’activité sont versés à l’échéance.",
       });
     },

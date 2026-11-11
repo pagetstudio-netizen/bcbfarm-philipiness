@@ -76,7 +76,7 @@ export default function InvestPage() {
       setConfirmProduct(null);
       toast({
         title: "Produit acheté !",
-        description: "Les gains stables sont crédités toutes les 24 heures ; ceux des produits d’activité sont versés à l’échéance.",
+        description: "Les gains sont crédités toutes les 24 heures ; ceux des produits d’activité sont versés à l’échéance.",
       });
     },
     onError: (error: any) => {

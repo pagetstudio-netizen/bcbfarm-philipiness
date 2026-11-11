@@ -34,7 +34,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/service": "Service client",
   "/wallet": "Compte de retrait",
   "/change-password": "Changer le mot de passe",
-  "/about": "À propos",
+  "/about": "Profil de l’entreprise",
   "/rules": "Règles",
   "/gift-code": "Code cadeau",
   "/team-details": "Détails des filleuls",

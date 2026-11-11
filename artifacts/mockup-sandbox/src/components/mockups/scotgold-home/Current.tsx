@@ -34,7 +34,7 @@ export function Current() {
         <section className="current-products">
           <div className="current-empty">
             <strong>Offres disponibles</strong>
-            <span>Aucune offre stable disponible pour le moment.</span>
+            <span>Aucune offre à gains quotidiens disponible pour le moment.</span>
           </div>
         </section>
       </div>

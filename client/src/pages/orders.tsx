@@ -60,7 +60,7 @@ export default function OrdersPage() {
 
       <div className="bg-orange-50 p-3 mx-4 mt-3 rounded-lg">
         <p className="text-xs text-orange-700 leading-relaxed">
-          Les gains stables sont crédités toutes les 24 heures. Les gains des produits d’activité sont versés à l’échéance.
+          Les gains sont crédités toutes les 24 heures. Les gains des produits d’activité sont versés à l’échéance.
         </p>
         <p className="text-xs text-orange-700 leading-relaxed mt-1">
           Vous pouvez acheter plusieurs machines pour augmenter vos revenus.

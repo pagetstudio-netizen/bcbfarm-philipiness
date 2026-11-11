@@ -237,7 +237,7 @@ export function Current() {
                 </p>
                 <p className="text-white/70 text-sm mt-2 leading-relaxed">
                   {confirmProduct.productType === "stable"
-                    ? "Les gains stables sont crédités toutes les 24 heures, dans la limite du rendement total prévu."
+                    ? "Les gains sont crédités toutes les 24 heures, dans la limite du rendement total prévu."
                     : "Les gains du produit d’activité sont versés à l’échéance."}
                 </p>
               </div>

@@ -42,8 +42,6 @@ async function fix() {
     await exec(`ALTER TABLE deposits ADD COLUMN IF NOT EXISTS account_name text NOT NULL DEFAULT ''`, "deposits.account_name");
     await exec(`ALTER TABLE deposits ADD COLUMN IF NOT EXISTS account_number text NOT NULL DEFAULT ''`, "deposits.account_number");
     await exec(`ALTER TABLE deposits ADD COLUMN IF NOT EXISTS payment_channel_id integer`, "deposits.payment_channel_id");
-    await exec(`ALTER TABLE deposits ADD COLUMN IF NOT EXISTS soleaspay_reference text`, "deposits.soleaspay_reference");
-    await exec(`ALTER TABLE deposits ADD COLUMN IF NOT EXISTS soleaspay_order_id text`, "deposits.soleaspay_order_id");
     await exec(`ALTER TABLE deposits ADD COLUMN IF NOT EXISTS inpay_order_number text`, "deposits.inpay_order_number");
     await exec(`ALTER TABLE deposits ADD COLUMN IF NOT EXISTS inpay_out_trade_no text`, "deposits.inpay_out_trade_no");
     await exec(`ALTER TABLE deposits ADD COLUMN IF NOT EXISTS omnipay_id text`, "deposits.omnipay_id");

@@ -3,17 +3,18 @@ import test from "node:test";
 import { buildManualDepositNotification } from "./telegram";
 import { validateManualDepositProof } from "./manual-deposit-validation";
 
-test("RobotPay accepts a reference or message instead of a screenshot", () => {
-  assert.deepEqual(validateManualDepositProof("robotpay", "REF-1", "", null), { valid: true });
-  assert.deepEqual(validateManualDepositProof("robotpay", "", "Paiement reçu", null), { valid: true });
-  assert.equal(validateManualDepositProof("robotpay", "", "", "image").valid, false);
+test("RobotPay accepts a reference or message without a screenshot", () => {
+  assert.deepEqual(validateManualDepositProof("robotpay", "REF-1", ""), { valid: true });
+  assert.deepEqual(validateManualDepositProof("robotpay", "", "Paiement reçu"), { valid: true });
+  assert.equal(validateManualDepositProof("robotpay", "", "").valid, false);
 });
 
-test("other manual deposit forms keep their screenshot requirement", () => {
-  assert.deepEqual(validateManualDepositProof(undefined, "", "", "image"), { valid: true });
-  assert.deepEqual(validateManualDepositProof(undefined, "REF-1", "", null), {
+test("manual payment-number deposits require a reference but no screenshot", () => {
+  assert.deepEqual(validateManualDepositProof(undefined, "REF-1", ""), { valid: true });
+  assert.deepEqual(validateManualDepositProof(undefined, "  REF-1  ", ""), { valid: true });
+  assert.deepEqual(validateManualDepositProof(undefined, "", "Confirmation SMS"), {
     valid: false,
-    message: "La capture d'écran du paiement est requise",
+    message: "Saisissez la référence ou l’identifiant de la transaction.",
   });
 });
 
@@ -37,6 +38,8 @@ test("manual deposit alert includes review details and safely escapes user text"
     createdAt: "2026-10-08T08:00:00.000Z",
   });
 
+  assert.match(message, /Nouveau dépôt manuel à vérifier/);
+  assert.doesNotMatch(message, /RobotPay/);
   assert.match(message, /Dépôt : <b>#42<\/b> — En attente/);
   assert.match(message, /Awa &lt;admin&gt;/);
   assert.match(message, /Montant : <b>5000 XOF<\/b>/);

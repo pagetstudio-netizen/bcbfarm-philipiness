@@ -133,7 +133,7 @@ export default function WithdrawalPage() {
       return;
     }
     if (!hasActiveStableProduct) {
-      toast({ title: "Produit requis", description: "Vous devez avoir un produit stable actif pour effectuer un retrait.", variant: "destructive" });
+      toast({ title: "Produit requis", description: "Vous devez avoir un produit à gains quotidiens actif pour effectuer un retrait.", variant: "destructive" });
       return;
     }
     if (!amount || amount < minWithdrawal) {
@@ -1472,7 +1472,7 @@ export default function WithdrawalPage() {
                 Vous pouvez effectuer jusqu’à <strong>{maxWithdrawalsPerDay} demande(s) par jour</strong>.
               </li>
               <li>
-                Vous devez disposer d’au moins un produit stable actif pour effectuer un retrait.
+                Vous devez disposer d’au moins un produit à gains quotidiens actif pour effectuer un retrait.
               </li>
             </ol>
           </section>

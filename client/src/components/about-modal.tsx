@@ -31,7 +31,7 @@ export default function AboutModal({ open, onClose }: AboutModalProps) {
             <ul className="space-y-1">
               <li>- Projet phare : mine d’or de Cononish</li>
               <li>- Exploration aurifère en Écosse</li>
-              <li>- Gains des produits stables crédités chaque jour</li>
+              <li>- Gains crédités toutes les 24 heures</li>
               <li>- Or et argent</li>
               <li>- Système de parrainage attractif</li>
               <li>- Support client disponible</li>

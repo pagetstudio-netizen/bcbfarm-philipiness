@@ -242,7 +242,7 @@ export default function WithdrawModal({ open, onClose }: WithdrawModalProps) {
                 <p className="font-medium text-destructive">Retrait non disponible</p>
                 <ul className="mt-2 space-y-1 text-muted-foreground">
                   {!user.hasDeposited && <li>- Effectuez un dépôt</li>}
-                  {!hasActiveStableProduct && <li>- Vous devez avoir un produit stable actif</li>}
+                  {!hasActiveStableProduct && <li>- Vous devez avoir un produit à gains quotidiens actif</li>}
                   {!defaultWallet && <li>- Enregistrez un portefeuille de retrait</li>}
                   {user.isWithdrawalBlocked && <li>- Votre retrait est bloqué</li>}
                   {user.mustInviteToWithdraw && <li>- Invitez quelqu'un qui investit</li>}

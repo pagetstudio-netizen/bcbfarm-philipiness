@@ -21,13 +21,28 @@ import { getStablePurchaseSpinAwards } from "./fortune-wheel-policy";
 import { hasQualifyingActiveStableProduct } from "./withdrawal-product-eligibility";
 import { FORTUNE_WHEEL_DRAW_PRIZES } from "@shared/fortune-wheel";
 import { DAILY_CHECKIN_BONUS, getLocalDayStart } from "./daily-checkin-policy";
+import {
+  calculateDepositBonusAmount,
+  isDepositBonusEligible,
+} from "./deposit-bonus";
 import { eq, and, asc, desc, sql, gte, lte, or, isNull, inArray, lt, ne, ilike } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { hashPassword } from "./password-utils";
 import { validateUserDeletion } from "./user-deletion-policy";
+import {
+  createWeeklyTeamBonusSnapshot,
+  isWeeklyTeamBonusDay,
+  WeeklyTeamBonusConflictError,
+  WeeklyTeamBonusWrongDayError,
+  type WeeklyTeamBonusDay,
+  type WeeklyTeamBonusSnapshot,
+} from "./weekly-team-bonus";
+import { getWeeklyTeamBonusWeekday } from "@shared/weekly-team-bonus";
 
 const DRIMPAY_STATUS_CHECK_SETTING_PREFIX = "__internal_drimpay_status_checks:";
 const CLAPAY_STATUS_CHECK_SETTING_PREFIX = "__internal_clapay_status_checks:";
+const WEEKLY_TEAM_BONUS_CURSOR_SETTING = "__internal_weekly_team_bonus_cursor";
+const WEEKLY_TEAM_BONUS_INITIAL_PERIOD_MS = 7 * 24 * 60 * 60 * 1000;
 
 export interface AdminAuditLogEntry {
   id: number;
@@ -147,12 +162,29 @@ export interface IStorage {
   clearDrimPayStatusCheckCount(depositId: number): Promise<void>;
   incrementClapayStatusCheckCount(depositId: number): Promise<number>;
   clearClapayStatusCheckCount(depositId: number): Promise<void>;
-  claimDepositApproval(id: number): Promise<Deposit | undefined>;
-  claimDepositRejection(id: number): Promise<Deposit | undefined>;
-  claimAdminDepositApproval(id: number, processedBy: number): Promise<Deposit | undefined>;
+  approveAndCreditDeposit(
+    id: number,
+    options: {
+      bonusEnabled: boolean;
+      bonusDay: string;
+      bonusPercent: number;
+      descriptionLabel?: string;
+      processedBy?: number;
+      allowRejected?: boolean;
+    },
+  ): Promise<{ deposit: Deposit; bonusAmount: number } | undefined>;
+  claimDepositRejection(
+    id: number,
+    options?: { processedBy?: number; clearScreenshot?: boolean },
+  ): Promise<Deposit | undefined>;
   getDeposits(status?: string): Promise<(Deposit & { user: User })[]>;
   getUserDeposits(userId: number): Promise<Deposit[]>;
   updateDeposit(id: number, data: Partial<Deposit>): Promise<Deposit>;
+  reopenSendavapayDepositForRetry(
+    id: number,
+    userId: number,
+    paymentToken: string,
+  ): Promise<Deposit | undefined>;
   cleanupDepositScreenshots(): Promise<void>;
   processDepositReferralCommissions(userId: number, amount: number): Promise<void>;
   
@@ -173,7 +205,11 @@ export interface IStorage {
   claimPpayProsWithdrawal(id: number, merchantOrderNo: string): Promise<Withdrawal | undefined>;
   releasePpayProsWithdrawal(id: number, merchantOrderNo: string): Promise<Withdrawal | undefined>;
   updateWithdrawal(id: number, data: Partial<Withdrawal>): Promise<Withdrawal>;
-  claimWithdrawalFinalization(id: number, status: "approved" | "rejected"): Promise<Withdrawal | undefined>;
+  claimWithdrawalFinalization(
+    id: number,
+    status: "approved" | "rejected",
+    processedBy?: number,
+  ): Promise<Withdrawal | undefined>;
   getUserWithdrawalCountToday(userId: number): Promise<number>;
   
   // Wallets
@@ -211,6 +247,11 @@ export interface IStorage {
   getSetting(key: string): Promise<string | null>;
   getSettings(): Promise<Record<string, string>>;
   setSetting(key: string, value: string, modifiedBy?: number): Promise<void>;
+  previewWeeklyTeamBonus(percent: number, day: WeeklyTeamBonusDay): Promise<WeeklyTeamBonusSnapshot>;
+  confirmWeeklyTeamBonus(
+    input: Pick<WeeklyTeamBonusSnapshot, "periodStart" | "periodEnd" | "day" | "percent" | "snapshotHash">,
+    adminId: number,
+  ): Promise<WeeklyTeamBonusSnapshot>;
   
   // Admin
   getStats(): Promise<any>;
@@ -760,15 +801,15 @@ export class DatabaseStorage implements IStorage {
           assignedByAdmin: row.assignedByAdmin,
         }));
         if (!hasPurchasedStableProduct(stablePurchases)) {
-          throw new Error("Vous devez d’abord acheter un produit stable avant de pouvoir acheter un produit d’activité.");
+          throw new Error("Vous devez d’abord acheter un produit à gains quotidiens avant de pouvoir acheter un produit d’activité.");
         }
         const highestStablePurchasePrice = getHighestStablePurchasePrice(stablePurchases);
         if (highestStablePurchasePrice == null) {
-          throw new Error("Impossible de vérifier le plafond d’achat lié à votre produit stable. Contactez le service client.");
+          throw new Error("Impossible de vérifier le plafond d’achat lié à votre produit à gains quotidiens. Contactez le service client.");
         }
         if (product.price > highestStablePurchasePrice) {
           throw new Error(
-            `Le prix de ce produit d’activité dépasse votre plafond de ${highestStablePurchasePrice.toLocaleString("fr-FR")} FCFA. Achetez un produit stable d’un montant supérieur ou égal pour débloquer ce produit.`,
+            `Le prix de ce produit d’activité dépasse votre plafond de ${highestStablePurchasePrice.toLocaleString("fr-FR")} FCFA. Achetez un produit à gains quotidiens d’un montant supérieur ou égal pour débloquer ce produit.`,
           );
         }
         if (hasPurchasedActivityLaunch(product.launchDate, product.launchTime, priorPurchases.map((row) => ({
@@ -1250,36 +1291,107 @@ export class DatabaseStorage implements IStorage {
     await db.delete(platformSettings).where(eq(platformSettings.key, key));
   }
 
-  async claimDepositApproval(id: number): Promise<Deposit | undefined> {
-    const [deposit] = await db.update(deposits)
-      .set({ status: "approved", processedAt: new Date() })
-      .where(and(
-        eq(deposits.id, id),
-        sql`${deposits.status} NOT IN ('approved', 'rejected')`,
-        isNull(deposits.processedAt),
-      ))
-      .returning();
-    return deposit;
+  async approveAndCreditDeposit(
+    id: number,
+    options: {
+      bonusEnabled: boolean;
+      bonusDay: string;
+      bonusPercent: number;
+      descriptionLabel?: string;
+      processedBy?: number;
+      allowRejected?: boolean;
+    },
+  ): Promise<{ deposit: Deposit; bonusAmount: number } | undefined> {
+    return db.transaction(async (tx) => {
+      const [currentDeposit] = await tx.select().from(deposits)
+        .where(eq(deposits.id, id))
+        .for("update");
+      if (!currentDeposit) return undefined;
+
+      const currentIsOpen =
+        ["pending", "processing"].includes(currentDeposit.status) &&
+        currentDeposit.processedAt === null;
+      const currentIsRejected =
+        options.allowRejected === true &&
+        currentDeposit.status === "rejected" &&
+        currentDeposit.processedAt !== null;
+      if (!currentIsOpen && !currentIsRejected) return undefined;
+
+      if (currentIsRejected) {
+        const [priorCredit] = await tx.select({ id: transactions.id })
+          .from(transactions)
+          .where(and(
+            eq(transactions.userId, currentDeposit.userId),
+            eq(transactions.type, "deposit"),
+            ilike(transactions.description, `% #${id}`),
+          ))
+          .limit(1);
+        if (priorCredit) return undefined;
+      }
+
+      const [deposit] = await tx.update(deposits)
+        .set({
+          status: "approved",
+          processedAt: new Date(),
+          ...(options.processedBy ? { processedBy: options.processedBy } : {}),
+        })
+        .where(and(
+          eq(deposits.id, id),
+          currentIsRejected
+            ? eq(deposits.status, "rejected")
+            : and(inArray(deposits.status, ["pending", "processing"]), isNull(deposits.processedAt)),
+        ))
+        .returning();
+      if (!deposit) return undefined;
+
+      if (!await this.adjustBalance(deposit.userId, "deposit", deposit.amount, tx)) {
+        throw new Error("Impossible de créditer le dépôt : utilisateur introuvable.");
+      }
+      await tx.update(users)
+        .set({ hasDeposited: true })
+        .where(eq(users.id, deposit.userId));
+      await tx.insert(transactions).values({
+        userId: deposit.userId,
+        type: "deposit",
+        amount: deposit.amount.toString(),
+        description: `${options.descriptionLabel || "Dépôt RobotPay"} #${deposit.id}`,
+      });
+
+      const bonusAmount = options.bonusEnabled
+        && isDepositBonusEligible(deposit.createdAt, deposit.country, options.bonusDay)
+        ? calculateDepositBonusAmount(deposit.amount, options.bonusPercent)
+        : 0;
+      if (bonusAmount > 0) {
+        if (!await this.adjustBalance(deposit.userId, "deposit", bonusAmount, tx)) {
+          throw new Error("Impossible de créditer le bonus de recharge.");
+        }
+        await tx.insert(transactions).values({
+          userId: deposit.userId,
+          type: "deposit_bonus",
+          amount: bonusAmount.toFixed(2),
+          description: `Bonus de recharge (${options.bonusPercent} %) — dépôt #${deposit.id}`,
+        });
+      }
+
+      return { deposit, bonusAmount };
+    });
   }
 
-  async claimDepositRejection(id: number): Promise<Deposit | undefined> {
+  async claimDepositRejection(
+    id: number,
+    options: { processedBy?: number; clearScreenshot?: boolean } = {},
+  ): Promise<Deposit | undefined> {
     const [deposit] = await db.update(deposits)
-      .set({ status: "rejected", processedAt: new Date() })
+      .set({
+        status: "rejected",
+        processedAt: new Date(),
+        ...(options.processedBy ? { processedBy: options.processedBy } : {}),
+        ...(options.clearScreenshot ? { screenshot: null } : {}),
+      })
       .where(and(
         eq(deposits.id, id),
-        sql`${deposits.status} NOT IN ('approved', 'rejected')`,
+        inArray(deposits.status, ["pending", "processing"]),
         isNull(deposits.processedAt),
-      ))
-      .returning();
-    return deposit;
-  }
-
-  async claimAdminDepositApproval(id: number, processedBy: number): Promise<Deposit | undefined> {
-    const [deposit] = await db.update(deposits)
-      .set({ status: "approved", processedAt: new Date(), processedBy })
-      .where(and(
-        eq(deposits.id, id),
-        sql`${deposits.status} <> 'approved'`,
       ))
       .returning();
     return deposit;
@@ -1306,7 +1418,47 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateDeposit(id: number, data: Partial<Deposit>): Promise<Deposit> {
-    const [deposit] = await db.update(deposits).set(data).where(eq(deposits.id, id)).returning();
+    if (data.status === "approved" || data.status === "rejected") {
+      throw new Error("Les statuts finaux doivent passer par la validation atomique du dépôt.");
+    }
+    if ("processedAt" in data || "processedBy" in data) {
+      throw new Error("Les informations de traitement doivent passer par la validation atomique du dépôt.");
+    }
+    const conditions = [eq(deposits.id, id)];
+    if (data.status !== undefined) {
+      if (data.status !== "pending" && data.status !== "processing") {
+        throw new Error("Statut de dépôt invalide.");
+      }
+      conditions.push(
+        inArray(deposits.status, ["pending", "processing"]),
+        isNull(deposits.processedAt),
+      );
+    }
+    const [deposit] = await db.update(deposits)
+      .set(data)
+      .where(and(...conditions))
+      .returning();
+    if (!deposit) throw new Error("Dépôt introuvable ou déjà traité.");
+    return deposit;
+  }
+
+  async reopenSendavapayDepositForRetry(
+    id: number,
+    userId: number,
+    paymentToken: string,
+  ): Promise<Deposit | undefined> {
+    const [deposit] = await db.update(deposits)
+      .set({ status: "processing", processedAt: null, processedBy: null })
+      .where(and(
+        eq(deposits.id, id),
+        eq(deposits.userId, userId),
+        eq(deposits.sendavapayToken, paymentToken),
+        or(
+          inArray(deposits.status, ["pending", "processing"]),
+          and(eq(deposits.status, "rejected"), isNull(deposits.processedBy)),
+        ),
+      ))
+      .returning();
     return deposit;
   }
 
@@ -1529,22 +1681,60 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateWithdrawal(id: number, data: Partial<Withdrawal>): Promise<Withdrawal> {
-    const [withdrawal] = await db.update(withdrawals).set(data).where(eq(withdrawals.id, id)).returning();
+    if (data.status === "approved" || data.status === "rejected") {
+      throw new Error("Les statuts finaux doivent passer par la validation atomique du retrait.");
+    }
+    if ("processedAt" in data || "processedBy" in data) {
+      throw new Error("Les informations de traitement doivent passer par la validation atomique du retrait.");
+    }
+    const conditions = [eq(withdrawals.id, id)];
+    if (data.status !== undefined) {
+      if (data.status !== "processing") {
+        throw new Error("Statut de retrait invalide.");
+      }
+      conditions.push(inArray(withdrawals.status, ["pending", "processing"]));
+    }
+    const [withdrawal] = await db.update(withdrawals)
+      .set(data)
+      .where(and(...conditions))
+      .returning();
+    if (!withdrawal) throw new Error("Retrait introuvable ou déjà traité.");
     return withdrawal;
   }
 
   async claimWithdrawalFinalization(
     id: number,
     status: "approved" | "rejected",
+    processedBy?: number,
+    allowProcessing = true,
   ): Promise<Withdrawal | undefined> {
-    const [withdrawal] = await db.update(withdrawals)
-      .set({ status, processedAt: new Date() })
-      .where(and(
-        eq(withdrawals.id, id),
-        sql`${withdrawals.status} NOT IN ('approved', 'rejected')`,
-      ))
-      .returning();
-    return withdrawal;
+    return db.transaction(async (tx) => {
+      const [withdrawal] = await tx.update(withdrawals)
+        .set({
+          status,
+          processedAt: new Date(),
+          ...(processedBy ? { processedBy } : {}),
+        })
+        .where(and(
+          eq(withdrawals.id, id),
+          inArray(withdrawals.status, allowProcessing ? ["pending", "processing"] : ["pending"]),
+        ))
+        .returning();
+      if (!withdrawal) return undefined;
+
+      if (status === "rejected") {
+        if (!await this.adjustBalance(withdrawal.userId, "withdrawal", withdrawal.amount, tx)) {
+          throw new Error("Impossible de rembourser le retrait : utilisateur introuvable.");
+        }
+        await tx.insert(transactions).values({
+          userId: withdrawal.userId,
+          type: "withdrawal_refund",
+          amount: withdrawal.amount.toString(),
+          description: `Remboursement retrait #${withdrawal.id}`,
+        });
+      }
+      return withdrawal;
+    });
   }
 
   async getUserWithdrawalCountToday(userId: number): Promise<number> {
@@ -1947,7 +2137,7 @@ export class DatabaseStorage implements IStorage {
 
       if (!taskStatus) throw new Error("Tâche non trouvée");
       if (taskStatus.isCompleted) throw new Error("Tâche déjà réclamée");
-      if (!taskStatus.canClaim) throw new Error("Conditions non remplies : recharge approuvée et achat d'un produit stable requis");
+      if (!taskStatus.canClaim) throw new Error("Conditions non remplies : recharge approuvée et achat d'un produit à gains quotidiens requis");
 
       await tx.insert(userTasks).values({ userId, taskId });
 
@@ -2000,6 +2190,165 @@ export class DatabaseStorage implements IStorage {
     } else {
       await db.insert(platformSettings).values({ key, value, modifiedBy, modifiedAt: new Date() });
     }
+  }
+
+  private async getWeeklyTeamBonusCursor(tx: any, lockForUpdate = false): Promise<Date | null> {
+    const query = tx.select()
+      .from(platformSettings)
+      .where(eq(platformSettings.key, WEEKLY_TEAM_BONUS_CURSOR_SETTING));
+    const [cursorSetting] = lockForUpdate ? await query.for("update") : await query;
+    if (!cursorSetting) return null;
+    const cursor = cursorSetting?.value ? new Date(cursorSetting.value) : null;
+    if (!cursor || !Number.isFinite(cursor.getTime())) {
+      throw new Error("La date du dernier versement du bonus d’équipe est invalide.");
+    }
+    return cursor;
+  }
+
+  private async loadWeeklyTeamBonusSnapshot(
+    tx: any,
+    periodStart: Date,
+    periodEnd: Date,
+    percent: number,
+    day: WeeklyTeamBonusDay,
+  ): Promise<WeeklyTeamBonusSnapshot> {
+    const buyer = alias(users, "weekly_bonus_buyer");
+    const sponsor = alias(users, "weekly_bonus_sponsor");
+    const hasPurchaseTransaction = sql`EXISTS (
+      SELECT 1
+      FROM transactions AS purchase_transaction
+      WHERE purchase_transaction.user_id = ${userProducts.userId}
+        AND purchase_transaction.type = 'purchase'
+        AND purchase_transaction.amount::numeric = (${userProducts.purchasePrice} * -1)
+        AND purchase_transaction.created_at >= ${userProducts.purchaseDate} - INTERVAL '10 seconds'
+        AND purchase_transaction.created_at <= ${userProducts.purchaseDate} + INTERVAL '10 seconds'
+    )`;
+    const purchases = await tx.select({
+      sponsorId: sponsor.id,
+      sponsorName: sponsor.fullName,
+      purchasePrice: userProducts.purchasePrice,
+    })
+      .from(userProducts)
+      .innerJoin(buyer, eq(userProducts.userId, buyer.id))
+      .innerJoin(sponsor, eq(sponsor.referralCode, buyer.referredBy))
+      .where(and(
+        eq(userProducts.assignedByAdmin, false),
+        gte(userProducts.purchaseDate, periodStart),
+        lt(userProducts.purchaseDate, periodEnd),
+        sql`${userProducts.purchasePrice} IS NOT NULL AND ${userProducts.purchasePrice} > 0`,
+        hasPurchaseTransaction,
+      ));
+
+    return createWeeklyTeamBonusSnapshot({
+      periodStart,
+      periodEnd,
+      day,
+      percent,
+      purchases: purchases.map((purchase: { sponsorId: number; sponsorName: string; purchasePrice: number | null }) => ({
+        sponsorId: purchase.sponsorId,
+        sponsorName: purchase.sponsorName,
+        purchasePrice: Number(purchase.purchasePrice),
+      })),
+    });
+  }
+
+  async previewWeeklyTeamBonus(percent: number, day: WeeklyTeamBonusDay): Promise<WeeklyTeamBonusSnapshot> {
+    if (!Number.isFinite(percent) || percent < 0.01 || percent > 100 || !isWeeklyTeamBonusDay(day)) {
+      throw new Error("Les paramètres du bonus hebdomadaire sont invalides.");
+    }
+    return db.transaction(async (tx) => {
+      const now = new Date();
+      const cursor = await this.getWeeklyTeamBonusCursor(tx);
+      const periodStart = cursor ?? new Date(now.getTime() - WEEKLY_TEAM_BONUS_INITIAL_PERIOD_MS);
+      if (periodStart.getTime() >= now.getTime()) {
+        throw new Error("Aucun achat ne peut être inclus avant le prochain versement.");
+      }
+      return this.loadWeeklyTeamBonusSnapshot(tx, periodStart, now, percent, day);
+    });
+  }
+
+  async confirmWeeklyTeamBonus(
+    input: Pick<WeeklyTeamBonusSnapshot, "periodStart" | "periodEnd" | "day" | "percent" | "snapshotHash">,
+    adminId: number,
+  ): Promise<WeeklyTeamBonusSnapshot> {
+    const periodStart = new Date(input.periodStart);
+    const periodEnd = new Date(input.periodEnd);
+    if (
+      !Number.isFinite(periodStart.getTime()) ||
+      !Number.isFinite(periodEnd.getTime()) ||
+      periodStart.getTime() >= periodEnd.getTime() ||
+      periodEnd.getTime() > Date.now() ||
+      !Number.isFinite(input.percent) ||
+      input.percent < 0.01 ||
+      input.percent > 100 ||
+      !isWeeklyTeamBonusDay(input.day) ||
+      !/^[a-f0-9]{64}$/i.test(input.snapshotHash)
+    ) {
+      throw new Error("La confirmation du bonus hebdomadaire est invalide.");
+    }
+
+    return db.transaction(async (tx) => {
+      const now = new Date();
+      if (getWeeklyTeamBonusWeekday(now) !== input.day) {
+        throw new WeeklyTeamBonusWrongDayError(
+          `Le versement peut être confirmé uniquement le ${input.day} (heure du Tchad).`,
+        );
+      }
+      const existingCursor = await this.getWeeklyTeamBonusCursor(tx);
+      if (
+        !existingCursor &&
+        periodEnd.getTime() - periodStart.getTime() !== WEEKLY_TEAM_BONUS_INITIAL_PERIOD_MS
+      ) {
+        throw new WeeklyTeamBonusConflictError("Le premier versement doit porter sur les 7 jours précédant l’aperçu.");
+      }
+      await tx.insert(platformSettings)
+        .values({
+          key: WEEKLY_TEAM_BONUS_CURSOR_SETTING,
+          value: periodStart.toISOString(),
+          modifiedBy: adminId,
+          modifiedAt: now,
+        })
+        .onConflictDoNothing({ target: platformSettings.key });
+      const cursor = await this.getWeeklyTeamBonusCursor(tx, true);
+      if (!cursor || cursor.getTime() !== periodStart.getTime()) {
+        throw new WeeklyTeamBonusConflictError("Cette période a déjà été traitée. Actualisez l’aperçu.");
+      }
+
+      const snapshot = await this.loadWeeklyTeamBonusSnapshot(
+        tx,
+        periodStart,
+        periodEnd,
+        input.percent,
+        input.day,
+      );
+      if (snapshot.snapshotHash !== input.snapshotHash) {
+        throw new WeeklyTeamBonusConflictError("Les achats ou paramètres ont changé. Actualisez l’aperçu avant de confirmer.");
+      }
+
+      for (const recipient of snapshot.recipients) {
+        if (!await this.adjustBalance(recipient.userId, "deposit", recipient.bonusAmount, tx)) {
+          throw new Error(`Impossible de créditer le compte du parrain ${recipient.userId}.`);
+        }
+        await tx.insert(transactions).values({
+          userId: recipient.userId,
+          type: "weekly_team_bonus",
+          amount: recipient.bonusAmount.toFixed(2),
+          description: `Bonus hebdomadaire d’équipe (${input.percent} %) — achats des filleuls directs, du ${periodStart.toLocaleDateString("fr-FR", { timeZone: "Africa/Ndjamena" })} au ${periodEnd.toLocaleDateString("fr-FR", { timeZone: "Africa/Ndjamena" })}`,
+        });
+      }
+
+      await tx.update(platformSettings)
+        .set({ value: periodEnd.toISOString(), modifiedBy: adminId, modifiedAt: now })
+        .where(eq(platformSettings.key, WEEKLY_TEAM_BONUS_CURSOR_SETTING));
+      await tx.insert(adminAuditLog).values({
+        adminId,
+        action: "weekly_team_bonus_credit",
+        targetUserId: null,
+        details: `Bonus d’équipe ${input.percent} % : ${snapshot.recipientCount} parrain(s), ${snapshot.totalBonus.toFixed(2)} FCFA, période du ${periodStart.toISOString()} au ${periodEnd.toISOString()}.`,
+      });
+
+      return snapshot;
+    });
   }
 
   // Admin

@@ -122,9 +122,7 @@ Les routes Express sont déclarées dans `server/routes.ts`. Toutes les routes p
 
 - `GET /api/payment-channels`
 - `GET /api/payment-numbers`
-- `GET /api/soleaspay/services`
 - `POST /api/deposits`
-- `GET /api/deposits/:id/verify`
 - `GET /api/deposits/history`
 - `GET /api/deposit/provider/:country`
 - `GET /api/drimpay/operators/:country`
@@ -181,7 +179,6 @@ Les URL callback/webhook configurées dans les comptes fournisseurs doivent poin
 - `GET /api/admin/stats`
 - `GET /api/admin/deposits`
 - `POST /api/admin/deposits/:id/drimpay/status`
-- `GET /api/admin/deposits/soleaspay-stats`
 - `POST /api/admin/deposits/:id/approve`
 - `POST /api/admin/deposits/:id/reject`
 - `POST /api/admin/verify-pin`

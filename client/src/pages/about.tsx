@@ -1,103 +1,147 @@
-import { ArrowRight, ChevronLeft, ClipboardCheck, Coins, MapPin, PackageCheck } from "lucide-react";
 import { Link } from "wouter";
-export default function AboutPage() {
-  return (
-    <main className="flex h-[100dvh] min-h-[100dvh] w-full justify-center bg-white">
-      <div
-        className="flex h-full w-full max-w-[432px] flex-col overflow-hidden bg-[#f7f8fa] text-[#303039]"
-        style={{ fontFamily: "Roboto, Arial, sans-serif" }}
-      >
-        <header className="relative z-10 flex h-[48px] shrink-0 items-center bg-[#23242f] px-4 text-white">
-          <Link
-            href="/account"
-            className="flex h-full items-center gap-0.5 text-white"
-            data-testid="button-back"
-          >
-            <ChevronLeft className="h-[22px] w-4" strokeWidth={1.8} />
-            <span className="text-[14px] font-normal">Dos</span>
-          </Link>
-          <h1 className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-[20px] font-normal leading-none">
-            Profil de l&apos;entreprise
-          </h1>
-        </header>
+import { useAuth } from "@/lib/auth";
 
-        <section
-          aria-label="Profil de l'entreprise"
-          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-8"
+export default function AboutPage() {
+  const { user } = useAuth();
+
+  return (
+    <main className="min-h-[100dvh] w-full bg-white text-[#242424]">
+      <article className="mx-auto w-full max-w-2xl px-5 pb-12 pt-6 font-serif sm:px-8">
+        <Link
+          href="/account"
+          className="inline-block text-sm font-bold text-[#795d22] underline-offset-4 hover:underline"
         >
-          <div className="mb-4 mt-4 rounded-2xl bg-[#142644] p-5 text-white shadow-sm">
-            <div className="mb-4 flex items-center gap-3">
-              <img src="/scotgold-logo.png" alt="Scotgold Resources Ltd." className="h-14 w-14 rounded-lg bg-white object-contain p-1" />
-              <div>
-                <p className="text-xs font-medium uppercase tracking-[0.12em] text-white/70">Présentation</p>
-                <h2 className="mt-1 text-lg font-semibold leading-snug">Scotgold Resources Ltd.</h2>
-              </div>
-            </div>
-            <p className="text-sm leading-6 text-white/90">
-              Notre plateforme permet aux utilisateurs de découvrir et d’acheter les produits proposés
-              par l’entreprise, puis de suivre leurs opérations depuis leur compte.
+          Retour au compte
+        </Link>
+
+        <h1 className="mt-7 text-2xl font-bold leading-tight text-[#151936] sm:text-3xl">
+          Profil de l’entreprise
+        </h1>
+
+        <section className="mt-8">
+          <h2 className="text-lg font-bold text-[#151936]">Scotgold Resources Ltd.</h2>
+          <p className="mt-3 text-[15px] font-bold leading-7">
+            Scotgold Resources Ltd. était une société australienne d’exploration et d’exploitation
+            aurifère, dont les activités étaient concentrées en Écosse. Son projet phare était la
+            mine d’or et d’argent de Cononish, située dans les Highlands écossais.
+          </p>
+        </section>
+
+        <section className="mt-9">
+          <h2 className="text-lg font-bold text-[#151936]">Enregistrement en Australie</h2>
+          <p className="mt-3 text-[15px] font-bold leading-7">
+            Les avis officiels de l’ASIC identifient l’entité suivante :
+          </p>
+          <p className="mt-3 text-[15px] font-bold leading-7">
+            <strong className="text-[#795d22]">Nom enregistré :</strong>{" "}
+            Scotgold Resources Limited
+          </p>
+          <p className="mt-2 text-[15px] font-bold leading-7">
+            <strong className="text-[#795d22]">ACN :</strong>{" "}
+            <span className="text-[#284c9b]">127 042 773</span>
+          </p>
+          <p className="mt-2 text-[15px] font-bold leading-7">
+            <strong className="text-[#795d22]">Statut figurant dans l’avis ASIC du 6 juin 2025 :</strong>{" "}
+            <span className="text-[#a12632]">en liquidation</span>
+          </p>
+          <p className="mt-3 text-[15px] font-bold leading-7">
+            Consultez l’avis officiel publié par l’ASIC :
+          </p>
+          <a
+            href="https://publishednotices.asic.gov.au/browsesearch-notices/notice-details/Scotgold-Resources-Limited-In-Liquidation-127042773/d34b9fa7-2d74-4aa3-adb2-4c90a3ebcd45"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-1 inline-block font-bold text-[#2876b5] underline underline-offset-2"
+          >
+            Vérifier l’avis sur le site officiel ASIC
+          </a>
+          <p className="mt-3 text-sm font-bold leading-6 text-[#565656]">
+            Cet avis concerne l’entité portant ce nom et cet ACN. Il ne confirme pas, à lui seul,
+            que cette plateforme est exploitée par cette entité.
+          </p>
+        </section>
+
+        <section className="mt-10">
+          <h2 className="text-lg font-bold text-[#151936]">Contrat électronique de souscription</h2>
+          <p className="mt-3 text-[15px] font-bold leading-7">
+            Ce modèle présente les conditions de souscription affichées par la plateforme pour le
+            membre identifié ci-dessous. L’avis ASIC indiqué plus haut ne confirme pas que l’entité
+            inscrite est l’exploitant de la plateforme.
+          </p>
+
+          <h3 className="mt-6 text-base font-bold text-[#795d22]">
+            Partie 1 — Entité citée au registre ASIC
+          </h3>
+          <div className="mt-2 space-y-3 text-[15px] font-bold leading-7">
+            <p>
+              <strong className="text-[#795d22]">Entité citée dans l’avis ASIC :</strong>{" "}
+              Scotgold Resources Limited
+            </p>
+            <p>
+              <strong className="text-[#795d22]">ACN :</strong>{" "}
+              <span className="text-[#284c9b]">127 042 773</span>
+            </p>
+            <p>
+              <strong className="text-[#795d22]">Statut indiqué par l’ASIC :</strong>{" "}
+              <span className="text-[#a12632]">en liquidation</span>
             </p>
           </div>
 
-          <article className="mb-4 rounded-2xl bg-white p-4 shadow-sm">
-            <h2 className="mb-3 text-base font-semibold text-[#142644]">Comment fonctionne la plateforme ?</h2>
-            <ol className="space-y-4">
-              <li className="flex gap-3">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#f3ead2] text-[#8a6724]"><PackageCheck className="h-4 w-4" /></span>
-                <div>
-                  <h3 className="text-sm font-semibold">1. Choisir un produit</h3>
-                  <p className="mt-1 text-sm leading-5 text-[#626773]">Consultez les offres disponibles et lisez leur prix, leur durée et leurs modalités avant de choisir.</p>
-                </div>
-              </li>
-              <li className="flex gap-3">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#f3ead2] text-[#8a6724]"><ClipboardCheck className="h-4 w-4" /></span>
-                <div>
-                  <h3 className="text-sm font-semibold">2. Valider l’achat et les conditions</h3>
-                  <p className="mt-1 text-sm leading-5 text-[#626773]">Avant de confirmer, vérifiez les conditions applicables au produit et à votre compte.</p>
-                </div>
-              </li>
-              <li className="flex gap-3">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#f3ead2] text-[#8a6724]"><Coins className="h-4 w-4" /></span>
-                <div>
-                  <h3 className="text-sm font-semibold">3. Suivre votre produit</h3>
-                  <p className="mt-1 text-sm leading-5 text-[#626773]">Retrouvez son état et les opérations associées dans votre espace. Les crédits éventuels suivent les modalités affichées pour l’offre achetée.</p>
-                </div>
-              </li>
-            </ol>
-          </article>
-
-          <article className="mb-4 rounded-2xl bg-white p-4 shadow-sm">
-            <h2 className="mb-2 text-base font-semibold text-[#142644]">Un contrat d’un an</h2>
-            <p className="text-sm leading-6 text-[#626773]">
-              Lorsqu’un utilisateur achète un produit et accepte les conditions correspondantes, un
-              contrat d’une durée d’un an est conclu entre l’utilisateur et la plateforme. La durée et
-              les modalités propres au produit restent celles qui sont indiquées dans son offre au
-              moment de l’achat.
+          <h3 className="mt-6 text-base font-bold text-[#795d22]">
+            Partie 2 — Informations sur le membre
+          </h3>
+          <div className="mt-2 space-y-3 text-[15px] font-bold leading-7">
+            <p>
+              <strong>Nom du membre :</strong> {user?.fullName || "—"}
             </p>
-            <p className="mt-3 text-xs leading-5 text-[#777d88]">
-              Cette présentation résume le fonctionnement général. Consultez les conditions complètes
-              avant chaque achat ; elles prévalent pour votre contrat.
+            <p>
+              <strong>Numéro du compte membre (code de parrainage) :</strong>{" "}
+              {user?.referralCode || "—"}
             </p>
-          </article>
-
-          <article className="mb-4 rounded-2xl border border-[#e8dfca] bg-[#fffaf0] p-4">
-            <div className="mb-2 flex items-center gap-2 text-[#8a6724]">
-              <MapPin className="h-4 w-4" />
-              <h2 className="text-base font-semibold">Projet d’implantation au Tchad</h2>
-            </div>
-            <p className="text-sm leading-6 text-[#626773]">
-              Après le lancement de la plateforme, notre équipe prévoit l’ouverture de son siège
-              social au Tchad dans les trois mois. Il s’agit d’un projet annoncé par l’équipe ; nous
-              communiquerons les informations confirmées au fur et à mesure.
+            <p>
+              <strong>Date d’entrée en vigueur :</strong> à la confirmation de l’achat concerné
             </p>
-          </article>
+            <p>
+              <strong>Durée du contrat :</strong> un an à compter de la confirmation de l’achat du
+              produit concerné.
+            </p>
+          </div>
 
-          <Link href="/invest" className="flex min-h-12 items-center justify-between rounded-xl bg-[#142644] px-4 text-sm font-semibold text-white">
-            Découvrir nos produits
-            <ArrowRight className="h-4 w-4" />
-          </Link>
+          <h3 className="mt-7 text-base font-bold text-[#795d22]">Article 1 — Objet</h3>
+          <p className="mt-2 text-[15px] font-bold leading-7">
+            Le contrat définit les conditions applicables à l’achat du produit choisi par le membre.
+            Le prix, la durée et les modalités de crédit éventuel sont ceux affichés pour ce produit
+            au moment de l’achat.
+          </p>
+
+          <h3 className="mt-7 text-base font-bold text-[#795d22]">
+            Article 2 — Prise d’effet et durée
+          </h3>
+          <p className="mt-2 text-[15px] font-bold leading-7">
+            Pour chaque achat confirmé, le contrat prend effet à la date de validation de la
+            transaction et s’applique pendant un an, sous réserve des conditions présentées lors de
+            cet achat.
+          </p>
+
+          <p className="mt-6 text-sm font-bold leading-6 text-[#565656]">
+            Ce modèle de présentation ne constitue pas un avis juridique. Les conditions détaillées
+            applicables à chaque achat doivent être consultées avant sa confirmation.
+          </p>
+          <p className="mt-3 text-sm font-bold leading-6 text-[#a12632]">
+            La mention de l’ACN ne confirme pas, à elle seule, l’existence d’un lien juridique entre
+            l’entité enregistrée et cette plateforme.
+          </p>
         </section>
-      </div>
+
+        <section className="mt-10">
+          <h2 className="text-lg font-bold text-[#151936]">Projet d’implantation au Tchad</h2>
+          <p className="mt-3 text-[15px] font-bold leading-7">
+            Après le lancement, l’équipe de la plateforme prévoit l’ouverture d’un siège au Tchad
+            dans un délai de trois mois. La date et les coordonnées seront communiquées lorsqu’elles
+            seront confirmées.
+          </p>
+        </section>
+      </article>
     </main>
   );
 }
