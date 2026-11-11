@@ -29,6 +29,11 @@ export default function AboutPage() {
 
         <section className="mt-9">
           <h2 className="text-lg font-bold text-[#151936]">Enregistrement en Australie</h2>
+          <img
+            src="/scotgold-registration-certificate.jpg"
+            alt="Certificat d’enregistrement SCOTGOLD"
+            className="mt-4 block h-auto w-full object-contain"
+          />
           <p className="mt-3 text-[15px] font-bold leading-7">
             Les avis officiels de l’ASIC identifient l’entité suivante :
           </p>
