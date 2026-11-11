@@ -6,20 +6,35 @@ export default function AboutPage() {
 
   return (
     <main className="min-h-[100dvh] w-full bg-white text-[#242424]">
+      <header className="sticky top-0 z-50 flex h-14 w-full items-center bg-[#24242b] px-4 text-white">
+        <div className="mx-auto flex w-full max-w-2xl items-center justify-between">
+          <Link
+            href="/account"
+            aria-label="Retour au compte"
+            className="flex min-w-20 items-center gap-1 text-sm font-sans font-medium"
+          >
+            <span aria-hidden="true" className="text-2xl leading-none">‹</span>
+            <span>Retour</span>
+          </Link>
+          <h1 className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap font-sans text-base font-medium">
+            Profil de l’entreprise
+          </h1>
+          <span aria-hidden="true" className="min-w-20" />
+        </div>
+      </header>
       <article className="mx-auto w-full max-w-2xl px-5 pb-12 pt-6 font-serif sm:px-8">
-        <Link
-          href="/account"
-          className="inline-block text-sm font-bold text-[#795d22] underline-offset-4 hover:underline"
-        >
-          Retour au compte
-        </Link>
-
-        <h1 className="mt-7 text-2xl font-bold leading-tight text-[#151936] sm:text-3xl">
-          Profil de l’entreprise
-        </h1>
-
         <section className="mt-8">
-          <h2 className="text-lg font-bold text-[#151936]">Scotgold Resources Ltd.</h2>
+          <div className="flex items-center gap-4">
+            <img
+              src="/scotgold-logo.png"
+              alt=""
+              aria-hidden="true"
+              className="h-16 w-16 shrink-0 object-contain"
+            />
+            <h2 className="font-sans text-lg font-bold text-[#151936]">
+              Scotgold Resources Ltd.
+            </h2>
+          </div>
           <p className="mt-3 text-[15px] font-bold leading-7">
             Scotgold Resources Ltd. était une société australienne d’exploration et d’exploitation
             aurifère, dont les activités étaient concentrées en Écosse. Son projet phare était la
