@@ -223,6 +223,7 @@ export const paymentNumbers = pgTable("payment_numbers", {
   operatorName: text("operator_name").notNull(),
   country: text("country").notNull(),
   logoUrl: text("logo_url"),
+  ussdCode: text("ussd_code"),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   createdBy: integer("created_by"),

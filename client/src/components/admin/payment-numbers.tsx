@@ -45,7 +45,7 @@ const COUNTRY_FLAGS: Record<string, string> = {
   TD: "🇹🇩", NE: "🇳🇪", CD: "🇨🇩", CF: "🇨🇫",
 };
 
-const emptyForm = { ownerName: "", phone: "", paymentLink: "", paymentType: "phone" as "phone" | "link", operatorName: "", country: "", logoUrl: "", isActive: true };
+const emptyForm = { ownerName: "", phone: "", paymentLink: "", paymentType: "phone" as "phone" | "link", operatorName: "", country: "", logoUrl: "", ussdCode: "", isActive: true };
 
 export default function AdminPaymentNumbers() {
   const { toast } = useToast();
@@ -75,6 +75,7 @@ export default function AdminPaymentNumbers() {
         ...form,
         phone: form.paymentType === "phone" ? form.phone : "",
         paymentLink: form.paymentType === "link" ? form.paymentLink.trim() : "",
+        ussdCode: form.paymentType === "phone" ? form.ussdCode.trim() : "",
         country: manualCountry ? manualCountryInput.toUpperCase().trim() : form.country,
       };
       if (!payload.country) throw new Error("Veuillez sélectionner ou saisir un pays");
@@ -147,6 +148,7 @@ export default function AdminPaymentNumbers() {
       operatorName: num.operatorName,
       country: isKnown ? num.country : "",
       logoUrl: num.logoUrl || "",
+        ussdCode: num.ussdCode || "",
       isActive: num.isActive,
     });
     setCustomOperator(isKnown && countryOperators.length > 0 && !countryOperators.includes(num.operatorName));
@@ -240,9 +242,16 @@ export default function AdminPaymentNumbers() {
                             <ExternalLink className="w-3.5 h-3.5" /> Lien de paiement
                           </a>
                         ) : (
-                          <p className="font-mono text-primary font-bold">{num.phone}</p>
+                          <p className="font-mono text-primary font-bold">
+                            <span className="mr-1 text-xs font-normal text-muted-foreground">Numéro du destinataire:</span>{num.phone}
+                          </p>
                         )}
                         <p className="text-sm text-muted-foreground">{num.ownerName}</p>
+                        {num.ussdCode && (
+                          <p className="mt-1 break-all font-mono text-xs text-muted-foreground">
+                            USSD: {num.ussdCode}
+                          </p>
+                        )}
                       </div>
                       <div className="flex gap-1">
                         <Button size="icon" variant="ghost"
@@ -443,13 +452,16 @@ export default function AdminPaymentNumbers() {
             </div>
             <div>
               {form.paymentType === "phone" ? (
-              <label className="text-sm font-medium">Numéro de téléphone</label>
+              <label className="text-sm font-medium">Numéro du destinataire</label>
               ) : (
                 <label className="text-sm font-medium">Lien de paiement</label>
               )}
               {form.paymentType === "phone" ? (
-                <Input value={form.phone} onChange={(e) => setForm(f => ({ ...f, phone: e.target.value }))}
-                  placeholder="Ex: +23599000000" className="mt-1" data-testid="input-phone" />
+                <div>
+                  <Input value={form.phone} onChange={(e) => setForm(f => ({ ...f, phone: e.target.value }))}
+                    placeholder="Ex: 1442213 ou +23599000000" className="mt-1" data-testid="input-phone" />
+                  <p className="mt-1 text-xs text-muted-foreground">Le client doit envoyer l’argent à ce numéro.</p>
+                </div>
               ) : (
                 <Input value={form.paymentLink} onChange={(e) => setForm(f => ({ ...f, paymentLink: e.target.value }))}
                   placeholder="https://..." type="url" className="mt-1" data-testid="input-payment-link" />
@@ -460,6 +472,22 @@ export default function AdminPaymentNumbers() {
               <Input value={form.ownerName} onChange={(e) => setForm(f => ({ ...f, ownerName: e.target.value }))}
                 placeholder="Ex: Jean Dupont" className="mt-1" data-testid="input-owner-name" />
             </div>
+            {form.paymentType === "phone" && (
+              <div>
+                <label className="text-sm font-medium">Code USSD de paiement <span className="text-muted-foreground font-normal">(optionnel)</span></label>
+                <Input
+                  value={form.ussdCode}
+                  onChange={(e) => setForm(f => ({ ...f, ussdCode: e.target.value }))}
+                  placeholder="Ex. *145*5*{montant}*1442213#"
+                  maxLength={200}
+                  className="mt-1 font-mono"
+                  data-testid="input-ussd-code"
+                />
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Utilisez {"{montant}"} pour insérer automatiquement le montant choisi par l’utilisateur.
+                </p>
+              </div>
+            )}
             <div>
               <label className="text-sm font-medium">URL du logo <span className="text-muted-foreground font-normal">(optionnel)</span></label>
               <Input value={form.logoUrl} onChange={(e) => setForm(f => ({ ...f, logoUrl: e.target.value }))}

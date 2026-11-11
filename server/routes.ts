@@ -146,6 +146,7 @@ import {
 } from "./telegram";
 import { requestWithdrawal } from "./withdrawal-request";
 import { validateManualDepositProof } from "./manual-deposit-validation";
+import { normalizePaymentDestination } from "./payment-destination";
 import { registrationCaptchaService } from "./registration-captcha";
 import express from "express";
 
@@ -700,12 +701,19 @@ function sanitizeWithdrawalReview(withdrawal: Withdrawal & { user: User }) {
   return { ...safeWithdrawal, user: paymentUserSummary(user) };
 }
 
-function validatePhone(value: unknown, fieldName: string): string {
-  const result = phoneNumberSchema.safeParse(value);
-  if (!result.success) {
-    throw new Error(`${fieldName} invalide`);
+function normalizePaymentUssdCode(value: unknown): string | null | undefined {
+  if (value === undefined) return undefined;
+  if (value === null) return null;
+  if (typeof value !== "string") throw new Error("Code USSD invalide");
+  const normalized = value.trim();
+  if (!normalized) return null;
+  if (normalized.length > 200) throw new Error("Le code USSD ne peut pas dépasser 200 caractères");
+
+  const withoutAmountTokens = normalized.replace(/\{(?:montant|amount)\}/gi, "");
+  if (/[{}]/.test(withoutAmountTokens) || !/^[0-9*#+\s]*$/.test(withoutAmountTokens)) {
+    throw new Error("Le code USSD ne peut contenir que des chiffres, * et #, avec le marqueur {montant}");
   }
-  return result.data;
+  return normalized;
 }
 
 function requireAuth(req: Request, res: Response, next: NextFunction) {
@@ -1531,14 +1539,15 @@ export async function registerRoutes(
 
   app.post("/api/admin/payment-numbers", requireAdmin, async (req, res) => {
     try {
-      const { ownerName, phone, paymentLink, operatorName, country, logoUrl, isActive } = req.body;
+      const { ownerName, phone, paymentLink, operatorName, country, logoUrl, ussdCode, isActive } = req.body;
       const normalizedLink = typeof paymentLink === "string" ? paymentLink.trim() : "";
+      const normalizedUssdCode = normalizePaymentUssdCode(ussdCode);
       if (!ownerName || !operatorName || !country || (!phone && !normalizedLink)) {
         return res.status(400).json({ message: "Renseignez un numéro ou un lien de paiement" });
       }
       let normalizedPhone: string | null = null;
       if (!normalizedLink) {
-        normalizedPhone = validatePhone(phone, "Numéro");
+        normalizedPhone = normalizePaymentDestination(phone);
       } else {
         const parsedUrl = new URL(normalizedLink);
         if (!["http:", "https:"].includes(parsedUrl.protocol)) {
@@ -1552,6 +1561,7 @@ export async function registerRoutes(
         operatorName: String(operatorName).trim().slice(0, 60),
         country: String(country).trim().toUpperCase(),
         logoUrl: logoUrl || null,
+        ussdCode: normalizedUssdCode || null,
         isActive: isActive !== false,
         createdBy: req.session.userId,
       });
@@ -1564,7 +1574,8 @@ export async function registerRoutes(
   app.put("/api/admin/payment-numbers/:id", requireAdmin, async (req, res) => {
     try {
       const id = parseInt(getRouteParam(req.params.id));
-      const { ownerName, phone, paymentLink, operatorName, country, logoUrl, isActive } = req.body;
+      const { ownerName, phone, paymentLink, operatorName, country, logoUrl, ussdCode, isActive } = req.body;
+      const normalizedUssdCode = normalizePaymentUssdCode(ussdCode);
       const normalizedLink = typeof paymentLink === "string" ? paymentLink.trim() : "";
       let normalizedPhone: string | null | undefined;
       if (normalizedLink) {
@@ -1574,7 +1585,7 @@ export async function registerRoutes(
         }
         normalizedPhone = null;
       } else if (phone !== undefined) {
-        normalizedPhone = phone ? validatePhone(phone, "Numéro") : null;
+        normalizedPhone = phone ? normalizePaymentDestination(phone) : null;
       }
       const num = await storage.updatePaymentNumber(id, {
         ownerName: ownerName === undefined ? undefined : String(ownerName).trim().slice(0, 100),
@@ -1583,6 +1594,7 @@ export async function registerRoutes(
         operatorName: operatorName === undefined ? undefined : String(operatorName).trim().slice(0, 60),
         country: country === undefined ? undefined : String(country).trim().toUpperCase(),
         logoUrl, isActive,
+        ussdCode: normalizedUssdCode,
       });
       res.json(num);
     } catch (error: any) {
@@ -5243,7 +5255,7 @@ export async function registerRoutes(
       if (providers.length > 0) {
         return res.json({ ...providers[0], providers });
       }
-      return res.status(503).json({ message: "Aucun canal de paiement disponible", provider: "sendavapay", name: "SendavaPay" });
+      return res.json({ providers: [] });
     } catch (error: any) {
       res.status(500).json({ message: error.message });
     }

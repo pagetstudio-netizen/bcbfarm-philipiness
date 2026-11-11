@@ -175,6 +175,27 @@
   color: white !important;
 }
 
+/* RobotPay's payment-checkout skin is isolated to the /robotpay route. */
+.robotpay-checkout {
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.robotpay-checkout__header {
+  background-color: #171717;
+  background-image: url("/robotpay/header-texture.png");
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+
+.robotpay-checkout button:focus-visible,
+.robotpay-checkout a:focus-visible,
+.robotpay-checkout input:focus-visible,
+.robotpay-checkout textarea:focus-visible {
+  outline: 2px solid #df900c;
+  outline-offset: 2px;
+}
+
 /* Scotgold brand scope for every route except /robotpay. */
 .john-deere-theme {
   --jd-green: #124d9c;

@@ -185,6 +185,7 @@ async function run() {
         "owner_name" text NOT NULL,
         "country" text NOT NULL,
         "logo_url" text,
+        "ussd_code" text,
         "is_active" boolean NOT NULL DEFAULT true,
         "sort_order" integer NOT NULL DEFAULT 0
       )

@@ -1,36 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, ChevronRight, Copy, ExternalLink, Loader2, Phone, ShieldCheck } from "lucide-react";
+import { Check, ChevronRight, ExternalLink, Loader2, ShieldCheck } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/lib/auth";
 import { useToast } from "@/hooks/use-toast";
 import EmptyState from "@/components/empty-state";
 import type { ApiCountry } from "@/lib/countries";
 import type { PaymentNumber } from "@shared/schema";
+import { resolvePaymentUssdCode } from "@shared/payment-ussd";
 
 type Provider = "ashtech" | "sendavapay" | "drimpay" | "clapay";
 type Operator = { id?: string; name?: string; operator?: string; slug?: string; code?: string; requiresOtp?: boolean; status?: string; provider?: Provider; manualNumber?: PaymentNumber };
-type ProviderInfo = { provider: Provider; name: string; providers?: Array<{ provider: Provider; name: string }> };
+type ProviderInfo = { provider?: Provider; name?: string; providers?: Array<{ provider: Provider; name: string }> };
 const BANK_CLOSED_MESSAGE = "La banque n'est pas ouverte pour le moment.";
-
-function Stepper({ step }: { step: number }) {
-  return (
-    <div className="flex items-center justify-between mb-7">
-      {["Numéro de téléphone", "Informations de confirmation", "Paiement terminé"].map((label, i) => (
-        <div key={label} className="flex items-center flex-1 last:flex-none">
-          <div className={`flex flex-col items-center text-center ${i <= step ? "text-[#1877d2]" : "text-gray-400"}`}>
-            <div className={`w-10 h-10 rounded-full border-2 flex items-center justify-center font-bold ${i <= step ? "border-[#8fc4d8] bg-[#eef9fc]" : "border-gray-300 bg-white"}`}>
-              {i < step ? <Check className="w-5 h-5" /> : i + 1}
-            </div>
-            <span className="text-[11px] leading-tight mt-1 w-24">{label}</span>
-          </div>
-          {i < 2 && <div className={`h-px flex-1 mx-1 mt-[-18px] ${i < step ? "bg-[#8fc4d8]" : "bg-gray-300"}`} />}
-        </div>
-      ))}
-    </div>
-  );
-}
 
 export default function RobotPayPage() {
   const [, navigate] = useLocation();
@@ -40,8 +23,9 @@ export default function RobotPayPage() {
   const params = useMemo(() => new URLSearchParams(window.location.search), []);
   const amount = Number(params.get("amount") || 0);
   const country = (params.get("country") || "").toUpperCase();
-  // 0 = operator, 1 = phone, 2 = confirmation, 3 = success
+  // 0 = operator, 1 = payer account, 2 = manual instructions/API status, 3 = success
   const [step, setStep] = useState(0);
+  const [language, setLanguage] = useState<"fr" | "en">("fr");
   const [phone, setPhone] = useState("");
   const [operator, setOperator] = useState<Operator | null>(null);
   const [depositId, setDepositId] = useState<number | null>(null);
@@ -83,6 +67,8 @@ export default function RobotPayPage() {
     : phonePrefix
       ? `+${phonePrefix}${phone.replace(/\D/g, "")}`
       : phone.trim();
+  const isEnglish = language === "en";
+  const ussdCode = resolvePaymentUssdCode(operator?.manualNumber?.ussdCode, amount);
 
   const { data: manualNumbers = [], isLoading: manualNumbersLoading, error: manualNumbersError } = useQuery<PaymentNumber[]>({
     queryKey: ["/api/payment-numbers", country],
@@ -384,7 +370,7 @@ export default function RobotPayPage() {
   });
 
   useEffect(() => {
-    if (step !== 2 || !depositId || status === "approved" || status === "rejected") return;
+    if (step !== 2 || operator?.manualNumber || !depositId || status === "approved" || status === "rejected") return;
     const timer = setInterval(async () => {
       const url = activeProvider === "ashtech"
         ? `/api/deposits/${depositId}/ashtechpay-status?source=robotpay`
@@ -412,23 +398,50 @@ export default function RobotPayPage() {
       if (data.status === "rejected") { clearInterval(timer); toast({ title: "Erreur de paiement", description: BANK_CLOSED_MESSAGE, variant: "destructive" }); }
     }, 5000);
     return () => clearInterval(timer);
-  }, [step, depositId, status, activeProvider, queryClient, toast]);
+  }, [step, depositId, status, activeProvider, operator?.manualNumber, queryClient, toast]);
 
   const submitPhone = () => {
-    if (!phone.trim()) { toast({ title: "Numéro requis", description: "Saisissez le numéro Mobile Money utilisé.", variant: "destructive" }); return; }
-    if (!operator) { toast({ title: "Opérateur requis", description: "Sélectionnez votre opérateur.", variant: "destructive" }); return; }
-    if (operator.manualNumber && !paymentProof.trim()) {
-      toast({ title: "Confirmation de paiement requise", description: "Saisissez la référence ou le message reçu après le paiement.", variant: "destructive" });
+    if (!phone.trim()) {
+      toast({
+        title: isEnglish ? "Phone number required" : "Numéro requis",
+        description: isEnglish ? "Enter the Mobile Money number you will use." : "Saisissez le numéro Mobile Money utilisé.",
+        variant: "destructive",
+      });
+      return;
+    }
+    if (!operator) {
+      toast({
+        title: isEnglish ? "Operator required" : "Opérateur requis",
+        description: isEnglish ? "Select your operator." : "Sélectionnez votre opérateur.",
+        variant: "destructive",
+      });
       return;
     }
     setPaymentLinkUnavailable(false);
-    if (operator.manualNumber) manualMutation.mutate();
+    if (operator.manualNumber) setStep(2);
     else {
       if (activeProvider === "ashtech") ashtechMutation.mutate(undefined);
       else if (activeProvider === "drimpay") drimpayMutation.mutate();
       else if (activeProvider === "clapay") clapayMutation.mutate();
       else sendavaMutation.mutate();
     }
+  };
+  const submitManualProof = () => {
+    if (!paymentProof.trim()) {
+      toast({
+        title: isEnglish ? "Payment confirmation required" : "Confirmation de paiement requise",
+        description: isEnglish
+          ? "Enter the transaction reference or paste the payment confirmation message."
+          : "Saisissez la référence ou collez le message de confirmation du paiement.",
+        variant: "destructive",
+      });
+      return;
+    }
+    manualMutation.mutate();
+  };
+  const launchUssdPayment = () => {
+    if (!ussdCode) return;
+    window.location.href = `tel:${encodeURIComponent(ussdCode)}`;
   };
   const submitOtp = async () => {
     if (activeProvider === "ashtech") {
@@ -453,9 +466,29 @@ export default function RobotPayPage() {
     try {
        const value = number.paymentLink || number.phone || "";
        await navigator.clipboard.writeText(value);
-       toast({ title: number.paymentLink ? "Lien copié" : "Numéro copié", description: value });
+        toast({
+          title: number.paymentLink
+            ? (isEnglish ? "Link copied" : "Lien copié")
+            : (isEnglish ? "Number copied" : "Numéro copié"),
+          description: value,
+        });
     } catch {
-       toast({ title: number.paymentLink || number.phone || "", description: number.paymentLink ? "Ouvrez le lien pour payer" : "Copiez ce numéro manuellement" });
+        toast({
+          title: number.paymentLink || number.phone || "",
+          description: number.paymentLink
+            ? (isEnglish ? "Open the link to pay" : "Ouvrez le lien pour payer")
+            : (isEnglish ? "Copy this number manually" : "Copiez ce numéro manuellement"),
+        });
+    }
+  };
+
+  const copyUssdCode = async () => {
+    if (!ussdCode) return;
+    try {
+      await navigator.clipboard.writeText(ussdCode);
+      toast({ title: isEnglish ? "USSD code copied" : "Code USSD copié", description: ussdCode });
+    } catch {
+      toast({ title: ussdCode, description: isEnglish ? "Copy the code manually." : "Copiez le code manuellement." });
     }
   };
 
@@ -466,138 +499,455 @@ export default function RobotPayPage() {
     setStep(1);
   };
 
-   if (!amount || !country) return <div className="min-h-screen flex items-center justify-center p-6 text-center">Données de dépôt invalides.</div>;
+  if (!amount || !country) {
+    return <div className="flex min-h-screen items-center justify-center p-6 text-center">{isEnglish ? "Invalid deposit information." : "Données de dépôt invalides."}</div>;
+  }
+
+  const displayCurrency = currency === "XOF" || currency === "XAF" ? "FCFA" : currency;
+  const displayAmount = amount.toLocaleString("fr-FR").replace(/\s/g, "");
+  const payerPrefix = phonePrefix ? `+${phonePrefix}` : "+";
+  const manualNumber = operator?.manualNumber;
+  const instructionsHeader = isEnglish ? "Copy this account" : "Copiez ce compte";
+
   return (
-     <main className="min-h-screen bg-[#4b91ef] p-3 sm:p-6">
-      <div className="max-w-xl mx-auto">
-        <div className="text-white px-5 pt-4 pb-6">
-          <p className="text-xl">Montant:</p>
-          <p className="text-4xl font-bold">{amount.toLocaleString()} <span className="text-2xl font-normal">{currency}</span></p>
-        </div>
-        <section className={step === 0 ? "space-y-5" : "rounded-xl bg-white p-5 shadow-xl sm:p-8"}>
-          {step > 0 && <Stepper step={Math.max(0, Math.min(2, step - 1))} />}
-          {step === 0 && (
-            <div className="space-y-5">
-              <p className="px-1 text-xl text-white">Sélectionnez le mode de paiement :</p>
-               {loadingOperators ? <Loader2 className="w-7 h-7 animate-spin mx-auto text-blue-500" /> : operators.length === 0 ? <EmptyState size="compact" className="text-center text-gray-500"><p>Aucun opérateur disponible pour ce pays.</p></EmptyState> : (
-                  <div className="space-y-3">{operators.map((op, i) => <button key={`${op.provider || "manual"}-${op.id || op.name}-${i}`} onClick={() => chooseOperator(op)} className={`w-full flex items-center justify-between rounded-lg px-4 py-4 border-2 text-left ${operator === op ? "border-[#2885d8] bg-blue-50" : "border-gray-100 bg-white shadow-sm"}`}><span><span className="block font-semibold text-lg text-[#14538a]">{op.name}</span><span className="block text-xs text-gray-500">{op.manualNumber ? (op.manualNumber.paymentLink ? "Paiement par lien" : "Paiement par numéro") : "Paiement automatique"}</span></span><ChevronRight className="text-gray-400" /></button>)}</div>
-              )}
+    <main className={`robotpay-checkout min-h-screen pb-10 text-[#292929] ${step === 1 ? "bg-[#4b4b4b]" : "bg-[#f4f4f4]"}`}>
+      <header className={`${step === 1 ? "hidden" : "robotpay-checkout__header"} relative h-[156px] overflow-hidden bg-[#171717] bg-cover bg-center`}>
+        <img src="/robotpay/gopay-logo.png" alt="Gopay" className="absolute left-3 top-2 h-10 w-[60px] object-contain" />
+        <button
+          type="button"
+          onClick={() => navigate("/")}
+          aria-label={isEnglish ? "Close payment" : "Fermer le paiement"}
+          className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full border-[2px] border-white/90 bg-[#1387e8] text-white shadow-md transition-transform active:scale-95"
+        >
+          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+            <path d="m6 6 12 12M18 6 6 18" />
+          </svg>
+        </button>
+      </header>
+      {step === 1 && (
+        <button
+          type="button"
+          onClick={() => navigate("/")}
+          aria-label={isEnglish ? "Close payment" : "Fermer le paiement"}
+          className="absolute right-2 top-2 z-30 flex h-9 w-9 items-center justify-center rounded-full border-[2px] border-white/90 bg-[#565656] text-white shadow-md transition-transform active:scale-95"
+        >
+          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+            <path d="m6 6 12 12M18 6 6 18" />
+          </svg>
+        </button>
+      )}
+
+      <button
+        type="button"
+        onClick={() => setLanguage((current) => current === "fr" ? "en" : "fr")}
+        aria-label={isEnglish ? "Switch to French" : "Passer en anglais"}
+        className="fixed right-2 top-[43%] z-40 h-10 w-10 rounded-full shadow-[0_4px_18px_rgba(0,0,0,.18)] transition-transform active:scale-95"
+      >
+        <img
+          src={isEnglish ? "/robotpay/language-en.png" : "/robotpay/language-fr.png"}
+          alt=""
+          className="h-full w-full"
+        />
+      </button>
+
+      <section className={step === 1
+        ? "relative z-10 mx-auto mt-[80px] mb-8 w-[calc(100%-48px)] max-w-[456px] rounded-[20px] bg-white px-6 pb-6 pt-5 shadow-[0_8px_20px_rgba(0,0,0,.22)]"
+        : "relative z-10 mx-auto -mt-[70px] mb-8 w-[calc(100%-24px)] max-w-[486px] rounded-[18px] bg-white px-4 pb-6 pt-5 shadow-[0_8px_20px_rgba(0,0,0,.16)] sm:px-6"}>
+        {step === 0 && (
+          <div className="space-y-5">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h1 className="text-[19px] font-semibold leading-6">
+                  {isEnglish ? "Choose a payment method" : "Veuillez sélectionner un mode de paiement"}
+                </h1>
+                <p className="mt-2 text-sm leading-5 text-[#777]">
+                  {isEnglish
+                    ? "Select the same operator you will use to make the payment."
+                    : "Sélectionnez le même opérateur que celui utilisé pour effectuer le paiement."}
+                </p>
+              </div>
             </div>
-          )}
-          {step === 1 && (
-            <div className="space-y-5">
-              <div className="bg-[#ffe0a0] px-3 py-2 text-sm leading-tight text-[#e65b28]">Veuillez sélectionner la même option que votre méthode de transfert.</div>
-              {operator?.manualNumber && (
-                <div className="rounded-lg border border-green-200 bg-green-50 p-4 text-left">
-                   {operator.manualNumber.paymentLink ? (
-                     <>
-                       <p className="text-xs text-gray-500">Lien de paiement</p>
-                       <a href={operator.manualNumber.paymentLink} target="_blank" rel="noreferrer" className="mt-2 flex items-center justify-center gap-2 rounded-md bg-[#00CC2C] px-3 py-3 text-sm font-semibold text-white">
-                         <ExternalLink className="h-4 w-4" /> Ouvrir le lien de paiement
-                       </a>
-                       <button onClick={copyPaymentNumber} className="mt-2 flex w-full items-center justify-center gap-1 rounded-md border border-[#00CC2C] px-3 py-2 text-sm font-semibold text-[#008f20]">
-                         <Copy className="h-4 w-4" /> Copier le lien
-                       </button>
-                        <p className="mt-2 text-xs text-gray-600">Effectuez le paiement via ce lien, puis saisissez la référence ou le message reçu.</p>
-                     </>
-                   ) : (
-                     <>
-                       <p className="text-xs text-gray-500">Numéro de paiement</p>
-                       <div className="mt-1 flex items-center gap-2">
-                         {operator.manualNumber.logoUrl && <img src={operator.manualNumber.logoUrl} alt="" className="h-9 w-9 rounded object-contain" />}
-                         <p className="flex-1 font-mono text-lg font-bold text-[#008f20]">{operator.manualNumber.phone}</p>
-                         <button onClick={copyPaymentNumber} className="flex shrink-0 items-center gap-1 rounded-md bg-[#00CC2C] px-3 py-2 text-sm font-semibold text-white">
-                           <Copy className="h-4 w-4" /> Copier
-                         </button>
-                       </div>
-                        <p className="mt-2 text-xs text-gray-600">Effectuez le paiement sur ce numéro, puis saisissez la référence ou le message reçu.</p>
-                     </>
-                   )}
+            <div className="text-[15px] font-medium text-[#656565]">
+              {isEnglish ? "Payment amount: " : "Montant de paiement: "}
+              <span className="font-semibold text-[#d8851d]">{displayCurrency} {displayAmount}</span>
+            </div>
+            {loadingOperators ? (
+              <Loader2 className="mx-auto h-7 w-7 animate-spin text-[#df900c]" />
+            ) : operators.length === 0 ? (
+              <EmptyState size="compact" className="text-center text-gray-500">
+                <p>{isEnglish ? "No payment operator is available for this country." : "Aucun opérateur disponible pour ce pays."}</p>
+              </EmptyState>
+            ) : (
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {operators.map((op, index) => (
+                  <button
+                    key={`${op.provider || "manual"}-${op.id || op.name}-${index}`}
+                    type="button"
+                    onClick={() => chooseOperator(op)}
+                    className="flex min-h-[96px] flex-col items-center justify-center gap-2 rounded-[13px] border border-[#e8d1a8] bg-[#fffaf2] px-3 py-3 text-center shadow-[0_2px_8px_rgba(0,0,0,.08)] transition hover:bg-[#fff4df] active:scale-[.98]"
+                  >
+                    {op.manualNumber?.logoUrl ? (
+                      <img src={op.manualNumber.logoUrl} alt="" className="h-9 w-9 rounded-md object-contain" />
+                    ) : (
+                      <span className="flex h-9 w-9 items-center justify-center rounded-md bg-[#f5e2b7] text-[13px] font-bold text-[#6f521b]">
+                        {(op.name || op.code || "?").slice(0, 2).toUpperCase()}
+                      </span>
+                    )}
+                    <span className="text-[14px] font-semibold leading-4 text-[#635747]">{op.name || op.code}</span>
+                    <span className="text-[11px] leading-3 text-[#8a8175]">
+                      {op.manualNumber
+                        ? (isEnglish ? (op.manualNumber.paymentLink ? "Payment link" : "Manual number") : (op.manualNumber.paymentLink ? "Paiement par lien" : "Paiement par numéro"))
+                        : (isEnglish ? "Automatic payment" : "Paiement automatique")}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {step === 1 && (
+          <div className="space-y-5">
+            <img src="/robotpay/gopay-logo.png" alt="Gopay" className="mx-auto h-[48px] w-[72px] object-contain" />
+            <p className="text-[16px] font-medium leading-[1.35] text-[#555]">
+              {isEnglish
+                ? "Enter your payment method and the real account number you will use to make the payment."
+                : "Veuillez remplir votre mode de paiement et le compte de paiement réel que vous utiliserez pour effectuer le paiement."}
+            </p>
+            <p className="text-[15px] font-medium text-[#555]">
+              {isEnglish ? "Payment amount: " : "Montant de paiement: "}
+              <span className="font-semibold text-[#d78319]">{displayCurrency} {displayAmount}</span>
+            </p>
+            <div>
+              <p className="mb-3 text-[14px] text-[#8a8278]">
+                {isEnglish ? "Please select a payment method" : "Veuillez sélectionner un mode de paiement"}
+              </p>
+              <div className="mx-auto flex min-h-[76px] w-[122px] flex-col items-center justify-center gap-1 rounded-[13px] border border-[#e0bd78] bg-[#fff8ef] shadow-[0_2px_8px_rgba(142,102,34,.16)]">
+                {manualNumber?.logoUrl ? (
+                  <img src={manualNumber.logoUrl} alt="" className="h-8 w-8 object-contain" />
+                ) : (
+                  <span className="flex h-8 w-8 items-center justify-center rounded bg-[#f2e1b2] text-[12px] font-bold text-[#6e511c]">
+                    {(operator?.name || operator?.code || "?").slice(0, 2).toUpperCase()}
+                  </span>
+                )}
+                <span className="text-[13px] font-semibold text-[#6e6253]">{operator?.name || operator?.code}</span>
+              </div>
+            </div>
+            <div>
+              <label htmlFor="robotpay-payer-phone" className="sr-only">
+                {isEnglish ? "Payment account number" : "Numéro du compte de paiement"}
+              </label>
+              <div className="flex h-[48px] items-center rounded-[10px] border border-[#c8c8c8] bg-white px-2">
+                <span className="border-r border-[#ddd] px-2 text-[14px] font-semibold text-[#d98520]">{payerPrefix}</span>
+                <input
+                  id="robotpay-payer-phone"
+                  value={phone}
+                  onChange={(event) => setPhone(event.target.value.replace(/\D/g, "").slice(0, 12))}
+                  type="tel"
+                  inputMode="numeric"
+                  placeholder={isEnglish ? "Enter your payment account number" : "Veuillez saisir votre compte de paiement réel"}
+                  className="h-full w-full bg-transparent px-2 text-[14px] text-[#333] outline-none placeholder:text-[#b6b6b6]"
+                />
+              </div>
+            </div>
+            <div className="flex items-start gap-2 rounded-b-[3px] bg-[#fff0f0] px-3 py-3 text-[13px] leading-[1.35] text-[#c75d5d]">
+              <span className="mt-px flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-full bg-[#f7dada] text-[11px] font-bold">!</span>
+              <p>
+                {isEnglish
+                  ? "Enter the account carefully. Incorrect information may delay payment verification."
+                  : "Veuillez remplir votre compte de paiement avec précision. Une information incorrecte peut retarder la vérification du paiement."}
+              </p>
+            </div>
+            <div className="flex items-center justify-center pt-1">
+              <button
+                type="button"
+                onClick={submitPhone}
+                disabled={busy || !phone.trim()}
+                className="flex min-h-[50px] w-[220px] max-w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#f5cf76] to-[#dc8b17] px-4 text-[15px] font-semibold text-white shadow-[0_3px_7px_rgba(184,112,15,.22)] transition hover:brightness-105 active:scale-[.98] disabled:opacity-55"
+              >
+                {busy
+                  ? <Loader2 className="h-5 w-5 animate-spin" />
+                  : <>{isEnglish ? "Confirm" : "Confirmer"} <ChevronRight className="h-5 w-5" /></>}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {step === 2 && manualNumber && (
+          <div className="relative space-y-6">
+            <div className="absolute bottom-[62px] left-[15px] top-5 border-l border-dashed border-[#b9bcc0]" />
+
+            <section className="relative pl-10">
+              <span className="absolute left-0 top-0 flex h-[34px] w-[34px] items-center justify-center rounded-full bg-[#edf0f3] text-[#71869b]">
+                <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="currentColor" aria-hidden="true">
+                  <rect x="3" y="5" width="18" height="14" rx="2" />
+                  <path d="M3 9h18" fill="none" stroke="white" strokeWidth="2" />
+                  <path d="M6 15h5" fill="none" stroke="white" strokeWidth="1.5" />
+                </svg>
+              </span>
+              <h1 className="pt-1 text-[16px] font-semibold">{instructionsHeader}</h1>
+              <p className="mt-1 text-[13px] leading-5 text-[#838383]">
+                {isEnglish ? "Pay to this account and enter the amount shown below." : "Effectuez le paiement sur ce compte avec le montant indiqué."}
+                {" "}
+                <span className="font-semibold text-[#cc3e3e]">{operator?.name || manualNumber.operatorName}</span>
+              </p>
+
+              <div className="mt-3 space-y-4 rounded-[11px] bg-[#f3f3f3] px-4 py-4">
+                <div>
+                  <p className="text-[13px] text-[#828282]">{isEnglish ? "Total amount payable:" : "Montant total payable:"}</p>
+                  <p className="mt-1 flex items-center justify-between text-[16px] font-semibold text-[#c88827]">
+                    <span><span className="mr-2 text-[12px]">{displayCurrency}</span><span className="text-[23px]">{displayAmount}</span></span>
+                  </p>
                 </div>
-              )}
-              <label className="block text-sm font-semibold">Veuillez entrer votre numéro de téléphone:</label>
-              <div className="flex items-center rounded-lg border border-gray-300 px-3">
-                <Phone className="h-4 w-4 text-gray-400" />
-                <span className="shrink-0 border-r border-gray-200 pr-2 text-gray-600">+{phonePrefix}</span>
-                <input value={phone} onChange={e => setPhone(e.target.value.replace(/\D/g, "").slice(0, 12))} type="tel" inputMode="numeric" placeholder="Numéro de téléphone" className="w-full px-3 py-3 outline-none" />
-              </div>
-              <p className="text-sm font-semibold">Choisissez la méthode de transfert</p>
-              <div className="flex items-center gap-2 text-gray-700">
-                <span className="h-4 w-4 rounded-full border-[4px] border-[#1686e8] ring-1 ring-[#1686e8]" />
-                <span>{operator?.name || operator?.code}</span>
-              </div>
-              {operator?.manualNumber && (
-                <div className="space-y-4 border-t border-gray-200 pt-4 text-left">
+                {manualNumber.paymentLink ? (
                   <div>
-                    <label className="mb-2 block text-sm font-semibold text-gray-800">
-                      Référence ou message de confirmation reçu <span className="text-red-500">*</span>
-                    </label>
-                    <textarea
-                      value={paymentProof}
-                      onChange={(event) => setPaymentProof(event.target.value)}
-                      rows={4}
-                      maxLength={2000}
-                      placeholder="Saisissez la référence ou collez le message reçu après le paiement..."
-                      className="w-full resize-none rounded-lg border border-gray-300 p-3 text-sm outline-none"
-                    />
-                    <p className="mt-1 text-xs text-gray-500">Un seul champ suffit : entrez la référence ou le message de confirmation.</p>
-                  </div>
-                </div>
-              )}
-              <div className="flex items-center justify-center gap-5 pt-3">
-                <button onClick={() => { setOperator(null); setStep(0); }} className="w-[43%] rounded-md bg-[#78b9df] py-3 font-semibold text-white shadow-sm">&lt; Retour</button>
-                <button onClick={submitPhone} disabled={busy || !phone.trim() || (!!operator?.manualNumber && !paymentProof.trim())} className="w-[43%] rounded-md bg-[#078ee8] py-3 font-semibold text-white shadow-sm disabled:opacity-50">{busy ? <Loader2 className="mx-auto h-5 w-5 animate-spin" /> : operator?.manualNumber ? "Envoyer la demande" : "Suivant >"}</button>
-              </div>
-            </div>
-          )}
-          {step === 2 && (
-            <div className="space-y-5 text-center">
-              {status === "rejected" ? (
-                <><ShieldCheck className="mx-auto h-16 w-16 text-red-500" /><p className="font-semibold text-lg">Paiement échoué</p><p className="text-sm text-gray-500">{BANK_CLOSED_MESSAGE}</p></>
-              ) : (
-                <>
-                  {clapayPaymentOtp && (
-                    <div className="space-y-2 rounded-lg border border-blue-200 bg-blue-50 p-4 text-left">
-                      <p className="text-sm font-semibold text-gray-800">Code d’achat MyNita</p>
-                      <div className="flex items-center justify-between gap-3 rounded bg-white p-3">
-                        <code className="break-all text-lg font-bold tracking-wide text-blue-800">{clapayPaymentOtp}</code>
-                        <button
-                          type="button"
-                          onClick={() => navigator.clipboard.writeText(clapayPaymentOtp)}
-                          className="shrink-0 rounded border px-3 py-2 text-sm font-semibold"
-                        >
-                          Copier
-                        </button>
-                      </div>
-                      <p className="text-sm text-gray-600">{message || "Saisissez ce code dans l’application MyNita pour finaliser le paiement."}</p>
-                    </div>
-                  )}
-                  {redirectUrl && (
-                    <>
-                      <p className="text-gray-700">{message || "Ouvrez la page sécurisée pour terminer votre paiement."}</p>
-                      <a href={redirectUrl} target="_blank" rel="noopener noreferrer" className="block rounded-lg bg-[#1486d8] py-3 font-semibold text-white">
-                        {operator?.id === "WAVE" ? "Continuer vers Wave" : "Ouvrir la page de paiement"}
+                    <p className="text-[13px] text-[#828282]">{isEnglish ? "Payment link:" : "Lien de paiement:"}</p>
+                    <div className="mt-1 flex items-center gap-2">
+                      <a href={manualNumber.paymentLink} target="_blank" rel="noreferrer" className="min-w-0 flex-1 break-all text-[14px] font-semibold text-[#cb3e3e] underline">
+                        {manualNumber.paymentLink}
                       </a>
-                    </>
-                  )}
-                  {paymentLinkUnavailable && (
-                    <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
-                      Le lien sécurisé n’a pas été reçu. Votre demande reste en vérification; ne relancez pas le paiement.
-                    </p>
-                  )}
-                  {!redirectUrl && !clapayPaymentOtp && (otpToken || ashtechOtpRequired) && (
-                    <>{ussd && <p className="rounded-lg border border-orange-200 bg-orange-50 px-3 py-3 text-center font-mono text-xl font-bold tracking-widest text-[#00a526]">{ussd}</p>}<p className="text-sm text-gray-600">{ussd ? "Composez ce code sur votre téléphone pour obtenir le code OTP, puis saisissez-le ci-dessous." : "Un code OTP vous a été envoyé. Saisissez-le ci-dessous."}</p><input value={activeProvider === "ashtech" ? ashtechOtp : otp} onChange={e => activeProvider === "ashtech" ? setAshtechOtp(e.target.value.replace(/\D/g, "")) : setOtp(e.target.value)} inputMode="numeric" placeholder="Saisissez le code OTP" className="w-full border rounded-lg p-3 text-center text-xl" /><button onClick={submitOtp} disabled={busy} className="w-full rounded-lg bg-[#1486d8] py-3 font-semibold text-white disabled:opacity-50">Confirmer</button></>
-                  )}
-                  {!redirectUrl && !clapayPaymentOtp && !otpToken && !ashtechOtpRequired && (
-                    <><ShieldCheck className="mx-auto h-16 w-16 animate-pulse text-green-400" /><p className="font-semibold text-lg">Paiement en cours de traitement</p><p className="text-sm text-gray-500">{message || "Votre paiement est en cours de traitement. Veuillez patienter."}</p></>
-                  )}
-                </>
+                      <button type="button" onClick={copyPaymentNumber} aria-label={isEnglish ? "Copy payment link" : "Copier le lien de paiement"} className="h-7 w-7 shrink-0">
+                        <img src="/robotpay/copy.png" alt="" className="h-full w-full" />
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div>
+                    <p className="text-[13px] text-[#828282]">{isEnglish ? "Recipient number:" : "Numéro du destinataire:"}</p>
+                    <div className="mt-1 flex items-center justify-between gap-2">
+                      <p className="break-all text-[21px] font-semibold tracking-wide text-[#ce851d]">{manualNumber.phone || "—"}</p>
+                      <button type="button" onClick={copyPaymentNumber} aria-label={isEnglish ? "Copy recipient number" : "Copier le numéro du destinataire"} className="h-7 w-7 shrink-0">
+                        <img src="/robotpay/copy.png" alt="" className="h-full w-full" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+                <div>
+                  <p className="text-[13px] text-[#828282]">{isEnglish ? "Account name:" : "Nom du compte:"}</p>
+                  <p className="mt-1 text-[21px] font-semibold text-[#ce851d]">{manualNumber.ownerName}</p>
+                </div>
+                {ussdCode && (
+                  <div>
+                    <p className="text-[13px] text-[#828282]">{isEnglish ? "USSD payment code:" : "Code USSD de paiement:"}</p>
+                    <div className="mt-1 flex items-center justify-between gap-2">
+                      <code className="break-all text-[17px] font-semibold tracking-wide text-[#c68018]">{ussdCode}</code>
+                      <button type="button" onClick={copyUssdCode} aria-label={isEnglish ? "Copy USSD code" : "Copier le code USSD"} className="h-7 w-7 shrink-0">
+                        <img src="/robotpay/copy.png" alt="" className="h-full w-full" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {manualNumber.paymentLink ? (
+                <a href={manualNumber.paymentLink} target="_blank" rel="noreferrer" className="mt-3 flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-[#e88a00] px-4 text-[15px] font-semibold text-white shadow-sm transition hover:bg-[#d98200] active:scale-[.99]">
+                  {isEnglish ? "Click to pay" : "Cliquez pour payer"} <ExternalLink className="h-4 w-4" />
+                </a>
+              ) : ussdCode ? (
+                <button type="button" onClick={launchUssdPayment} className="mt-3 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-[#e88a00] px-4 text-[15px] font-semibold text-white shadow-sm transition hover:bg-[#d98200] active:scale-[.99]">
+                  {isEnglish ? "Click to pay" : "Cliquez pour payer"} <ChevronRight className="h-5 w-5" />
+                </button>
+              ) : (
+                <p className="mt-3 rounded-lg bg-[#fff6e7] px-3 py-2 text-center text-[12px] leading-4 text-[#94611a]">
+                  {isEnglish ? "Use the account details above to make the transfer." : "Utilisez les coordonnées ci-dessus pour effectuer le transfert."}
+                </p>
               )}
+              {ussdCode && (
+                <button type="button" onClick={copyUssdCode} className="mt-3 flex w-full items-center justify-center gap-2 text-[13px] font-medium text-[#bf7a16]">
+                  <span className="max-w-[calc(100%-35px)] break-all">{ussdCode}</span>
+                  <img src="/robotpay/copy.png" alt="" className="h-6 w-6 shrink-0" />
+                </button>
+              )}
+            </section>
+
+            <section className="relative pl-10">
+              <span className="absolute left-0 top-0 flex h-[34px] w-[34px] items-center justify-center rounded-full bg-[#edf0f3] text-[#71869b]">
+                <svg viewBox="0 0 24 24" className="h-[19px] w-[19px]" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <path d="M20 7v5h-5M4 17v-5h5" />
+                  <path d="M5.6 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.4-3" />
+                </svg>
+              </span>
+              <h2 className="pt-1 text-[16px] font-semibold">{isEnglish ? "Payment completed?" : "Paiement effectué?"}</h2>
+              <p className="mt-1 text-[13px] leading-5 text-[#838383]">
+                {isEnglish ? "Paste the transaction SMS or reference to submit your deposit." : "Collez le SMS de paiement ou la référence de transaction pour envoyer votre dépôt."}
+              </p>
+              <div className="mt-3 space-y-3 rounded-[11px] bg-[#f3f3f3] px-4 py-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <p className="text-[13px] font-medium">{isEnglish ? "Amount paid:" : "Montant payé:"}</p>
+                    <p className="mt-1 text-[18px] font-semibold text-[#c88827]">{displayCurrency} {displayAmount}</p>
+                  </div>
+                  <span className="rounded-full bg-[#fce9c9] px-3 py-1 text-[11px] font-semibold text-[#a06a1c]">
+                    {isEnglish ? "Pending verification" : "À vérifier"}
+                  </span>
+                </div>
+                <p className="border-t border-[#d7d7d7] pt-2 text-[11px] leading-4 text-[#8b8b8b]">
+                  {isEnglish
+                    ? "After payment, paste the SMS or transaction ID below. The deposit remains pending until reviewed."
+                    : "Après le paiement, collez le SMS ou l’identifiant de transaction ci-dessous. Le dépôt reste en attente jusqu’à sa vérification."}
+                </p>
+                <label htmlFor="robotpay-payment-proof" className="block text-[13px] font-medium leading-5 text-[#333]">
+                  {isEnglish ? "Paste payment SMS / transaction ID" : "Collez le SMS de paiement / ID de transaction"}
+                  <span className="text-[#cf3d3d]">*</span>
+                </label>
+                <textarea
+                  id="robotpay-payment-proof"
+                  value={paymentProof}
+                  onChange={(event) => setPaymentProof(event.target.value)}
+                  rows={6}
+                  maxLength={2000}
+                  placeholder={isEnglish ? "Paste the payment confirmation message here..." : "Collez le message de confirmation du paiement ici..."}
+                  className="min-h-[138px] w-full resize-none rounded-[10px] border border-[#d2d2d2] bg-white p-3 text-[13px] leading-5 outline-none focus:border-[#dc8b17] focus:ring-1 focus:ring-[#dc8b17]"
+                />
+                <p className="text-[11px] leading-4 text-[#c44444]">
+                  <span className="font-bold">*</span>
+                  {isEnglish
+                    ? "Incorrect transaction details may delay or prevent verification."
+                    : "Des informations de transaction incorrectes peuvent retarder ou empêcher la vérification."}
+                </p>
+                <div className="flex justify-center pt-1">
+                  <button
+                    type="button"
+                    onClick={submitManualProof}
+                    disabled={manualMutation.isPending || !paymentProof.trim()}
+                    className="flex min-h-[40px] w-[170px] items-center justify-center gap-2 rounded-full bg-[#e88a00] px-5 text-[14px] font-semibold text-white shadow-sm transition hover:bg-[#d98200] active:scale-[.98] disabled:opacity-55"
+                  >
+                    {manualMutation.isPending
+                      ? <Loader2 className="h-5 w-5 animate-spin" />
+                      : <>{isEnglish ? "Submit" : "Soumettre"} <ChevronRight className="h-5 w-5 rounded-full bg-white/20 p-0.5" /></>}
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            <section className="relative pl-10">
+              <span className="absolute left-0 top-0 flex h-[34px] w-[34px] items-center justify-center rounded-full bg-[#edf0f3] text-[#71869b]">
+                <svg viewBox="0 0 24 24" className="h-[19px] w-[19px]" fill="currentColor" aria-hidden="true">
+                  <circle cx="12" cy="7" r="4" />
+                  <path d="M4 21c0-4.2 3.6-7 8-7s8 2.8 8 7v1H4z" />
+                </svg>
+              </span>
+              <h2 className="pt-1 text-[15px] font-semibold">{isEnglish ? "Your payment account:" : "Votre compte de paiement:"}</h2>
+              <p className="mt-1 break-all text-[17px] text-[#333]">{paymentPhone}</p>
+            </section>
+          </div>
+        )}
+
+        {step === 2 && !manualNumber && (
+          <div className="space-y-5 py-2 text-center">
+            {status === "rejected" ? (
+              <>
+                <ShieldCheck className="mx-auto h-16 w-16 text-red-500" />
+                <p className="text-lg font-semibold">{isEnglish ? "Payment failed" : "Paiement échoué"}</p>
+                <p className="text-sm text-gray-500">{BANK_CLOSED_MESSAGE}</p>
+              </>
+            ) : (
+              <>
+                {clapayPaymentOtp && (
+                  <div className="space-y-2 rounded-[11px] border border-blue-200 bg-blue-50 p-4 text-left">
+                    <p className="text-sm font-semibold text-gray-800">Code d’achat MyNita</p>
+                    <div className="flex items-center justify-between gap-3 rounded bg-white p-3">
+                      <code className="break-all text-lg font-bold tracking-wide text-blue-800">{clapayPaymentOtp}</code>
+                      <button type="button" onClick={() => navigator.clipboard.writeText(clapayPaymentOtp)} className="h-7 w-7 shrink-0" aria-label="Copier le code">
+                        <img src="/robotpay/copy.png" alt="" className="h-full w-full" />
+                      </button>
+                    </div>
+                    <p className="text-sm text-gray-600">{message || "Saisissez ce code dans l’application MyNita pour finaliser le paiement."}</p>
+                  </div>
+                )}
+                {redirectUrl && (
+                  <>
+                    <p className="text-left text-sm leading-5 text-gray-700">{message || (isEnglish ? "Open the secure payment page to finish." : "Ouvrez la page sécurisée pour terminer votre paiement.")}</p>
+                    <a href={redirectUrl} target="_blank" rel="noopener noreferrer" className="flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-[#e88a00] py-3 font-semibold text-white">
+                      {operator?.id === "WAVE"
+                        ? (isEnglish ? "Continue to Wave" : "Continuer vers Wave")
+                        : (isEnglish ? "Open payment page" : "Ouvrir la page de paiement")}
+                      <ExternalLink className="h-4 w-4" />
+                    </a>
+                  </>
+                )}
+                {paymentLinkUnavailable && (
+                  <p className="rounded-lg bg-amber-50 p-3 text-left text-sm text-amber-800">
+                    {isEnglish
+                      ? "The secure link was not received. Your request is being checked; do not pay again."
+                      : "Le lien sécurisé n’a pas été reçu. Votre demande reste en vérification; ne relancez pas le paiement."}
+                  </p>
+                )}
+                {!redirectUrl && !clapayPaymentOtp && (otpToken || ashtechOtpRequired) && (
+                  <div className="space-y-3">
+                    {ussd && <p className="rounded-lg border border-orange-200 bg-orange-50 px-3 py-3 text-center font-mono text-xl font-bold tracking-widest text-[#b36e0a]">{ussd}</p>}
+                    <p className="text-sm text-gray-600">
+                      {ussd
+                        ? (isEnglish ? "Dial this code, then enter your OTP." : "Composez ce code, puis saisissez votre OTP.")
+                        : (isEnglish ? "Enter the OTP sent to you." : "Saisissez le code OTP qui vous a été envoyé.")}
+                    </p>
+                    <input
+                      value={activeProvider === "ashtech" ? ashtechOtp : otp}
+                      onChange={(event) => activeProvider === "ashtech" ? setAshtechOtp(event.target.value.replace(/\D/g, "")) : setOtp(event.target.value)}
+                      inputMode="numeric"
+                      placeholder="OTP"
+                      className="w-full rounded-lg border p-3 text-center text-xl"
+                    />
+                    <button onClick={submitOtp} disabled={busy} className="w-full rounded-full bg-[#e88a00] py-3 font-semibold text-white disabled:opacity-50">
+                      {isEnglish ? "Confirm" : "Confirmer"}
+                    </button>
+                  </div>
+                )}
+                {!redirectUrl && !clapayPaymentOtp && !otpToken && !ashtechOtpRequired && (
+                  <>
+                    <ShieldCheck className="mx-auto h-16 w-16 animate-pulse text-[#e3a13b]" />
+                    <p className="text-lg font-semibold">{isEnglish ? "Payment processing" : "Paiement en cours de traitement"}</p>
+                    <p className="text-sm text-gray-500">{message || (isEnglish ? "Please wait while your payment is confirmed." : "Votre paiement est en cours de traitement. Veuillez patienter.")}</p>
+                  </>
+                )}
+              </>
+            )}
+          </div>
+        )}
+
+        {step === 3 && manualSubmitted && (
+          <div className="space-y-5 py-4 text-center">
+            <Check className="mx-auto h-20 w-20 rounded-full bg-[#56a76c] p-4 text-white" />
+            <h2 className="text-xl font-semibold text-[#333]">{isEnglish ? "Request submitted" : "Demande envoyée"}</h2>
+            <p className="text-sm leading-5 text-[#777]">
+              {telegramNotificationFailed
+                ? (isEnglish
+                    ? `Request #${depositId ?? ""} was saved, but the admin notification failed. Do not pay again; contact support.`
+                    : `Votre demande #${depositId ?? ""} est enregistrée, mais la notification Telegram n’a pas pu être envoyée. Ne refaites pas le paiement ; contactez l’administration.`)
+                : (isEnglish
+                    ? "Your payment confirmation was sent to the administrator. The deposit will be credited after verification."
+                    : "Votre référence ou message de paiement a été transmis à l’administration. Le dépôt sera crédité après vérification.")}
+            </p>
+            <div className="rounded-[11px] bg-[#f3f3f3] p-4 text-left text-[13px] leading-7 text-[#555]">
+              <p><b>{isEnglish ? "Operator:" : "Opérateur :"}</b> {operator?.name}</p>
+              <p><b>{isEnglish ? "Amount:" : "Montant :"}</b> {displayCurrency} {displayAmount}</p>
+              <p><b>{isEnglish ? "Reference:" : "Référence :"}</b> {depositId ? `#${depositId}` : (isEnglish ? "Pending" : "En attente")}</p>
+              <p><b>{isEnglish ? "Status:" : "Statut :"}</b> {isEnglish ? "Awaiting approval" : "En attente de validation"}</p>
             </div>
-          )}
-          {step === 3 && (manualSubmitted ? <div className="space-y-5 py-5 text-center"><Check className="mx-auto h-24 w-24 rounded-full bg-green-500 p-4 text-white" /><h2 className="text-xl text-gray-700">Demande envoyée</h2><p className="text-sm text-gray-500">{telegramNotificationFailed ? `Votre demande #${depositId ?? ""} est enregistrée, mais la notification Telegram n’a pas pu être envoyée. Ne refaites pas le paiement ; contactez l’administration.` : "Votre référence ou message de paiement a été transmis à l’administration. Le dépôt sera crédité après vérification."}</p><div className="rounded bg-gray-100 p-3 text-left text-sm leading-7 text-gray-700"><b>Opérateur :</b> {operator?.name}<br /><b>Montant :</b> {amount.toLocaleString()} {currency}<br /><b>Référence :</b> {depositId ? `#${depositId}` : "En attente"}<br /><b>Statut :</b> En attente de validation</div><button onClick={() => navigate("/")} className="text-lg text-[#4b91ef]">Retourner sur le site</button></div> : <div className="space-y-5 py-5 text-center"><div className="text-left border-b pb-3 text-xl text-gray-700">ROBOTPAY - {countryInfo?.name || country}</div><p className="text-left text-2xl text-gray-900">{amount.toLocaleString()} {currency}</p><Check className="w-24 h-24 mx-auto rounded-full bg-green-500 p-4 text-white" /><h2 className="text-xl text-gray-600">Votre paiement a été approuvé</h2><div className="rounded bg-gray-200 p-3 text-left text-sm leading-7 text-gray-700"><b>Payeur :</b> {phone}<br /><b>ID Transaction :</b> {transactionReference}<br /><b>Date Paiement :</b> {new Date().toLocaleString("fr-FR")}</div><p className="pt-12 text-gray-500">🔒 Sécurisé par <b className="text-[#174d79]">ROBOTPAY</b></p><button onClick={() => navigate("/")} className="text-lg text-[#4b91ef]">Retourner sur le site</button></div>)}
-        </section>
-      </div>
+            <button onClick={() => navigate("/")} className="text-[15px] font-medium text-[#bf7a16]">
+              {isEnglish ? "Return to the app" : "Retourner sur le site"}
+            </button>
+          </div>
+        )}
+
+        {step === 3 && !manualSubmitted && (
+          <div className="space-y-5 py-4 text-center">
+            <div className="border-b border-[#eee] pb-3 text-left text-lg font-semibold text-gray-700">ROBOTPAY - {countryInfo?.name || country}</div>
+            <p className="text-left text-xl font-semibold text-gray-900">{displayCurrency} {displayAmount}</p>
+            <Check className="mx-auto h-20 w-20 rounded-full bg-[#56a76c] p-4 text-white" />
+            <h2 className="text-xl font-semibold text-gray-700">{isEnglish ? "Your payment was approved" : "Votre paiement a été approuvé"}</h2>
+            <div className="rounded-[11px] bg-[#f3f3f3] p-4 text-left text-[13px] leading-7 text-gray-700">
+              <p><b>{isEnglish ? "Payer:" : "Payeur :"}</b> {phone}</p>
+              <p><b>{isEnglish ? "Transaction ID:" : "ID Transaction :"}</b> {transactionReference}</p>
+              <p><b>{isEnglish ? "Payment date:" : "Date Paiement :"}</b> {new Date().toLocaleString(isEnglish ? "en-GB" : "fr-FR")}</p>
+            </div>
+            <p className="pt-4 text-sm text-gray-500">Secure payment by <b className="text-[#174d79]">ROBOTPAY</b></p>
+            <button onClick={() => navigate("/")} className="text-[15px] font-medium text-[#bf7a16]">
+              {isEnglish ? "Return to the app" : "Retourner sur le site"}
+            </button>
+          </div>
+        )}
+      </section>
     </main>
   );
 }
