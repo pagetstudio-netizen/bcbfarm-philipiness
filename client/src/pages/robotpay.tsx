@@ -512,7 +512,7 @@ export default function RobotPayPage() {
   const instructionsHeader = isEnglish ? "Copy this account" : "Copiez ce compte";
 
   return (
-    <main className={`robotpay-checkout min-h-screen pb-10 text-[#292929] ${step === 1 ? "bg-[#4b4b4b]" : "bg-[#f4f4f4]"}`}>
+    <main className={`robotpay-checkout text-[#292929] ${step === 1 ? "robotpay-checkout--payer bg-[#4b4b4b]" : "min-h-screen pb-10 bg-[#f4f4f4]"}`}>
       <header className={`${step === 1 ? "hidden" : "robotpay-checkout__header"} relative h-[156px] overflow-hidden bg-[#171717] bg-cover bg-center`}>
         <img src="/robotpay/gopay-logo.png" alt="Gopay" className="absolute left-3 top-2 h-10 w-[60px] object-contain" />
         <button
@@ -553,7 +553,7 @@ export default function RobotPayPage() {
       </button>
 
       <section className={step === 1
-        ? "relative z-10 mx-auto mt-[80px] mb-8 w-[calc(100%-48px)] max-w-[456px] rounded-[20px] bg-white px-6 pb-6 pt-5 shadow-[0_8px_20px_rgba(0,0,0,.22)]"
+        ? "relative z-10 mx-auto mb-8 w-[calc(100%-48px)] max-w-[456px] rounded-[20px] bg-white px-6 pb-6 pt-5 shadow-[0_8px_20px_rgba(0,0,0,.22)]"
         : "relative z-10 mx-auto -mt-[70px] mb-8 w-[calc(100%-24px)] max-w-[486px] rounded-[18px] bg-white px-4 pb-6 pt-5 shadow-[0_8px_20px_rgba(0,0,0,.16)] sm:px-6"}>
         {step === 1 && (
           <div className="space-y-5">
