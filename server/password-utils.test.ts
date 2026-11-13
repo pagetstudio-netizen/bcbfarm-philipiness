@@ -2,9 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   changeUserPassword,
+  hashAdminPin,
   hashPassword,
+  isBcryptHash,
   isValidPassword,
   resetUserPassword,
+  verifyAdminPin,
   verifyPassword,
 } from "./password-utils";
 
@@ -15,6 +18,18 @@ test("a stored password hash accepts the new password once and rejects others", 
   assert.notEqual(storedHash, password);
   assert.equal(await verifyPassword(password, storedHash), true);
   assert.equal(await verifyPassword("Different123", storedHash), false);
+});
+
+test("admin PINs are hashed at rest and legacy plaintext can be verified for migration", async () => {
+  const pin = "2468";
+  const storedHash = await hashAdminPin(pin);
+
+  assert.notEqual(storedHash, pin);
+  assert.equal(isBcryptHash(storedHash), true);
+  assert.equal(await verifyAdminPin(pin, storedHash), true);
+  assert.equal(await verifyAdminPin("0000", storedHash), false);
+  assert.equal(await verifyAdminPin(pin, pin), true);
+  assert.equal(await verifyAdminPin("0000", pin), false);
 });
 
 test("password reset accepts only 6–128 character strings", () => {

@@ -154,6 +154,7 @@ export function createPpayProsSignature(
   params: Record<string, unknown>,
   privateKey: string,
 ): string {
+  // PPayPros' documented API protocol requires MD5; keep this only for provider interoperability.
   return crypto.createHash("md5").update(signedValueString(params, privateKey), "utf8").digest("hex").toUpperCase();
 }
 

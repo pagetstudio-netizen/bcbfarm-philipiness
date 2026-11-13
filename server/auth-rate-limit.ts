@@ -16,3 +16,16 @@ export function hashRateLimitKey(secret: string, scope: string, identity: string
     .update(`${scope}:${identity}`, "utf8")
     .digest("hex");
 }
+
+export function getSecurityRateLimitKeys(
+  secret: string,
+  action: string,
+  clientKey: string,
+  accountIdentifier?: string,
+): string[] {
+  const keys = [hashRateLimitKey(secret, `${action}:ip`, clientKey)];
+  if (accountIdentifier) {
+    keys.push(hashRateLimitKey(secret, `${action}:account`, accountIdentifier));
+  }
+  return keys;
+}

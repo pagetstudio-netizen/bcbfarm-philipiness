@@ -60,7 +60,9 @@ export default function AdminProducts() {
   const { data: products, isLoading } = useQuery<AdminProduct[]>({
     queryKey: ["/api/admin/products/all"],
   });
-  const visibleProducts = (products || []).filter((product) => !product.isArchived);
+  const visibleProducts = (products || []).filter(
+    (product) => !product.isArchived && product.productType !== "activity",
+  );
   const nextActivitySequence = getNextActivityProductNumber(products || []);
 
   const editForm = useForm<ProductForm>({
@@ -388,10 +390,6 @@ export default function AdminProducts() {
           <Button onClick={() => { setShowCreateForm(true); createForm.reset(); }} data-testid="button-add-product">
             <Plus className="w-4 h-4 mr-2" />
             Nouveau produit à gains quotidiens
-          </Button>
-          <Button onClick={() => { setShowActivityBatch(true); setActivityFormError(""); }} data-testid="button-add-activity-batch">
-            <Plus className="w-4 h-4 mr-2" />
-            Créer un lot
           </Button>
         </div>
       </div>

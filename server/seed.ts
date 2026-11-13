@@ -1,9 +1,9 @@
 import { db } from "./db";
-import { users, tasks, paymentChannels, platformSettings, countries, securityRateLimits } from "@shared/schema";
+import { users, tasks, paymentChannels, platformSettings, countries } from "@shared/schema";
 import { INVITATION_TASK_DEFAULTS, INVITATION_TASK_KEY_PREFIX } from "./invitation-tasks";
 import bcrypt from "bcrypt";
 import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
-import { hashAdminPin, isBcryptHash } from "./password-utils";
+import { hashAdminPin, isBcryptHash, verifyAdminPin } from "./password-utils";
 
 export async function seed() {
   console.log("Seeding database...");
@@ -151,17 +151,27 @@ export async function seed() {
   } else {
     // Always update admin flags; also update password and PIN if env vars are set
     const updateData: any = { country: "TG", isAdmin: true, isSuperAdmin: true };
+    let adminPinChanged = false;
     if (adminPassword) {
       updateData.password = await bcrypt.hash(adminPassword, 12);
       console.log("Super admin password updated");
     }
     if (adminPin) {
-      updateData.adminPin = await hashAdminPin(adminPin);
-      console.log("Super admin PIN updated");
+      const storedPinMatches = existingAdmin[0].adminPin
+        ? await verifyAdminPin(adminPin, existingAdmin[0].adminPin)
+        : false;
+      if (!storedPinMatches) {
+        updateData.adminPin = await hashAdminPin(adminPin);
+        adminPinChanged = true;
+        console.log("Super admin PIN updated");
+      }
     }
     await db.update(users)
       .set(updateData)
       .where(eq(users.phone, adminPhone));
+    if (adminPinChanged) {
+      await db.execute(sql`DELETE FROM "session" WHERE sess->>'userId' = ${String(existingAdmin[0].id)}`);
+    }
     console.log("Super admin access verified");
   }
 

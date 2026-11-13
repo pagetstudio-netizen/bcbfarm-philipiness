@@ -139,6 +139,7 @@ export function createInpaySignature(
   params: Record<string, unknown>,
   apiKey: string,
 ): string {
+  // InPay's documented callback protocol requires MD5; do not change it without provider support.
   return crypto
     .createHash("md5")
     .update(`${signatureInput(params)}&key=${apiKey}`)

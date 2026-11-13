@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  getSecurityRateLimitKeys,
   normalizeAuthAccountIdentifier,
-  hashRateLimitKey,
 } from "./auth-rate-limit";
 import {
   sanitizeDepositForClient,
@@ -15,18 +15,10 @@ test("account throttling uses a normalized account identity independent of IP", 
 
   assert.equal(formatted, local);
   assert.ok(formatted);
-  assert.equal(
-    hashRateLimitKey("test-secret", "login-account", formatted),
-    hashRateLimitKey("test-secret", "login-account", local!),
-  );
-  assert.notEqual(
-    hashRateLimitKey("test-secret", "login-ip", "192.0.2.1"),
-    hashRateLimitKey("test-secret", "login-ip", "192.0.2.2"),
-  );
-  assert.equal(
-    hashRateLimitKey("test-secret", "login-account", formatted!),
-    hashRateLimitKey("test-secret", "login-account", formatted!),
-  );
+  const firstRequestKeys = getSecurityRateLimitKeys("test-secret", "login", "192.0.2.1", formatted);
+  const secondRequestKeys = getSecurityRateLimitKeys("test-secret", "login", "192.0.2.2", local);
+  assert.notEqual(firstRequestKeys[0], secondRequestKeys[0]);
+  assert.equal(firstRequestKeys[1], secondRequestKeys[1]);
   assert.equal(normalizeAuthAccountIdentifier("invalid", "TG"), undefined);
 });
 

@@ -8,6 +8,7 @@ import { databaseUrl, pool } from "./db";
 import {
   canAccessBankerRoute,
   canNonSuperAdminAccessAdminRoute,
+  hasAdminPinVerification,
 } from "./admin-access";
 import { registerSchema, loginSchema, depositSchema, walletSchema, phoneNumberSchema, type Deposit, type Product, type User, type Withdrawal } from "@shared/schema";
 import {
@@ -18,8 +19,8 @@ import {
   verifyPassword,
 } from "./password-utils";
 import {
+  getSecurityRateLimitKeys,
   normalizeAuthAccountIdentifier,
-  hashRateLimitKey,
 } from "./auth-rate-limit";
 import {
   sanitizeDepositForClient,
@@ -600,6 +601,7 @@ async function reconcileDrimPayPayout(
 declare module "express-session" {
   interface SessionData {
     userId: number;
+    adminPinVerifiedForUserId?: number;
     registrationCaptchaId?: string;
     loginCaptchaId?: string;
     sendavapayOtpFlows?: Record<string, string>;
@@ -617,19 +619,6 @@ if (!sessionSecret) {
   throw new Error("SESSION_SECRET must be configured.");
 }
 
-function getSecurityRateLimitKeys(
-  action: string,
-  clientKey: string,
-  accountIdentifier?: string,
-): string[] {
-  const secret = sessionSecret as string;
-  const keys = [hashRateLimitKey(secret, `${action}:ip`, clientKey)];
-  if (accountIdentifier) {
-    keys.push(hashRateLimitKey(secret, `${action}:account`, accountIdentifier));
-  }
-  return keys;
-}
-
 async function enforceSecurityRateLimits(
   action: string,
   clientKey: string,
@@ -638,7 +627,12 @@ async function enforceSecurityRateLimits(
   accountLimit: number,
   windowMs: number,
 ): Promise<{ allowed: boolean; retryAfterSeconds: number; keyHashes: string[] }> {
-  const keyHashes = getSecurityRateLimitKeys(action, clientKey, accountIdentifier);
+  const keyHashes = getSecurityRateLimitKeys(
+    sessionSecret as string,
+    action,
+    clientKey,
+    accountIdentifier,
+  );
   const limits = accountIdentifier ? [ipLimit, accountLimit] : [ipLimit];
   let retryAfterSeconds = 0;
   let allowed = true;
@@ -660,7 +654,12 @@ async function clearSecurityRateLimits(
   accountIdentifier?: string,
 ): Promise<void> {
   await storage.clearSecurityRateLimits(
-    getSecurityRateLimitKeys(action, clientKey, accountIdentifier),
+    getSecurityRateLimitKeys(
+      sessionSecret as string,
+      action,
+      clientKey,
+      accountIdentifier,
+    ),
   );
 }
 
@@ -797,6 +796,9 @@ async function requireAdmin(req: Request, res: Response, next: NextFunction) {
   if (!user?.isAdmin || user.isBanned) {
     return res.status(403).json({ message: "Accès refusé" });
   }
+  if (!hasAdminPinVerification(user, req.session)) {
+    return res.status(403).json({ message: "Vérifiez votre code PIN administrateur pour continuer." });
+  }
   if (!user.isSuperAdmin && !canNonSuperAdminAccessAdminRoute(req.method, req.path)) {
     return res.status(403).json({
       message: "Cette section ou cette action est réservée au super administrateur.",
@@ -867,7 +869,9 @@ export async function registerRoutes(
     }
 
     const source = req.get("origin") || req.get("referer");
-    if (!source) return next();
+    if (!source) {
+      return res.status(403).json({ message: "Origine de requête non vérifiable" });
+    }
     try {
       const requestOrigin = new URL(`${req.protocol}://${req.get("host")}`).origin;
       if (new URL(source).origin !== requestOrigin) {
@@ -1252,6 +1256,20 @@ export async function registerRoutes(
   app.post("/api/change-password", requireAuth, async (req, res) => {
     try {
       const { currentPassword, newPassword } = req.body ?? {};
+      const clientKey = getClientKey(req);
+      const accountIdentifier = `user:${req.session.userId!}`;
+      const passwordChangeLimit = await enforceSecurityRateLimits(
+        "password-change",
+        clientKey,
+        accountIdentifier,
+        20,
+        5,
+        ADMIN_PIN_BLOCK_DURATION_MS,
+      );
+      if (!passwordChangeLimit.allowed) {
+        res.setHeader("Retry-After", String(passwordChangeLimit.retryAfterSeconds));
+        return res.status(429).json({ message: "Trop de tentatives. Réessayez plus tard." });
+      }
       
       if (typeof currentPassword !== "string" || !currentPassword) {
         return res.status(400).json({ message: "Veuillez remplir tous les champs" });
@@ -1275,6 +1293,7 @@ export async function registerRoutes(
         return res.status(400).json({ message: "Mot de passe actuel incorrect" });
       }
 
+      await clearSecurityRateLimits("password-change", clientKey, accountIdentifier);
       res.json({ success: true, message: "Mot de passe modifie avec succes" });
     } catch (error: any) {
       res.status(500).json({ message: error.message || "Erreur serveur" });
@@ -1836,7 +1855,7 @@ export async function registerRoutes(
             countryCode: normalizedDeposit.country,
             redirectUrl: callbackUrl,
           });
-          return res.json({ deposit, westpayUrl, westpay: true });
+          return res.json({ deposit: sanitizeDepositForClient(deposit), westpayUrl, westpay: true });
         } catch (westpayError: any) {
           console.error("[westpay] deposit error:", westpayError);
           return res.status(400).json({ message: westpayError.message || "Erreur WestPay", westpay: true });
@@ -1907,7 +1926,11 @@ export async function registerRoutes(
           await storage.updateDeposit(deposit.id, {
             omnipayId: payment.payOrderId ? String(payment.payOrderId) : null,
           });
-          return res.json({ deposit, ppayprosUrl: checkoutUrl.toString(), ppaypros: true });
+          return res.json({
+            deposit: sanitizeDepositForClient(deposit),
+            ppayprosUrl: checkoutUrl.toString(),
+            ppaypros: true,
+          });
         } catch (ppayProsError: any) {
           if (ppayProsError instanceof PpayProsApiError && ppayProsError.providerRejected) {
             // A provider-declared rejection is definitive; transport errors remain pending
@@ -1978,7 +2001,11 @@ export async function registerRoutes(
             inpayOutTradeNo: outTradeNo,
             inpayOrderNumber: result.orderNumber,
           });
-          return res.json({ deposit, inpayUrl: result.url, inpay: true });
+          return res.json({
+            deposit: sanitizeDepositForClient(deposit),
+            inpayUrl: result.url,
+            inpay: true,
+          });
         } catch (inpayError: any) {
           await storage.claimDepositRejection(inpayDeposit.id);
           console.error("[inpay] payin error:", inpayError);
@@ -3342,7 +3369,7 @@ export async function registerRoutes(
         ].join("\n"),
       ).catch((error) => console.error("[telegram] withdrawal notification failed:", error.message));
 
-      res.json(result.withdrawal);
+      res.json(sanitizeWithdrawalForClient(result.withdrawal));
     } catch (error: any) {
       res.status(error.statusCode || 400).json({ message: error.message });
     }
@@ -3351,7 +3378,7 @@ export async function registerRoutes(
   app.get("/api/withdrawals/history", requireAuth, async (req, res) => {
     try {
       const withdrawals = await storage.getUserWithdrawals(req.session.userId!);
-      res.json(withdrawals);
+      res.json(withdrawals.map(sanitizeWithdrawalForClient));
     } catch (error: any) {
       res.status(500).json({ message: error.message });
     }
@@ -3740,7 +3767,7 @@ export async function registerRoutes(
         deposit.userId,
         `Dépôt ${deposit.id} approuvé: ${deposit.amount} FCFA; compte de paiement ${deposit.accountNumber || "non renseigné"}; opérateur ${deposit.paymentMethod || deposit.channelName || "non renseigné"}.`,
       );
-      res.json(deposit);
+      res.json(sanitizeDepositForClient(deposit));
     } catch (error: any) {
       res.status(400).json({ message: error.message });
     }
@@ -3770,7 +3797,7 @@ export async function registerRoutes(
         deposit.userId,
         `Dépôt ${deposit.id} rejeté; compte de paiement ${deposit.accountNumber || "non renseigné"}; opérateur ${deposit.paymentMethod || deposit.channelName || "non renseigné"}.`,
       );
-      res.json(deposit);
+      res.json(sanitizeDepositForClient(deposit));
     } catch (error: any) {
       res.status(400).json({ message: error.message });
     }
@@ -3787,6 +3814,7 @@ export async function registerRoutes(
       
       // If password is not required for this admin, auto-verify
       if (user.isAdminPasswordRequired === false) {
+        req.session.adminPinVerifiedForUserId = user.id;
         return res.json({ success: true });
       }
 
@@ -3819,6 +3847,7 @@ export async function registerRoutes(
       if (!isBcryptHash(user.adminPin)) {
         await storage.updateUser(user.id, { adminPin: submittedPin });
       }
+      req.session.adminPinVerifiedForUserId = user.id;
       res.json({ success: true });
     } catch (error: any) {
       res.status(400).json({ message: error.message });
@@ -3853,7 +3882,7 @@ export async function registerRoutes(
         withdrawal.userId,
         `Retrait ${withdrawal.id} approuvé: ${withdrawal.netAmount} FCFA; compte destinataire ${withdrawal.accountNumber}; titulaire ${withdrawal.accountName}; pays ${withdrawal.country}; opérateur ${withdrawal.paymentMethod}.`,
       );
-      res.json(withdrawal);
+      res.json(sanitizeWithdrawalForClient(withdrawal));
     } catch (error: any) {
       res.status(400).json({ message: error.message });
     }
@@ -3875,7 +3904,7 @@ export async function registerRoutes(
         withdrawal.userId,
         `Retrait ${withdrawal.id} rejeté et remboursé; compte destinataire ${withdrawal.accountNumber}; titulaire ${withdrawal.accountName}; pays ${withdrawal.country}; opérateur ${withdrawal.paymentMethod}.`,
       );
-      res.json(withdrawal);
+      res.json(sanitizeWithdrawalForClient(withdrawal));
     } catch (error: any) {
       res.status(400).json({ message: error.message });
     }
@@ -3923,7 +3952,7 @@ export async function registerRoutes(
         withdrawal.userId,
         `Retrait ${withdrawal.id} envoyé à InPay: ${withdrawal.netAmount} FCFA; compte ${withdrawal.accountNumber}; titulaire ${withdrawal.accountName}; opérateur ${withdrawal.paymentMethod}; pays ${country}.`,
       );
-      res.json(updated);
+      res.json(updated ? sanitizeWithdrawalForClient(updated) : updated);
     } catch (error: any) {
       void sendTelegramInpayError({
         operation: "Retrait payout",
@@ -4007,7 +4036,7 @@ export async function registerRoutes(
         withdrawal.userId,
         `Retrait ${withdrawal.id} envoyé à DrimPay: ${withdrawal.netAmount} FCFA; compte ${withdrawal.accountNumber}; titulaire ${withdrawal.accountName}; opérateur ${withdrawal.paymentMethod}; pays ${country}.`,
       );
-      return res.json(updated);
+      return res.json(updated ? sanitizeWithdrawalForClient(updated) : updated);
     } catch (error: any) {
       if (
         externalRef &&
@@ -4037,12 +4066,12 @@ export async function registerRoutes(
         return res.status(503).json({ message: "DrimPay n'est pas configuré sur le serveur" });
       }
       if (withdrawal.status === "approved" || withdrawal.status === "rejected") {
-        return res.json(withdrawal);
+        return res.json(sanitizeWithdrawalForClient(withdrawal));
       }
       const reference = withdrawal.drimpayReference || withdrawal.drimpayExternalRef!;
       const providerStatus = await drimPayGetPayout(reference);
       const updated = await reconcileDrimPayPayout(withdrawal, providerStatus);
-      return res.json(updated);
+      return res.json(updated ? sanitizeWithdrawalForClient(updated) : updated);
     } catch (error: any) {
       console.error("[drimpay] payout status error:", error?.message || error);
       return res.status(502).json({ message: error.message || "Impossible de vérifier le retrait DrimPay." });
@@ -4150,7 +4179,7 @@ export async function registerRoutes(
         withdrawal.userId,
         `Retrait ${withdrawal.id} envoyé à Clapay: ${withdrawal.netAmount} FCFA; compte ${withdrawal.accountNumber}; titulaire ${withdrawal.accountName}; opérateur ${withdrawal.paymentMethod}; pays ${country}.`,
       );
-      return res.json(updated);
+      return res.json(updated ? sanitizeWithdrawalForClient(updated) : updated);
     } catch (error: any) {
       if (transactionId && error?.providerRejected) {
         await storage.releaseClapayWithdrawal(withdrawalId, transactionId).catch(() => undefined);
@@ -4176,7 +4205,9 @@ export async function registerRoutes(
       if (!withdrawal.clapaySignature) {
         return res.status(409).json({ message: "Clapay n'a pas encore fourni de signature de suivi." });
       }
-      if (["approved", "rejected"].includes(withdrawal.status)) return res.json(withdrawal);
+      if (["approved", "rejected"].includes(withdrawal.status)) {
+        return res.json(sanitizeWithdrawalForClient(withdrawal));
+      }
       const result = await clapayCheckStatus(withdrawal.clapaySignature);
       const updated = await reconcileClapayWithdrawal(withdrawal, result);
       await storage.logAdminAction(
@@ -4185,7 +4216,7 @@ export async function registerRoutes(
         withdrawal.userId,
         `Vérification du retrait Clapay ${withdrawal.id}`,
       );
-      return res.json(updated);
+      return res.json(updated ? sanitizeWithdrawalForClient(updated) : updated);
     } catch (error: any) {
       console.error("[clapay] admin payout status error:", error?.message || error);
       return res.status(502).json({ message: error.message || "Impossible de vérifier le retrait Clapay." });
@@ -4258,7 +4289,7 @@ export async function registerRoutes(
           withdrawal.userId,
           `Retrait ${withdrawal.id} envoyé à PPayPros: ${withdrawal.netAmount} FCFA; compte ${withdrawal.accountNumber}; titulaire ${withdrawal.accountName}; opérateur ${withdrawal.paymentMethod}; pays ${withdrawal.country}.`,
         );
-        return res.json(updated);
+        return res.json(updated ? sanitizeWithdrawalForClient(updated) : updated);
       } catch (error: any) {
         if (error instanceof PpayProsApiError && error.providerRejected) {
           await storage.releasePpayProsWithdrawal(withdrawal.id, merchantOrderNo);
@@ -4288,7 +4319,7 @@ export async function registerRoutes(
         return res.status(400).json({ message: "Ce retrait ne possède pas de référence PPayPros." });
       }
       if (withdrawal.status === "approved" || withdrawal.status === "rejected") {
-        return res.json(withdrawal);
+        return res.json(sanitizeWithdrawalForClient(withdrawal));
       }
 
       const result = await queryPpayProsPayout({
@@ -4311,7 +4342,7 @@ export async function registerRoutes(
         result.state,
         result.transferId ? String(result.transferId) : undefined,
       );
-      return res.json(updated);
+      return res.json(updated ? sanitizeWithdrawalForClient(updated) : updated);
     } catch (error: any) {
       console.error("[ppaypros] payout status error:", error.message);
       return res.status(502).json({ message: error.message || "Impossible de vérifier le statut PPayPros." });
@@ -5571,7 +5602,7 @@ export async function registerRoutes(
         deposit.userId,
         `Dépôt ${deposit.id} approuvé: ${deposit.amount} FCFA; compte de paiement ${deposit.accountNumber || "non renseigné"}; opérateur ${deposit.paymentMethod || deposit.channelName || "non renseigné"}.`,
       );
-      res.json(deposit);
+      res.json(sanitizeDepositForClient(deposit));
     } catch (error: any) {
       res.status(400).json({ message: error.message });
     }
@@ -5590,7 +5621,7 @@ export async function registerRoutes(
         deposit.userId,
         `Dépôt ${deposit.id} rejeté; compte de paiement ${deposit.accountNumber || "non renseigné"}; opérateur ${deposit.paymentMethod || deposit.channelName || "non renseigné"}.`,
       );
-      res.json(deposit);
+      res.json(sanitizeDepositForClient(deposit));
     } catch (error: any) {
       res.status(400).json({ message: error.message });
     }
@@ -5611,7 +5642,7 @@ export async function registerRoutes(
         withdrawal.userId,
         `Retrait ${withdrawal.id} approuvé: ${withdrawal.netAmount} FCFA; compte destinataire ${withdrawal.accountNumber}; titulaire ${withdrawal.accountName}; pays ${withdrawal.country}; opérateur ${withdrawal.paymentMethod}.`,
       );
-      res.json(withdrawal);
+      res.json(sanitizeWithdrawalForClient(withdrawal));
     } catch (error: any) {
       res.status(400).json({ message: error.message });
     }
@@ -5632,7 +5663,7 @@ export async function registerRoutes(
         withdrawal.userId,
         `Retrait ${withdrawal.id} rejeté et remboursé; compte destinataire ${withdrawal.accountNumber}; titulaire ${withdrawal.accountName}; pays ${withdrawal.country}; opérateur ${withdrawal.paymentMethod}.`,
       );
-      res.json(withdrawal);
+      res.json(sanitizeWithdrawalForClient(withdrawal));
     } catch (error: any) {
       res.status(400).json({ message: error.message });
     }

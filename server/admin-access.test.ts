@@ -4,7 +4,16 @@ import {
   canAccessBankerRoute,
   canNonSuperAdminAccessAdminRoute,
   canNonSuperAdminAccessBankerRoute,
+  hasAdminPinVerification,
 } from "./admin-access";
+
+test("admin PIN verification is enforced by the server unless explicitly disabled", () => {
+  const admin = { id: 12, isAdminPasswordRequired: true };
+  assert.equal(hasAdminPinVerification(admin, {}), false);
+  assert.equal(hasAdminPinVerification(admin, { adminPinVerifiedForUserId: 11 }), false);
+  assert.equal(hasAdminPinVerification(admin, { adminPinVerifiedForUserId: 12 }), true);
+  assert.equal(hasAdminPinVerification({ ...admin, isAdminPasswordRequired: false }, {}), true);
+});
 
 test("non-super admins can manage the admin tabs except settings", () => {
   assert.equal(canNonSuperAdminAccessAdminRoute("GET", "/api/admin/stats?startDate=2026-01-01"), true);

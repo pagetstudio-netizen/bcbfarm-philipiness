@@ -459,8 +459,26 @@ export class DatabaseStorage implements IStorage {
     if (typeof safeData.adminPin === "string" && safeData.adminPin) {
       safeData.adminPin = await hashAdminPin(safeData.adminPin);
     }
-    const [user] = await db.update(users).set(safeData).where(eq(users.id, id)).returning();
-    return user;
+    const invalidatesSessions = [
+      "adminPin",
+      "isAdmin",
+      "isSuperAdmin",
+      "isBanned",
+      "isBanker",
+      "isAdminPasswordRequired",
+    ].some((field) => Object.hasOwn(safeData, field) && safeData[field as keyof User] !== undefined);
+
+    return db.transaction(async (tx) => {
+      const [user] = await tx.update(users)
+        .set(safeData)
+        .where(eq(users.id, id))
+        .returning();
+      if (!user) throw new Error("Utilisateur non trouvé");
+      if (invalidatesSessions) {
+        await tx.execute(sql`DELETE FROM "session" WHERE sess->>'userId' = ${String(id)}`);
+      }
+      return user;
+    });
   }
 
   async consumeSecurityRateLimit(

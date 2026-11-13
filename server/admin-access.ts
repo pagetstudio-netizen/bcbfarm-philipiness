@@ -3,6 +3,13 @@ function normalizePath(path: string): string {
   return pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
 }
 
+export function hasAdminPinVerification(
+  user: { id: number; isAdminPasswordRequired: boolean | null | undefined },
+  session: { adminPinVerifiedForUserId?: number },
+): boolean {
+  return user.isAdminPasswordRequired === false || session.adminPinVerifiedForUserId === user.id;
+}
+
 export function canNonSuperAdminAccessAdminRoute(method: string, path: string): boolean {
   const normalizedMethod = method.toUpperCase();
   const normalizedPath = normalizePath(path);
