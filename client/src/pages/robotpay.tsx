@@ -45,6 +45,40 @@ export default function RobotPayPage() {
   const [paymentProof, setPaymentProof] = useState("");
   const [manualSubmitted, setManualSubmitted] = useState(false);
 
+  useEffect(() => {
+    if (step !== 1) return;
+
+    const root = document.documentElement;
+    const body = document.body;
+    const scrollY = window.scrollY;
+    const previousRootOverflow = root.style.overflow;
+    const previousRootOverscroll = root.style.overscrollBehavior;
+    const previousBodyOverflow = body.style.overflow;
+    const previousBodyOverscroll = body.style.overscrollBehavior;
+    const previousBodyPosition = body.style.position;
+    const previousBodyTop = body.style.top;
+    const previousBodyWidth = body.style.width;
+
+    root.style.overflow = "hidden";
+    root.style.overscrollBehavior = "none";
+    body.style.overflow = "hidden";
+    body.style.overscrollBehavior = "none";
+    body.style.position = "fixed";
+    body.style.top = `-${scrollY}px`;
+    body.style.width = "100%";
+
+    return () => {
+      root.style.overflow = previousRootOverflow;
+      root.style.overscrollBehavior = previousRootOverscroll;
+      body.style.overflow = previousBodyOverflow;
+      body.style.overscrollBehavior = previousBodyOverscroll;
+      body.style.position = previousBodyPosition;
+      body.style.top = previousBodyTop;
+      body.style.width = previousBodyWidth;
+      window.scrollTo(0, scrollY);
+    };
+  }, [step]);
+
   const { data: countries = [] } = useQuery<ApiCountry[]>({ queryKey: ["/api/countries"] });
   const { data: providerInfo, isLoading: providerLoading, error: providerInfoError } = useQuery<ProviderInfo>({
     queryKey: ["/api/deposit/provider", country],

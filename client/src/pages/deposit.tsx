@@ -105,6 +105,19 @@ export default function DepositPage() {
     queryKey: ["/api/settings"],
   });
   const MIN_DEPOSIT = parseInt(platformSettings?.minDeposit || "4000");
+  const depositPresetAmounts = Array.from(new Set([
+    MIN_DEPOSIT,
+    3500,
+    7000,
+    15000,
+    30000,
+    50000,
+    100000,
+    200000,
+    500000,
+  ]))
+    .filter((preset) => Number.isFinite(preset) && preset >= MIN_DEPOSIT)
+    .sort((first, second) => first - second);
   const sendavapayEnabled = platformSettings?.sendavapayEnabled === "true";
   const sendavapayChannelName = platformSettings?.sendavapayChannelName || "SendavaPay";
   const westpayEnabled = platformSettings?.westpayEnabled === "true";
@@ -1778,7 +1791,7 @@ export default function DepositPage() {
             <span className="amount-heading-balance">Actifs totaux</span>
           </div>
           <div className="preset-grid">
-            {[3000, 3500, 7000, 15000, 30000, 50000, 100000, 200000, 500000].map((preset) => (
+            {depositPresetAmounts.map((preset) => (
               <button
                 key={preset}
                 className={`preset ${amount === preset ? "active" : ""}`}
