@@ -51,6 +51,8 @@ export default function WithdrawalPage() {
     withdrawalEndHour: number;
     withdrawalTimezone: string;
     disableSundayWithdrawals: boolean;
+    disableAllWithdrawals: boolean;
+    withdrawalBlockReason: string;
     maxWithdrawalsPerDay: number;
     minWithdrawal: number;
   }>({
@@ -142,7 +144,9 @@ export default function WithdrawalPage() {
   const withdrawMutation = useMutation({
     mutationFn: async (data: { amount: number; walletId: number }) => {
       const res = await apiRequest("POST", "/api/withdrawals", data);
-      return res.json();
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.message || "La demande de retrait a échoué.");
+      return result;
     },
     onSuccess: () => {
       toast({ title: "Demande envoyée", description: "Votre demande de retrait a été envoyée." });
@@ -150,10 +154,22 @@ export default function WithdrawalPage() {
       queryClient.invalidateQueries({ queryKey: ["/api/withdrawals"] });
       setAmount("");
     },
-    onError: (error: Error) => toast({ title: "Erreur", description: error.message, variant: "destructive" }),
+    onError: (error: Error) => toast({
+      title: (error as Error & { status?: number }).status === 423 ? "Retraits suspendus" : "Erreur",
+      description: error.message,
+      variant: "destructive",
+    }),
   });
 
   const handleSubmit = () => {
+    if (withdrawalSettings?.disableAllWithdrawals) {
+      toast({
+        title: "Retraits suspendus",
+        description: withdrawalSettings.withdrawalBlockReason || "Les retraits sont temporairement suspendus.",
+        variant: "destructive",
+      });
+      return;
+    }
     if (isSundayWithdrawalBlocked) {
       toast({ title: "Retraits indisponibles", description: SUNDAY_WITHDRAWAL_BLOCK_MESSAGE, variant: "destructive" });
       return;

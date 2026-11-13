@@ -13,11 +13,12 @@ import { ProductPurchaseConfirmDialog } from "@/components/product-purchase-conf
 import { getScotgoldProductDisplayName, getScotgoldProductImage } from "@/lib/john-deere-assets";
 import "./invest.css";
 
-interface ProductWithOwnership extends Product {
+interface ProductWithOwnership extends Omit<Product, "purchaseLimitPerUser"> {
   isOwned: boolean;
   canClaimFree: boolean;
   ownedCount?: number;
   stockCount?: number;
+  purchaseLimitReached?: boolean;
   canPurchaseThisLaunch?: boolean;
 }
 
@@ -173,6 +174,7 @@ export default function InvestPage() {
                 const productDisplayName = getScotgoldProductDisplayName(product.id, product.name);
                 const image = getScotgoldProductImage(product.imageUrl, product.id, product.name);
                 const stockFull = isProductStockFull(product.stockLimit, product.stockCount || 0);
+                const purchaseLimitReached = product.purchaseLimitReached === true;
                 const launchAlreadyPurchased = product.productType === "activity"
                   && product.canPurchaseThisLaunch === false;
                 const dailyLabel = product.productType === "stable" ? "Gain quotidien" : "Gain calculé/jour";
@@ -207,11 +209,15 @@ export default function InvestPage() {
                     <button
                       type="button"
                       onClick={() => setConfirmProduct(product)}
-                      disabled={stockFull || launchAlreadyPurchased}
+                      disabled={stockFull || purchaseLimitReached || launchAlreadyPurchased}
                       className="scotgold-product-buy"
                       data-testid={`button-purchase-${product.id}`}
                     >
-                      {stockFull ? "Complet" : launchAlreadyPurchased ? "Déjà acheté" : "Acheter"}
+                      {stockFull || purchaseLimitReached
+                        ? "Stock épuisé"
+                        : launchAlreadyPurchased
+                          ? "Déjà acheté"
+                          : "Acheter"}
                     </button>
                   </article>
                 );
@@ -273,6 +279,7 @@ export default function InvestPage() {
       {/* ── Purchase confirm modal ── */}
       {confirmProduct && (() => {
         const stockFull = isProductStockFull(confirmProduct.stockLimit, confirmProduct.stockCount || 0);
+        const purchaseLimitReached = confirmProduct.purchaseLimitReached === true;
         const launchAlreadyPurchased = confirmProduct.productType === "activity"
           && confirmProduct.canPurchaseThisLaunch === false;
 
@@ -283,12 +290,12 @@ export default function InvestPage() {
               if (!open) setConfirmProduct(null);
             }}
             onConfirm={() => purchaseMutation.mutate(confirmProduct.id)}
-            confirmDisabled={purchaseMutation.isPending || stockFull || launchAlreadyPurchased}
+            confirmDisabled={purchaseMutation.isPending || stockFull || purchaseLimitReached || launchAlreadyPurchased}
             confirmLabel={
               purchaseMutation.isPending
                 ? "Traitement…"
-                : stockFull
-                  ? "Complet"
+                : stockFull || purchaseLimitReached
+                  ? "Stock épuisé"
                   : launchAlreadyPurchased
                     ? "Déjà acheté"
                     : "OUI"

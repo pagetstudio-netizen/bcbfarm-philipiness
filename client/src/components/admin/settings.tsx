@@ -6,6 +6,7 @@ import { z } from "zod";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from "@/components/ui/form";
@@ -60,6 +61,20 @@ const DEPOSIT_BONUS_DAYS = [
   { value: "sunday", label: "Dimanche" },
 ] as const;
 
+const MAX_HOME_POPUP_IMAGE_BYTES = 2 * 1024 * 1024;
+
+function readImageAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") resolve(reader.result);
+      else reject(new Error("Impossible de lire cette image."));
+    };
+    reader.onerror = () => reject(new Error("Impossible de lire cette image."));
+    reader.readAsDataURL(file);
+  });
+}
+
 const settingsSchema = z.object({
   supportLink: z.string().min(5, "Lien requis"),
   supportType: z.string().min(1, "Réseau requis"),
@@ -74,6 +89,8 @@ const settingsSchema = z.object({
   groupType: z.string().min(1, "Réseau requis"),
   groupLabel: z.string().min(1, "Label requis"),
   popupButtonLabel: z.string().min(1, "Label requis"),
+  popupMessage: z.string().max(3000, "Le texte ne peut pas dépasser 3 000 caractères."),
+  popupImage: z.string().max(3_000_000, "L’image est trop volumineuse."),
   supportEnabled: z.boolean(),
   support2Enabled: z.boolean(),
   channelEnabled: z.boolean(),
@@ -86,6 +103,8 @@ const settingsSchema = z.object({
   withdrawalStartHour: z.string().min(1, "Heure requise"),
   withdrawalEndHour: z.string().min(1, "Heure requise"),
   disableSundayWithdrawals: z.boolean(),
+  disableAllWithdrawals: z.boolean(),
+  withdrawalBlockReason: z.string().max(300, "Le motif ne peut pas dépasser 300 caractères."),
   level1Commission: z.string().min(1, "Commission requise"),
   level2Commission: z.string().min(1, "Commission requise"),
   level3Commission: z.string().min(1, "Commission requise"),
@@ -140,6 +159,14 @@ const settingsSchema = z.object({
   inpayMerchantId_TZ: z.string(),
   inpayMerchantId_UG: z.string(),
   inpayMerchantId_ZA: z.string(),
+}).superRefine((values, context) => {
+  if (values.disableAllWithdrawals && !values.withdrawalBlockReason.trim()) {
+    context.addIssue({
+      code: "custom",
+      path: ["withdrawalBlockReason"],
+      message: "Saisissez le motif qui sera affiché aux utilisateurs.",
+    });
+  }
 });
 
 type SettingsForm = z.infer<typeof settingsSchema>;
@@ -189,6 +216,8 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
       groupType: "telegram",
       groupLabel: "Groupe de discussion",
       popupButtonLabel: "Rejoins le groupe WhatsApp",
+      popupMessage: "",
+      popupImage: "",
       supportEnabled: true,
       support2Enabled: true,
       channelEnabled: true,
@@ -201,6 +230,8 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
       withdrawalStartHour: "9",
       withdrawalEndHour: "17",
       disableSundayWithdrawals: false,
+      disableAllWithdrawals: false,
+      withdrawalBlockReason: "",
       level1Commission: "15",
       level2Commission: "2",
       level3Commission: "1",
@@ -256,6 +287,8 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
         groupType: settings.groupType || "telegram",
         groupLabel: settings.groupLabel || "Groupe de discussion",
         popupButtonLabel: settings.popupButtonLabel || "Rejoins le groupe WhatsApp",
+        popupMessage: settings.popupMessage || "",
+        popupImage: settings.popupImage || "",
         supportEnabled: settings.supportEnabled !== "false",
         support2Enabled: settings.support2Enabled !== "false",
         channelEnabled: settings.channelEnabled !== "false",
@@ -268,6 +301,8 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
         withdrawalStartHour: settings.withdrawalStartHour || "9",
         withdrawalEndHour: settings.withdrawalEndHour || "17",
         disableSundayWithdrawals: settings.disableSundayWithdrawals === "true",
+        disableAllWithdrawals: settings.disableAllWithdrawals === "true",
+        withdrawalBlockReason: settings.withdrawalBlockReason || "",
         level1Commission: settings.level1Commission || "15",
         level2Commission: settings.level2Commission || "2",
         level3Commission: settings.level3Commission || "1",
@@ -320,6 +355,7 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
         channelEnabled: String(data.channelEnabled),
         groupEnabled: String(data.groupEnabled),
         disableSundayWithdrawals: String(data.disableSundayWithdrawals),
+        disableAllWithdrawals: String(data.disableAllWithdrawals),
         depositBonusEnabled: String(data.depositBonusEnabled),
         sendavapayEnabled: String(data.sendavapayEnabled),
         westpayEnabled: String(data.westpayEnabled),
@@ -337,6 +373,10 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
         inpayEnabled: String(data.inpayEnabled),
       };
       if (!isSuperAdmin) {
+        delete serialized.disableAllWithdrawals;
+        delete serialized.withdrawalBlockReason;
+        delete serialized.popupMessage;
+        delete serialized.popupImage;
         delete serialized.depositBonusEnabled;
         delete serialized.depositBonusDay;
         delete serialized.depositBonusPercent;
@@ -355,6 +395,7 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
       queryClient.invalidateQueries({ queryKey: ["/api/settings"] });
       queryClient.invalidateQueries({ queryKey: ["/api/settings/withdrawal"] });
       queryClient.invalidateQueries({ queryKey: ["/api/settings/links"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/settings/home-popup"] });
       toast({ title: "Paramètres enregistrés !" });
     },
     onError: (error: any) => {
@@ -689,6 +730,102 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
               )} />
             </div>
 
+            {/* Home welcome popup content; separate from its WhatsApp action */}
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base">Contenu du popup d’accueil</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <p className="text-sm text-muted-foreground">
+                  Modifiez le texte ou chargez une image contenant déjà votre texte. Ces réglages ne changent ni le bouton WhatsApp ni son lien.
+                  Si le champ texte et l’image sont tous deux renseignés, l’image est affichée.
+                </p>
+                <FormField control={form.control} name="popupMessage" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Texte personnalisé</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        {...field}
+                        maxLength={3000}
+                        rows={5}
+                        placeholder="Laissez vide pour rétablir le texte par défaut du popup."
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      {field.value.length}/3 000 caractères. Effacez le texte et supprimez l’image pour retrouver le contenu actuel par défaut.
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )} />
+                <FormField control={form.control} name="popupImage" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Image avec texte intégré (facultative)</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        onChange={async (event) => {
+                          const input = event.currentTarget;
+                          const file = input.files?.[0];
+                          if (!file) return;
+                          if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+                            input.value = "";
+                            toast({ title: "Format non pris en charge", description: "Choisissez une image PNG, JPEG ou WebP.", variant: "destructive" });
+                            return;
+                          }
+                          if (file.size > MAX_HOME_POPUP_IMAGE_BYTES) {
+                            input.value = "";
+                            toast({ title: "Image trop volumineuse", description: "La taille maximale est de 2 Mo.", variant: "destructive" });
+                            return;
+                          }
+                          try {
+                            field.onChange(await readImageAsDataUrl(file));
+                          } catch (error) {
+                            input.value = "";
+                            toast({
+                              title: "Import impossible",
+                              description: error instanceof Error ? error.message : "Impossible de lire cette image.",
+                              variant: "destructive",
+                            });
+                          }
+                        }}
+                      />
+                    </FormControl>
+                    <FormDescription>Formats PNG, JPEG ou WebP, jusqu’à 2 Mo.</FormDescription>
+                    {field.value && (
+                      <div className="space-y-2 rounded-lg border p-3">
+                        <img
+                          src={field.value}
+                          alt="Aperçu de l’image du popup"
+                          className="max-h-56 max-w-full rounded object-contain"
+                        />
+                        <Button type="button" size="sm" variant="outline" onClick={() => field.onChange("")}>
+                          Supprimer l’image
+                        </Button>
+                      </div>
+                    )}
+                    <FormMessage />
+                  </FormItem>
+                )} />
+                <div className="flex justify-end">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      form.setValue("popupMessage", "", { shouldDirty: true, shouldValidate: true });
+                      form.setValue("popupImage", "", { shouldDirty: true, shouldValidate: true });
+                      toast({
+                        title: "Contenu par défaut rétabli",
+                        description: "Le bouton WhatsApp et son lien n’ont pas été modifiés.",
+                      });
+                    }}
+                  >
+                    Rétablir le contenu par défaut
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+
             {/* Popup dashboard button */}
             <div className="border border-red-500 rounded-lg p-4 space-y-3">
               <div className="flex items-center gap-2">
@@ -799,6 +936,38 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
                 </FormControl>
               </FormItem>
             )} />
+            {isSuperAdmin && (
+              <div className="space-y-3 rounded-xl border border-destructive/30 p-3">
+                <FormField control={form.control} name="disableAllWithdrawals" render={({ field }) => (
+                  <FormItem className="flex items-center justify-between gap-4">
+                    <div className="space-y-1">
+                      <FormLabel>Suspendre tous les retraits</FormLabel>
+                      <FormDescription>
+                        La page reste accessible. Le motif ci-dessous s’affiche lorsque l’utilisateur demande un retrait.
+                      </FormDescription>
+                    </div>
+                    <FormControl>
+                      <Switch checked={field.value} onCheckedChange={field.onChange} />
+                    </FormControl>
+                  </FormItem>
+                )} />
+                <FormField control={form.control} name="withdrawalBlockReason" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Motif affiché aux utilisateurs</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        {...field}
+                        maxLength={300}
+                        rows={3}
+                        placeholder="Ex. Les retraits sont temporairement suspendus pour l’anniversaire de la plateforme."
+                      />
+                    </FormControl>
+                    <FormDescription>{field.value.length}/300 caractères</FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )} />
+              </div>
+            )}
           </CardContent>
         </Card>
 

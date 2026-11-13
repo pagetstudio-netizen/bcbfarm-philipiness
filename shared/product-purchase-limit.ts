@@ -20,6 +20,13 @@ export function isProductStockFull(
   return stockLimit != null && distinctPurchaserCount >= stockLimit;
 }
 
+export function hasReachedProductPurchaseLimit(
+  purchaseLimitPerUser: boolean | null | undefined,
+  userPurchaseCount: number,
+): boolean {
+  return purchaseLimitPerUser === true && Number.isFinite(userPurchaseCount) && userPurchaseCount >= 1;
+}
+
 export function hasPurchasedStableProduct(purchases: StableProductPurchase[]): boolean {
   return purchases.some((purchase) => {
     if (purchase.productType !== "stable" || purchase.assignedByAdmin) return false;

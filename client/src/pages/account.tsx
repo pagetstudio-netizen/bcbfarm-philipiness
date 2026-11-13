@@ -81,6 +81,14 @@ export default function AccountPage() {
     setShowPinModal(true);
   };
 
+  const handleRolePanelClick = () => {
+    if (user.isBanker) {
+      navigate("/banker");
+      return;
+    }
+    handleAdminClick();
+  };
+
   const handleInstall = async () => {
     const installPrompt = (window as Window & {
       _installPrompt?: BeforeInstallPromptEvent | null;
@@ -165,10 +173,10 @@ export default function AccountPage() {
           <h1 className="account-title">MOI</h1>
           <button
             type="button"
-            className={`account-logo${user.isAdmin ? " is-admin-access" : ""}`}
-            onClick={user.isAdmin ? handleAdminClick : undefined}
-            aria-label={user.isAdmin ? "Accès administrateur" : "Scotgold"}
-            tabIndex={user.isAdmin ? 0 : -1}
+            className={`account-logo${user.isAdmin || user.isBanker ? " is-admin-access" : ""}`}
+            onClick={user.isAdmin || user.isBanker ? handleRolePanelClick : undefined}
+            aria-label={user.isBanker ? "Accès espace banquier" : user.isAdmin ? "Accès administrateur" : "Scotgold"}
+            tabIndex={user.isAdmin || user.isBanker ? 0 : -1}
           >
             <img src={SCOTGOLD_LOGO} alt="" />
           </button>

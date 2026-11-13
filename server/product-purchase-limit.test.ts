@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   getHighestStablePurchasePrice,
+  hasReachedProductPurchaseLimit,
   hasPurchasedActivityLaunch,
   hasPurchasedStableProduct,
   isActivityProductWithinStablePurchaseLimit,
@@ -15,6 +16,12 @@ test("an unset activity stock limit is unlimited", () => {
 test("a product remains purchasable until its distinct-user stock is full", () => {
   assert.equal(isProductStockFull(30, 29), false);
   assert.equal(isProductStockFull(30, 30), true);
+});
+
+test("a per-user purchase limit is invisible until the user has purchased once", () => {
+  assert.equal(hasReachedProductPurchaseLimit(false, 0), false);
+  assert.equal(hasReachedProductPurchaseLimit(true, 0), false);
+  assert.equal(hasReachedProductPurchaseLimit(true, 1), true);
 });
 
 test("activity purchase eligibility requires a prior paid stable purchase", () => {

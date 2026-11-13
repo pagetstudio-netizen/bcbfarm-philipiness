@@ -77,6 +77,7 @@ export const products = pgTable("products", {
   launchDate: text("launch_date"),
   launchTime: text("launch_time"),
   stockLimit: integer("stock_limit"),
+  purchaseLimitPerUser: boolean("purchase_limit_per_user").notNull().default(false),
   isFree: boolean("is_free").notNull().default(false),
   isActive: boolean("is_active").notNull().default(true),
   isArchived: boolean("is_archived").notNull().default(false),

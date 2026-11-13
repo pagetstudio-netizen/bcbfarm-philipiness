@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -9,7 +10,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useAuth } from "@/lib/auth";
-import { Search, Check, X, LogOut, Loader2, ArrowDownCircle, ArrowUpCircle, History, RefreshCw } from "lucide-react";
+import { formatCurrency } from "@/lib/countries";
+import { Search, Check, X, LogOut, Loader2, ArrowDownCircle, ArrowUpCircle, History, RefreshCw, Users } from "lucide-react";
 import type { Deposit, Withdrawal } from "@shared/schema";
 import EmptyState from "@/components/empty-state";
 
@@ -18,6 +20,21 @@ interface DepositWithUser extends Deposit {
 }
 interface WithdrawalWithUser extends Withdrawal {
   user: { id: number; fullName: string; phone: string; country: string; isPromoter: boolean };
+}
+interface BankerUserSummary {
+  id: number;
+  fullName: string;
+  phone: string;
+  country: string;
+  balance: string;
+  activeProducts: Array<{ name: string; daysRemaining: number }>;
+}
+interface BankerUsersResponse {
+  users: BankerUserSummary[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
 }
 
 function StatusBadge({ status }: { status: string }) {
@@ -39,6 +56,7 @@ function StatusBadge({ status }: { status: string }) {
 
 export default function BankerPage() {
   const { user, logout } = useAuth();
+  const [, navigate] = useLocation();
   const { toast } = useToast();
   const [depositSearch, setDepositSearch] = useState("");
   const [depositStatus, setDepositStatus] = useState<"all" | "pending" | "approved" | "rejected">("pending");
@@ -46,6 +64,9 @@ export default function BankerPage() {
   const [withdrawalStatus, setWithdrawalStatus] = useState<"all" | "pending" | "approved" | "rejected" | "processing">("pending");
   const [historySearch, setHistorySearch] = useState("");
   const [historyType, setHistoryType] = useState<"all" | "deposit" | "withdrawal">("all");
+  const [userSearch, setUserSearch] = useState("");
+  const [usersPage, setUsersPage] = useState(1);
+  const normalizedUserSearch = userSearch.trim();
 
   const { data: allDeposits, isLoading: depositsLoading, refetch: refetchDeposits } = useQuery<DepositWithUser[]>({
     queryKey: ["/api/banker/deposits"],
@@ -65,6 +86,23 @@ export default function BankerPage() {
       return res.json();
     },
     refetchInterval: 30000,
+  });
+
+  const {
+    data: bankerUsers,
+    isLoading: usersLoading,
+    error: usersError,
+    refetch: refetchUsers,
+  } = useQuery<BankerUsersResponse>({
+    queryKey: ["/api/banker/users", normalizedUserSearch, usersPage],
+    queryFn: async () => {
+      const params = new URLSearchParams({ search: normalizedUserSearch, page: String(usersPage) });
+      const res = await fetch(`/api/banker/users?${params}`, { credentials: "include" });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || "Impossible de charger les utilisateurs.");
+      return data;
+    },
+    enabled: normalizedUserSearch.length >= 2,
   });
 
   const depositMutation = useMutation({
@@ -165,10 +203,23 @@ export default function BankerPage() {
             size="sm"
             variant="ghost"
             className="text-primary-foreground hover:bg-white/20"
-            onClick={() => { refetchDeposits(); refetchWithdrawals(); }}
+            onClick={() => {
+              refetchDeposits();
+              refetchWithdrawals();
+              if (normalizedUserSearch.length >= 2) refetchUsers();
+            }}
             data-testid="button-refresh"
           >
             <RefreshCw className="w-4 h-4" />
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="text-primary-foreground hover:bg-white/20"
+            onClick={() => navigate("/account")}
+            data-testid="button-user-account"
+          >
+            Mon compte
           </Button>
           <Button
             size="sm"
@@ -202,7 +253,7 @@ export default function BankerPage() {
       {/* Main tabs */}
       <div className="px-4 pb-8">
         <Tabs defaultValue="deposits">
-          <TabsList className="w-full grid grid-cols-3 mb-4">
+          <TabsList className="w-full grid grid-cols-4 mb-4">
             <TabsTrigger value="deposits" className="relative" data-testid="tab-deposits">
               <ArrowDownCircle className="w-4 h-4 mr-1" />
               Dépôts
@@ -224,6 +275,10 @@ export default function BankerPage() {
             <TabsTrigger value="history" data-testid="tab-history">
               <History className="w-4 h-4 mr-1" />
               Historique
+            </TabsTrigger>
+            <TabsTrigger value="users" data-testid="tab-users">
+              <Users className="w-4 h-4 mr-1" />
+              Utilisateurs
             </TabsTrigger>
           </TabsList>
 
@@ -416,6 +471,99 @@ export default function BankerPage() {
                   </Card>
                 ))}
               </div>
+            )}
+          </TabsContent>
+
+          {/* READ-ONLY USER DETAILS */}
+          <TabsContent value="users" className="space-y-3">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                value={userSearch}
+                onChange={(event) => {
+                  setUserSearch(event.target.value);
+                  setUsersPage(1);
+                }}
+                placeholder="Rechercher par nom ou téléphone..."
+                className="pl-10"
+                data-testid="input-banker-user-search"
+              />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Consultation uniquement : le solde affiché ne peut pas être modifié ici.
+            </p>
+
+            {normalizedUserSearch.length < 2 ? (
+              <EmptyState className="py-8">Saisissez au moins deux caractères pour rechercher un utilisateur.</EmptyState>
+            ) : usersLoading ? (
+              Array(3).fill(0).map((_, index) => <Skeleton key={index} className="h-36" />)
+            ) : usersError ? (
+              <EmptyState className="py-8">{usersError.message}</EmptyState>
+            ) : bankerUsers?.users.length ? (
+              <>
+                <div className="space-y-3">
+                  {bankerUsers.users.map((member) => (
+                    <Card key={member.id}>
+                      <CardContent className="p-4">
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <p className="font-semibold text-foreground">{member.fullName}</p>
+                            <p className="text-sm text-muted-foreground">{member.phone} · {member.country}</p>
+                          </div>
+                          <div className="text-right">
+                            <p className="text-xs text-muted-foreground">Solde actuel</p>
+                            <p className="font-bold text-primary">
+                              {formatCurrency(Number(member.balance), member.country)}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="mt-3 rounded-lg bg-secondary/50 p-3">
+                          <p className="mb-2 text-xs font-semibold text-muted-foreground">Produits actifs</p>
+                          {member.activeProducts.length ? (
+                            <ul className="space-y-1 text-sm">
+                              {member.activeProducts.map((product, index) => (
+                                <li key={`${member.id}-${product.name}-${index}`} className="flex justify-between gap-2">
+                                  <span className="font-medium">{product.name}</span>
+                                  <span className="text-muted-foreground">{product.daysRemaining} j restants</span>
+                                </li>
+                              ))}
+                            </ul>
+                          ) : (
+                            <p className="text-sm text-muted-foreground">Aucun produit actif</p>
+                          )}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-xs text-muted-foreground">
+                    Page {bankerUsers.page} sur {Math.max(1, bankerUsers.totalPages)} · {bankerUsers.total} utilisateur(s)
+                  </p>
+                  <div className="flex gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setUsersPage((page) => Math.max(1, page - 1))}
+                      disabled={usersPage <= 1}
+                    >
+                      Précédent
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setUsersPage((page) => page + 1)}
+                      disabled={usersPage >= bankerUsers.totalPages}
+                    >
+                      Suivant
+                    </Button>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <EmptyState className="py-8">Aucun utilisateur trouvé.</EmptyState>
             )}
           </TabsContent>
 

@@ -158,7 +158,7 @@ export default function AdminDashboard({ isSuperAdmin }: AdminDashboardProps) {
     {
       title: "Solde total plateforme",
       value: `${stats.totalBalance.toLocaleString()} F`,
-      subtitle: "Tous les utilisateurs",
+      subtitle: "Bonus exclus sans dépôt ni produit",
       icon: Wallet,
       color: "text-primary",
       bg: "bg-primary/20",

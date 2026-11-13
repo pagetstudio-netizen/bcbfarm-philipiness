@@ -31,10 +31,11 @@ const productSchema = z.object({
   launchDate: z.string().optional(),
   launchTime: z.string().optional(),
   stockLimit: z.string().optional(),
+  purchaseLimitPerUser: z.boolean(),
 });
 
 type ProductForm = z.infer<typeof productSchema>;
-type ActivityProductDraft = Pick<ProductForm, "price" | "dailyEarnings" | "cycleDays" | "stockLimit">;
+type ActivityProductDraft = Pick<ProductForm, "price" | "dailyEarnings" | "cycleDays" | "stockLimit" | "purchaseLimitPerUser">;
 type ActivityProductPayload = Omit<ActivityProductDraft, "stockLimit"> & { stockLimit: number | null };
 type AdminProduct = Product & { stockCount?: number };
 
@@ -43,6 +44,7 @@ const emptyActivityDraft = (): ActivityProductDraft => ({
   dailyEarnings: "",
   cycleDays: "80",
   stockLimit: "",
+  purchaseLimitPerUser: false,
 });
 
 export default function AdminProducts() {
@@ -66,12 +68,12 @@ export default function AdminProducts() {
 
   const editForm = useForm<ProductForm>({
     resolver: zodResolver(productSchema),
-    defaultValues: { name: "", price: "", dailyEarnings: "", cycleDays: "80", imageUrl: "", launchDate: "", launchTime: "", stockLimit: "" },
+    defaultValues: { name: "", price: "", dailyEarnings: "", cycleDays: "80", imageUrl: "", launchDate: "", launchTime: "", stockLimit: "", purchaseLimitPerUser: false },
   });
 
   const createForm = useForm<ProductForm>({
     resolver: zodResolver(productSchema),
-    defaultValues: { name: "", price: "", dailyEarnings: "", cycleDays: "80", imageUrl: "", launchDate: "", launchTime: "", stockLimit: "" },
+    defaultValues: { name: "", price: "", dailyEarnings: "", cycleDays: "80", imageUrl: "", launchDate: "", launchTime: "", stockLimit: "", purchaseLimitPerUser: false },
   });
 
   const createMutation = useMutation({
@@ -193,6 +195,7 @@ export default function AdminProducts() {
       launchDate: product.launchDate || "",
       launchTime: product.launchTime || "",
       stockLimit: product.stockLimit?.toString() || "",
+      purchaseLimitPerUser: product.purchaseLimitPerUser ?? false,
     });
   };
 
@@ -210,6 +213,7 @@ export default function AdminProducts() {
         cycleDays,
         totalReturn: dailyEarnings * cycleDays,
         imageUrl: data.imageUrl || null,
+        purchaseLimitPerUser: data.purchaseLimitPerUser,
         ...(selectedProduct.productType === "activity"
           ? {
             launchDate: data.launchDate,
@@ -225,7 +229,7 @@ export default function AdminProducts() {
     createMutation.mutate(data);
   };
 
-  const updateActivityRow = (index: number, field: keyof ActivityProductDraft, value: string) => {
+  const updateActivityRow = (index: number, field: keyof ActivityProductDraft, value: string | boolean) => {
     setActivityRows((current) => current.map((row, rowIndex) =>
       rowIndex === index ? { ...row, [field]: value } : row,
     ));
@@ -258,11 +262,12 @@ export default function AdminProducts() {
     });
   };
 
-  const ProductFormFields = ({ form, isPending, submitLabel, showSchedule = false }: {
+    const ProductFormFields = ({ form, isPending, submitLabel, showSchedule = false, showPurchaseLimit = true }: {
     form: any;
     isPending: boolean;
     submitLabel: string;
     showSchedule?: boolean;
+      showPurchaseLimit?: boolean;
   }) => (
     <form onSubmit={form.handleSubmit(submitLabel === "Créer" ? handleCreate : handleUpdate)} className="space-y-4">
       <FormField control={form.control} name="name" render={({ field }) => (
@@ -313,6 +318,29 @@ export default function AdminProducts() {
           <FormMessage />
         </FormItem>
       )} />
+      {showPurchaseLimit && (
+        <FormField control={form.control} name="purchaseLimitPerUser" render={({ field }) => (
+          <FormItem className="rounded-lg border p-3">
+            <div className="flex items-center justify-between gap-3">
+              <div className="space-y-1">
+                <FormLabel>Limiter à un achat par utilisateur</FormLabel>
+                <p className="text-xs text-muted-foreground">
+                  Après son achat, ce produit sera indiqué comme « Stock épuisé » pour cet utilisateur.
+                  Désactivé : achats sans limite par utilisateur.
+                </p>
+              </div>
+              <FormControl>
+                <Switch
+                  checked={field.value}
+                  onCheckedChange={field.onChange}
+                  aria-label="Limiter à un achat par utilisateur"
+                />
+              </FormControl>
+            </div>
+            <FormMessage />
+          </FormItem>
+        )} />
+      )}
       {showSchedule && (
         <div className="grid grid-cols-2 gap-4">
           <FormField control={form.control} name="launchDate" render={({ field }) => (
@@ -406,6 +434,7 @@ export default function AdminProducts() {
                         {product.productType === "activity" ? "Activité" : "Quotidien"}
                       </Badge>
                       {product.isFree && <Badge variant="secondary" className="text-xs">Gratuit</Badge>}
+                      {product.purchaseLimitPerUser && <Badge variant="secondary" className="text-xs">Achat unique</Badge>}
                       <Badge variant={product.isActive ? "default" : "outline"} className="text-xs">
                         {product.isActive ? "Actif" : "Inactif"}
                       </Badge>
@@ -498,6 +527,7 @@ export default function AdminProducts() {
               isPending={updateMutation.isPending}
               submitLabel="Enregistrer"
               showSchedule={selectedProduct?.productType === "activity"}
+              showPurchaseLimit={!selectedProduct?.isFree}
             />
           </Form>
         </DialogContent>
@@ -606,6 +636,17 @@ export default function AdminProducts() {
                       onChange={(event) => updateActivityRow(index, "stockLimit", event.target.value)}
                       placeholder="Places maximum (facultatif)"
                     />
+                    <div className="col-span-2 flex items-center justify-between gap-3 rounded-md border p-3">
+                      <label className="text-sm" htmlFor={`activity-purchase-limit-${index}`}>
+                        Limiter à un achat par utilisateur
+                      </label>
+                      <Switch
+                        id={`activity-purchase-limit-${index}`}
+                        checked={row.purchaseLimitPerUser}
+                        onCheckedChange={(checked) => updateActivityRow(index, "purchaseLimitPerUser", checked)}
+                        aria-label={`Limiter le produit ${index + 1} à un achat par utilisateur`}
+                      />
+                    </div>
                     <p className="col-span-2 text-sm text-muted-foreground">
                       Gain total à l’échéance :{" "}
                       <strong className="text-foreground">

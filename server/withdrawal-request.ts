@@ -45,6 +45,16 @@ export async function requestWithdrawal(
   }
 
   const settings = await storage.getSettings();
+  if (settings.disableAllWithdrawals === "true") {
+    const blockReason = settings.withdrawalBlockReason?.trim();
+    if (!blockReason) {
+      throw new WithdrawalRequestError(
+        "Les retraits sont temporairement suspendus. Veuillez réessayer plus tard.",
+        503,
+      );
+    }
+    throw new WithdrawalRequestError(blockReason, 423);
+  }
   const startHour = settings.withdrawalStartHour;
   const endHour = settings.withdrawalEndHour;
   const timeZone = settings.withdrawalTimezone;

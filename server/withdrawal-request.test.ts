@@ -141,6 +141,41 @@ test("Sunday withdrawals are blocked only when the administrator enables the set
   assert.equal(result.withdrawal.status, "pending");
 });
 
+test("global withdrawal suspension returns the administrator's reason before reserving funds", async () => {
+  const fixtures = createWithdrawalFixtures({
+    settings: {
+      disableAllWithdrawals: "true",
+      withdrawalBlockReason: "Les retraits sont suspendus pour l’anniversaire de la plateforme.",
+    },
+  });
+
+  await assert.rejects(
+    requestWithdrawal(42, 5000, fixtures.storage),
+    {
+      statusCode: 423,
+      message: "Les retraits sont suspendus pour l’anniversaire de la plateforme.",
+    },
+  );
+  assert.deepEqual(fixtures.updates, []);
+  assert.deepEqual(fixtures.createdWithdrawals, []);
+});
+
+test("global withdrawal suspension fails closed if its reason is missing", async () => {
+  const fixtures = createWithdrawalFixtures({
+    settings: { disableAllWithdrawals: "true", withdrawalBlockReason: "" },
+  });
+
+  await assert.rejects(
+    requestWithdrawal(42, 5000, fixtures.storage),
+    {
+      statusCode: 503,
+      message: "Les retraits sont temporairement suspendus. Veuillez réessayer plus tard.",
+    },
+  );
+  assert.deepEqual(fixtures.updates, []);
+  assert.deepEqual(fixtures.createdWithdrawals, []);
+});
+
 test("withdrawal requires an active daily-earnings product, not just a historical product flag", async () => {
   const fixtures = createWithdrawalFixtures({
     user: { hasActiveProduct: true },

@@ -37,6 +37,10 @@ export async function seed() {
     CREATE INDEX IF NOT EXISTS "IDX_session_expire" ON "session" ("expire")
   `);
   await db.execute(sql`
+    ALTER TABLE "products"
+      ADD COLUMN IF NOT EXISTS "purchase_limit_per_user" boolean NOT NULL DEFAULT false
+  `);
+  await db.execute(sql`
     ALTER TABLE "payment_numbers" ALTER COLUMN "phone" DROP NOT NULL
   `).catch(() => undefined);
   await db.execute(sql`

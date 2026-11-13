@@ -8,6 +8,8 @@ import "./home-welcome-popup.css";
 interface HomePopupSettings {
   groupLink?: string;
   popupButtonLabel?: string;
+  popupMessage?: string;
+  popupImage?: string;
   level1Commission?: string;
   signupBonus?: string;
   dailyCheckinBonus?: string;
@@ -63,8 +65,10 @@ export default function HomeWelcomePopup() {
   const lastUserId = useRef<string | null>(null);
   const pendingSessionPopup = useRef(false);
   const { data: settings, isLoading } = useQuery<HomePopupSettings>({
-    queryKey: ["/api/settings"],
+    queryKey: ["/api/settings/home-popup"],
     enabled: open,
+    staleTime: 0,
+    refetchOnMount: "always",
   });
 
   useEffect(() => {
@@ -127,35 +131,41 @@ export default function HomeWelcomePopup() {
               </DialogPrimitive.Description>
 
               <div className="home-welcome-details" aria-live="polite">
-                <p className="home-welcome-country">ÉCOSSE</p>
-                <p className="home-welcome-summary">
-                  Scotgold Resources Ltd. est une société d’exploration et d’exploitation aurifère
-                  basée en Écosse, principalement axée sur le développement de gisements aurifères
-                  dans le pays. Son projet phare est la mine d’or de Cononish, située dans les
-                  Highlands écossaises.
-                </p>
-                <div className="home-welcome-points">
-                  <p>1. Bonus d’inscription : {formatFcfa(settings?.signupBonus ?? "500")}</p>
-                  <p>2. Bonus de connexion quotidien : {formatFcfa(settings?.dailyCheckinBonus)}</p>
-                  <p>
-                    3. Invitez d’autres personnes à investir et recevez une commission de{" "}
-                    {formatPercent(settings?.level1Commission)} sur leur premier achat éligible.
-                  </p>
-                  <p>4. {withdrawalNotice(settings)}</p>
-                  <p>5. SCOTGOLD est disponible au Tchad.</p>
-                  <p>
-                    6. Rejoins WhatsApp.
-                  </p>
-                  <p>
-                    <strong>Devenez agent gagnant :</strong> chaque mardi, vous recevrez une
-                    commission de 5 % sur les dépôts de vos filleuls. Les commissions sont versées
-                    automatiquement tous les mardis.
-                  </p>
-                  <p>
-                    <strong>Bonus de recharge du lundi au vendredi :</strong> en rechargeant votre
-                    compte du lundi au vendredi, vous recevrez un bonus de 5 %.
-                  </p>
-                </div>
+                {settings?.popupImage ? (
+                  <img className="home-welcome-custom-image" src={settings.popupImage} alt="Contenu personnalisé du popup" />
+                ) : settings?.popupMessage?.trim() ? (
+                  <p className="home-welcome-custom-message">{settings.popupMessage}</p>
+                ) : (
+                  <>
+                    <p className="home-welcome-country">ÉCOSSE</p>
+                    <p className="home-welcome-summary">
+                      Scotgold Resources Ltd. est une société d’exploration et d’exploitation aurifère
+                      basée en Écosse, principalement axée sur le développement de gisements aurifères
+                      dans le pays. Son projet phare est la mine d’or de Cononish, située dans les
+                      Highlands écossaises.
+                    </p>
+                    <div className="home-welcome-points">
+                      <p>1. Bonus d’inscription : {formatFcfa(settings?.signupBonus ?? "500")}</p>
+                      <p>2. Bonus de connexion quotidien : {formatFcfa(settings?.dailyCheckinBonus)}</p>
+                      <p>
+                        3. Invitez d’autres personnes à investir et recevez une commission de{" "}
+                        {formatPercent(settings?.level1Commission)} sur leur premier achat éligible.
+                      </p>
+                      <p>4. {withdrawalNotice(settings)}</p>
+                      <p>5. SCOTGOLD est disponible au Tchad.</p>
+                      <p>6. Rejoins WhatsApp.</p>
+                      <p>
+                        <strong>Devenez agent gagnant :</strong> chaque mardi, vous recevrez une
+                        commission de 5 % sur les dépôts de vos filleuls. Les commissions sont versées
+                        automatiquement tous les mardis.
+                      </p>
+                      <p>
+                        <strong>Bonus de recharge du lundi au vendredi :</strong> en rechargeant votre
+                        compte du lundi au vendredi, vous recevrez un bonus de 5 %.
+                      </p>
+                    </div>
+                  </>
+                )}
               </div>
             </div>
 

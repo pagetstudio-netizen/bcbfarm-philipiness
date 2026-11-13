@@ -2,7 +2,7 @@
 - [SendavaPay integration](sendavapay-integration.md) — Payin deposit flow: backend creates+initiates, user phone auto-used, OTP/redirect handled, webhook HMAC verified.
 - [Imported database setup](imported-database-setup.md) — Preserve an existing Replit session table when applying a first-run Drizzle schema.
 - [Database hosting choice](database-hosting-choice.md) — Supabase is the only application database for both Replit and Plesk.
-- [Platform setting source](platform-setting-source.md) — Keep mutable business settings in Supabase; do not hardcode requested values or add them to startup seeds.
+- [Platform setting source](platform-setting-source.md) — Keep business settings in Supabase; global withdrawal suspension requires a stored admin message and server enforcement.
 - [Startup database safety](startup-database-safety.md) — Never drop tables or columns from startup seeding; gate destructive maintenance scripts behind explicit review.
 - [Plesk GitHub deployment](plesk-github-deployment.md) — Plesk pulls dist; the user manages secret values and must not be asked to share them.
 - [Login privacy](login-privacy.md) — Do not persist passwords or phone numbers in browser storage; privacy scans classify remembered phone numbers as sensitive.
@@ -10,7 +10,7 @@
 - [Dashboard language and catalog](dashboard-language-and-catalog.md) — Keep French UI, page-name-only titles, English meta descriptions, and the five French tabs.
 - [Company profile and contract](company-profile-and-contract.md) — Use the referral code for the member number and make only the exact profile-page edits requested.
 - [Chad availability copy](chad-availability-copy.md) — Welcome popup should say the platform is available in Chad; do not change country support settings.
-- [WhatsApp brand icon](whatsapp-brand-icon.md) — Use the WhatsApp SVG and popup copy while preserving administrator-configured destinations.
+- [WhatsApp popup content](whatsapp-brand-icon.md) — Text or image overrides change only the popup body; restoring defaults must preserve the WhatsApp button and destination.
 - [Home transaction showcase](home-transaction-showcase.md) — Keep the scrolling homepage transaction sample visibly fictional, English, FCFA-only, and isolated from live account data.
 - [Scotgold product artwork](robot-product-art.md) — Use the authorized Scotgold logo and gold imagery for the brand and customer-facing product offers.
 - [Empty-state illustration](empty-state-illustration.md) — Use the user's uploaded illustration for genuine empty results across user, Admin, Banker, and RobotPay views; leave loading, errors, and payment progress unchanged.
@@ -37,12 +37,13 @@
 - [Revoked product visibility](revoked-product-visibility.md) — Hide admin-revoked positions from user lists while retaining their record and distinguishing them from completed products.
 - [Referral commission eligibility](referral-commission-policy.md) — Pay referral commissions only on the referred user's first paid stable-product purchase.
 - [Product payout policy](product-payout-policy.md) — Keep 24-hour payout wording clear and avoid the user-facing “stable” label; preserve payout limits.
-- [Unified balance](balance-separation.md) — Keep one spendable total; “Mes revenus” is informational cumulative credited earnings, not another balance.
+- [Unified balance](balance-separation.md) — Keep one spendable total; exclude unqualified signup bonuses only from the admin platform-balance statistic.
 - [Authentication viewport](authentication-viewport.md) — Keep auth screens fixed; preserve Admin-configured countries, the shared selector, supplied icons, and server-verified login/signup codes.
 - [Product catalog source](product-catalog-source.md) — Product names and financial terms come from the database; startup must not restore hardcoded catalog values.
 - [Product purchase confirmation](product-purchase-confirmation.md) — Product-buy confirmations use the compact white NON/OUI dialog; leave unrelated white dialogs unchanged.
+- [Product per-user limit](product-per-user-limit.md) — Optional one-purchase-per-user cap; unrestricted while off and show “Stock épuisé” only after a customer reaches it.
 - [Admin audit visibility](admin-audit-visibility.md) — Super admins need a restricted journal showing non-super-admin actions, actor identity, and account details.
-- [Admin role scope](admin-role-scope.md) — Non-super administrators may access withdrawal management only; other admin pages and actions are super-admin-only.
+- [Admin and banker role scope](admin-role-scope.md) — Bankers can use normal accounts and read current balances/products, but banker user details remain read-only.
 - [Soleaspay retirement](soleaspay-retirement.md) — Do not restore Soleaspay payment flows; retain legacy deposit identifiers without using them.
 - [Weekly team bonus](weekly-team-bonus.md) — Admin-triggered bonus uses paid product purchases by direct referrals, from the last confirmed payout.
 - [Payment finalization security](payment-finalization-security.md) — Bind payment actions to the owner and finalize deposit or withdrawal state and balance effects atomically.

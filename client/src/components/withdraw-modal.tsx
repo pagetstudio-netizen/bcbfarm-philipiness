@@ -79,7 +79,11 @@ export default function WithdrawModal({ open, onClose }: WithdrawModalProps) {
       toast({ title: "Demande envoyée!", description: "Votre retrait est en attente de validation." });
       handleClose();
     },
-    onError: (error: Error) => toast({ title: "Erreur", description: error.message, variant: "destructive" }),
+    onError: (error: Error) => toast({
+      title: (error as Error & { status?: number }).status === 423 ? "Retraits suspendus" : "Erreur",
+      description: error.message,
+      variant: "destructive",
+    }),
   });
 
   const handleClose = () => {

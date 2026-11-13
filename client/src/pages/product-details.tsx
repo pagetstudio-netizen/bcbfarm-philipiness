@@ -11,9 +11,10 @@ import { isProductStockFull } from "@shared/product-purchase-limit";
 import { ProductPurchaseConfirmDialog } from "@/components/product-purchase-confirm-dialog";
 import "./product-details.css";
 
-type ProductWithClaimStatus = Product & {
+type ProductWithClaimStatus = Omit<Product, "purchaseLimitPerUser"> & {
   canClaimFree?: boolean;
   stockCount?: number;
+  purchaseLimitReached?: boolean;
   canPurchaseThisLaunch?: boolean;
 };
 
@@ -129,8 +130,9 @@ export default function ProductDetailsPage() {
   const image = getScotgoldProductImage(product.imageUrl, product.id, product.name);
   const cannotClaimFree = Boolean(product.isFree && !product.canClaimFree);
   const stockFull = !product.isFree && isProductStockFull(product.stockLimit, product.stockCount || 0);
+  const purchaseLimitReached = product.purchaseLimitReached === true;
   const launchAlreadyPurchased = product.productType === "activity" && product.canPurchaseThisLaunch === false;
-  const purchaseBlocked = cannotClaimFree || stockFull || launchAlreadyPurchased;
+  const purchaseBlocked = cannotClaimFree || stockFull || purchaseLimitReached || launchAlreadyPurchased;
 
   return (
     <main className="product-detail-page">
@@ -215,15 +217,15 @@ export default function ProductDetailsPage() {
           >
             {purchaseMutation.isPending
               ? "Traitement…"
-              : stockFull
-                ? "Complet"
+              : stockFull || purchaseLimitReached
+                ? "Stock épuisé"
                 : launchAlreadyPurchased
                   ? "Déjà acheté"
                   : cannotClaimFree
-                ? "Déjà réclamé"
-                : product.isFree
-                  ? "Réclamer"
-                  : "Acheter"}
+                    ? "Déjà réclamé"
+                    : product.isFree
+                      ? "Réclamer"
+                      : "Acheter"}
           </button>
         </div>
       </div>

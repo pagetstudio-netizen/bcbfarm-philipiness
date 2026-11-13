@@ -7,12 +7,41 @@ export function canNonSuperAdminAccessAdminRoute(method: string, path: string): 
   const normalizedMethod = method.toUpperCase();
   const normalizedPath = normalizePath(path);
 
-  if (normalizedMethod === "GET" && normalizedPath === "/api/admin/withdrawals") {
-    return true;
-  }
+  const allowedRoutes: Array<[string, RegExp]> = [
+    ["GET", /^\/api\/admin\/stats$/],
+    ["GET", /^\/api\/admin\/deposits$/],
+    ["POST", /^\/api\/admin\/deposits\/\d+\/(?:approve|reject|drimpay\/status|clapay\/status)$/],
+    ["GET", /^\/api\/admin\/withdrawals$/],
+    ["POST", /^\/api\/admin\/withdrawals\/\d+\/(?:approve|reject|inpay|drimpay(?:\/status)?|clapay(?:\/status)?|ppaypros(?:\/status)?)$/],
+    ["GET", /^\/api\/admin\/users$/],
+    ["GET", /^\/api\/admin\/users\/\d+\/(?:team|products|withdrawal-wallet)$/],
+    ["PUT", /^\/api\/admin\/users\/\d+\/withdrawal-wallet$/],
+    ["POST", /^\/api\/admin\/users\/\d+\/fortune-wheel-spins$/],
+    ["POST", /^\/api\/admin\/users\/\d+\/(?:balance|password|toggle-ban|toggle-withdrawal|toggle-promoter|toggle-must-invite|assign-product|revoke-product|toggle-banker)$/],
+    ["GET", /^\/api\/admin\/products\/all$/],
+    ["POST", /^\/api\/admin\/products$/],
+    ["POST", /^\/api\/admin\/products\/bulk-activity$/],
+    ["PATCH", /^\/api\/admin\/products\/\d+$/],
+    ["DELETE", /^\/api\/admin\/products\/\d+$/],
+    ["GET", /^\/api\/admin\/payment-numbers(?:\/statistics)?$/],
+    ["POST", /^\/api\/admin\/payment-numbers$/],
+    ["PUT", /^\/api\/admin\/payment-numbers\/\d+$/],
+    ["DELETE", /^\/api\/admin\/payment-numbers\/\d+$/],
+    ["GET", /^\/api\/admin\/countries$/],
+    ["POST", /^\/api\/admin\/countries$/],
+    ["PUT", /^\/api\/admin\/countries\/\d+$/],
+    ["DELETE", /^\/api\/admin\/countries\/\d+$/],
+    ["GET", /^\/api\/admin\/gift-codes$/],
+    ["POST", /^\/api\/admin\/gift-codes$/],
+    ["DELETE", /^\/api\/admin\/gift-codes\/\d+$/],
+    ["GET", /^\/api\/admin\/blocked-ips$/],
+    ["POST", /^\/api\/admin\/blocked-ips$/],
+    ["DELETE", /^\/api\/admin\/blocked-ips\/[^/]+$/],
+  ];
 
-  return normalizedMethod === "POST" &&
-    /^\/api\/admin\/withdrawals\/\d+\/(?:approve|reject|inpay|drimpay(?:\/status)?|clapay(?:\/status)?|ppaypros(?:\/status)?)$/.test(normalizedPath);
+  return allowedRoutes.some(
+    ([allowedMethod, pathPattern]) => normalizedMethod === allowedMethod && pathPattern.test(normalizedPath),
+  );
 }
 
 export function canNonSuperAdminAccessBankerRoute(method: string, path: string): boolean {
@@ -25,4 +54,20 @@ export function canNonSuperAdminAccessBankerRoute(method: string, path: string):
 
   return normalizedMethod === "POST" &&
     /^\/api\/banker\/withdrawals\/\d+\/(?:approve|reject)$/.test(normalizedPath);
+}
+
+export function canAccessBankerRoute(
+  user: { isAdmin: boolean; isSuperAdmin: boolean; isBanker: boolean },
+  method: string,
+  path: string,
+): boolean {
+  if (!user.isAdmin && !user.isBanker) return false;
+  const normalizedMethod = method.toUpperCase();
+  const normalizedPath = normalizePath(path);
+  const isKnownBankerRoute =
+    (normalizedMethod === "GET" && /^\/api\/banker\/(?:deposits|withdrawals|users)$/.test(normalizedPath)) ||
+    (normalizedMethod === "POST" && /^\/api\/banker\/(?:deposits|withdrawals)\/\d+\/(?:approve|reject)$/.test(normalizedPath));
+  if (!isKnownBankerRoute) return false;
+  if (user.isSuperAdmin || user.isBanker) return true;
+  return canNonSuperAdminAccessBankerRoute(method, path);
 }

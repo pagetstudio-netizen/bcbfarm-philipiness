@@ -3,10 +3,11 @@ import { createServer, type Server } from "http";
 import { randomInt, timingSafeEqual } from "node:crypto";
 import session from "express-session";
 import { storage } from "./storage";
+import { validateHomePopupContent } from "./home-popup-content";
 import { databaseUrl, pool } from "./db";
 import {
+  canAccessBankerRoute,
   canNonSuperAdminAccessAdminRoute,
-  canNonSuperAdminAccessBankerRoute,
 } from "./admin-access";
 import { registerSchema, loginSchema, depositSchema, walletSchema, phoneNumberSchema, type Deposit, type Product, type User, type Withdrawal } from "@shared/schema";
 import {
@@ -30,7 +31,10 @@ import {
 } from "./daily-checkin-policy";
 import { DEPOSIT_BONUS_DAYS, type DepositBonusDay } from "./deposit-bonus";
 import { WEEKLY_TEAM_BONUS_DAYS, type WeeklyTeamBonusDay } from "@shared/weekly-team-bonus";
-import { hasPurchasedActivityLaunch } from "../shared/product-purchase-limit";
+import {
+  hasReachedProductPurchaseLimit,
+  hasPurchasedActivityLaunch,
+} from "../shared/product-purchase-limit";
 import {
   formatActivityProductName,
   getNextActivityProductNumber,
@@ -637,8 +641,10 @@ const PUBLIC_SETTING_KEYS = new Set([
 ]);
 const ADMIN_SETTING_KEYS = new Set([
   ...Array.from(PUBLIC_SETTING_KEYS),
+  "popupMessage", "popupImage",
   "depositBonusEnabled", "depositBonusDay", "depositBonusPercent",
   "teamBonusDay", "teamBonusPercent",
+  "disableAllWithdrawals", "withdrawalBlockReason",
   "sendavapayWebhookSecret", "omnipayCallbackKey",
   "westpayWebhookSecret",
   "ashtechWebhookSecret",
@@ -741,7 +747,7 @@ async function requireAdmin(req: Request, res: Response, next: NextFunction) {
   }
   if (!user.isSuperAdmin && !canNonSuperAdminAccessAdminRoute(req.method, req.path)) {
     return res.status(403).json({
-      message: "Les administrateurs non super administrateurs ont accès uniquement à la gestion des retraits.",
+      message: "Cette section ou cette action est réservée au super administrateur.",
     });
   }
   next();
@@ -752,13 +758,9 @@ async function requireBanker(req: Request, res: Response, next: NextFunction) {
     return res.status(401).json({ message: "Non authentifié" });
   }
   const user = await storage.getUser(req.session.userId);
-  if ((!user?.isAdmin && !user?.isBanker) || user.isBanned) {
-    return res.status(403).json({ message: "Accès refusé" });
-  }
-  if (user.isAdmin && !user.isSuperAdmin &&
-      !canNonSuperAdminAccessBankerRoute(req.method, req.path)) {
+  if (!user || user.isBanned || !canAccessBankerRoute(user, req.method, req.path)) {
     return res.status(403).json({
-      message: "Les administrateurs non super administrateurs ont accès uniquement à la gestion des retraits.",
+      message: "Accès refusé",
     });
   }
   next();
@@ -1203,6 +1205,11 @@ export async function registerRoutes(
         launchTime: userProduct.purchaseLaunchTime ?? product.launchTime,
         assignedByAdmin: userProduct.assignedByAdmin,
       }));
+      const paidPurchaseProductIds = new Set(
+        allUserProductsList
+          .filter(({ userProduct, product }) => !userProduct.assignedByAdmin && !product.isFree)
+          .map(({ userProduct }) => userProduct.productId),
+      );
       
       const productCounts = new Map<number, number>();
       userProductsList.forEach(up => {
@@ -1216,15 +1223,22 @@ export async function registerRoutes(
       const canClaimFree = !user?.lastFreeProductClaim || 
         new Date(user.lastFreeProductClaim) < today;
 
-      const productsWithOwnership = products.map(p => ({
-        ...p,
-        isOwned: productCounts.has(p.id),
-        ownedCount: productCounts.get(p.id) || 0,
-        canClaimFree: p.isFree && canClaimFree,
-        stockCount: stockCounts[p.id] || 0,
-        canPurchaseThisLaunch: p.productType !== "activity"
-          || !hasPurchasedActivityLaunch(p.launchDate, p.launchTime, activityPurchases),
-      }));
+      const productsWithOwnership = products.map((product) => {
+        const { purchaseLimitPerUser, ...publicProduct } = product;
+        return {
+          ...publicProduct,
+          isOwned: productCounts.has(product.id),
+          ownedCount: productCounts.get(product.id) || 0,
+          canClaimFree: product.isFree && canClaimFree,
+          stockCount: stockCounts[product.id] || 0,
+          purchaseLimitReached: hasReachedProductPurchaseLimit(
+            purchaseLimitPerUser,
+            paidPurchaseProductIds.has(product.id) ? 1 : 0,
+          ),
+          canPurchaseThisLaunch: product.productType !== "activity"
+            || !hasPurchasedActivityLaunch(product.launchDate, product.launchTime, activityPurchases),
+        };
+      });
 
       res.json(productsWithOwnership);
     } catch (error: any) {
@@ -3465,6 +3479,27 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/settings/home-popup", async (_req, res) => {
+    try {
+      const settings = await storage.getSettings();
+      res.json({
+        groupLink: settings.groupLink || "",
+        popupButtonLabel: settings.popupButtonLabel || "",
+        level1Commission: settings.level1Commission,
+        signupBonus: settings.signupBonus,
+        dailyCheckinBonus: settings.dailyCheckinBonus,
+        maxWithdrawalsPerDay: settings.maxWithdrawalsPerDay,
+        withdrawalStartHour: settings.withdrawalStartHour,
+        withdrawalEndHour: settings.withdrawalEndHour,
+        disableSundayWithdrawals: settings.disableSundayWithdrawals,
+        popupMessage: settings.popupMessage || "",
+        popupImage: settings.popupImage || "",
+      });
+    } catch {
+      res.status(500).json({ message: "Impossible de charger le contenu du popup." });
+    }
+  });
+
   app.get("/api/settings/links", async (req, res) => {
     try {
       const settings = await storage.getSettings();
@@ -3502,6 +3537,10 @@ export async function registerRoutes(
         withdrawalEndHour: parseInt(settings.withdrawalEndHour || "17"),
         withdrawalTimezone: settings.withdrawalTimezone,
         disableSundayWithdrawals: settings.disableSundayWithdrawals === "true",
+        disableAllWithdrawals: settings.disableAllWithdrawals === "true",
+        withdrawalBlockReason: settings.disableAllWithdrawals === "true"
+          ? settings.withdrawalBlockReason || ""
+          : "",
         maxWithdrawalsPerDay: parseInt(settings.maxWithdrawalsPerDay || "1"),
         minWithdrawal: parseInt(settings.minWithdrawal || "1000"),
       });
@@ -4517,6 +4556,7 @@ export async function registerRoutes(
   app.post("/api/admin/products", requireAdmin, async (req, res) => {
     try {
       const { name, price, dailyEarnings, cycleDays, imageUrl } = req.body;
+      const purchaseLimitPerUser = req.body?.purchaseLimitPerUser ?? false;
       const priceInt = Number(price);
       const dailyInt = Number(dailyEarnings);
       const cycleInt = Number(cycleDays);
@@ -4524,6 +4564,7 @@ export async function registerRoutes(
         || !Number.isSafeInteger(priceInt) || priceInt <= 0
         || !Number.isSafeInteger(dailyInt) || dailyInt <= 0
         || !Number.isSafeInteger(cycleInt) || cycleInt <= 0
+        || typeof purchaseLimitPerUser !== "boolean"
         || dailyInt * cycleInt > 2_147_483_647) {
         return res.status(400).json({ message: "Champs requis manquants" });
       }
@@ -4537,6 +4578,7 @@ export async function registerRoutes(
         productType: "stable",
         launchDate: null,
         launchTime: null,
+        purchaseLimitPerUser,
         isFree: false,
         isActive: true,
         sortOrder: 0,
@@ -4568,9 +4610,11 @@ export async function registerRoutes(
         const stockLimit = stockLimitInput == null || stockLimitInput === ""
           ? null
           : Number(stockLimitInput);
+        const purchaseLimitPerUser = row?.purchaseLimitPerUser ?? false;
         if (!Number.isSafeInteger(price) || price <= 0
           || !Number.isSafeInteger(dailyEarnings) || dailyEarnings <= 0
           || !Number.isSafeInteger(cycleDays) || cycleDays <= 0
+          || typeof purchaseLimitPerUser !== "boolean"
           || (stockLimit !== null && (!Number.isSafeInteger(stockLimit) || stockLimit <= 0 || stockLimit > 2_147_483_647))
           || dailyEarnings * cycleDays > 2_147_483_647) {
           return res.status(400).json({ message: "Chaque produit doit avoir un prix, un gain journalier et une durée valides. La limite de places doit être un entier positif." });
@@ -4587,6 +4631,7 @@ export async function registerRoutes(
           launchDate,
           launchTime,
           stockLimit,
+          purchaseLimitPerUser,
           isFree: false,
           isActive: true,
           sortOrder: 0,
@@ -4652,6 +4697,15 @@ export async function registerRoutes(
           }
           update.stockLimit = stockLimit;
         }
+      }
+      if (body.purchaseLimitPerUser !== undefined) {
+        if (typeof body.purchaseLimitPerUser !== "boolean") {
+          return res.status(400).json({ message: "La limite d’achat par utilisateur est invalide." });
+        }
+        if (body.purchaseLimitPerUser && existing.isFree) {
+          return res.status(400).json({ message: "La limite d’achat ne s’applique qu’aux produits payants." });
+        }
+        update.purchaseLimitPerUser = body.purchaseLimitPerUser;
       }
       if (body.isActive !== undefined) {
         if (typeof body.isActive !== "boolean") return res.status(400).json({ message: "État du produit invalide." });
@@ -4991,6 +5045,10 @@ export async function registerRoutes(
       const normalizedDepositBonusSettings: Partial<Record<(typeof depositBonusKeys)[number], string>> = {};
       const teamBonusKeys = ["teamBonusDay", "teamBonusPercent"] as const;
       const normalizedTeamBonusSettings: Partial<Record<(typeof teamBonusKeys)[number], string>> = {};
+      const popupContentKeys = ["popupMessage", "popupImage"] as const;
+      const normalizedPopupContentSettings: Partial<Record<(typeof popupContentKeys)[number], string>> = {};
+      const globalWithdrawalKeys = ["disableAllWithdrawals", "withdrawalBlockReason"] as const;
+      const normalizedGlobalWithdrawalSettings: Partial<Record<(typeof globalWithdrawalKeys)[number], string>> = {};
       let normalizedDisableSundayWithdrawals: string | undefined;
       if (Object.prototype.hasOwnProperty.call(req.body || {}, "disableSundayWithdrawals")) {
         const requestedValue = req.body?.disableSundayWithdrawals;
@@ -5001,6 +5059,48 @@ export async function registerRoutes(
         } else {
           return res.status(400).json({ message: "Le réglage des retraits du dimanche est invalide." });
         }
+      }
+      if (globalWithdrawalKeys.some((key) => Object.prototype.hasOwnProperty.call(req.body || {}, key))) {
+        if (!adminUser?.isSuperAdmin) {
+          return res.status(403).json({ message: "Seul un super administrateur peut suspendre tous les retraits." });
+        }
+        const requestedEnabled = req.body?.disableAllWithdrawals ?? currentSettings.disableAllWithdrawals ?? "false";
+        const normalizedEnabled = requestedEnabled === true || requestedEnabled === "true"
+          ? "true"
+          : requestedEnabled === false || requestedEnabled === "false"
+            ? "false"
+            : null;
+        if (normalizedEnabled === null) {
+          return res.status(400).json({ message: "Le statut de suspension des retraits est invalide." });
+        }
+        const requestedReason = req.body?.withdrawalBlockReason;
+        const reason = requestedReason === undefined
+          ? (currentSettings.withdrawalBlockReason || "").trim()
+          : typeof requestedReason === "string"
+            ? requestedReason.trim()
+            : null;
+        if (reason === null || reason.length > 300) {
+          return res.status(400).json({ message: "Le motif de suspension doit contenir au maximum 300 caractères." });
+        }
+        if (normalizedEnabled === "true" && !reason) {
+          return res.status(400).json({ message: "Saisissez le motif qui sera affiché aux utilisateurs." });
+        }
+        normalizedGlobalWithdrawalSettings.disableAllWithdrawals = normalizedEnabled;
+        normalizedGlobalWithdrawalSettings.withdrawalBlockReason = reason;
+      }
+      if (popupContentKeys.some((key) => Object.prototype.hasOwnProperty.call(req.body || {}, key))) {
+        if (!adminUser?.isSuperAdmin) {
+          return res.status(403).json({ message: "Seul un super administrateur peut modifier le contenu du popup." });
+        }
+        const popupContent = validateHomePopupContent(
+          req.body?.popupMessage ?? currentSettings.popupMessage ?? "",
+          req.body?.popupImage ?? currentSettings.popupImage ?? "",
+        );
+        if (!popupContent.valid) {
+          return res.status(400).json({ message: popupContent.error });
+        }
+        normalizedPopupContentSettings.popupMessage = popupContent.message;
+        normalizedPopupContentSettings.popupImage = popupContent.image;
       }
       if (depositBonusKeys.some((key) => Object.prototype.hasOwnProperty.call(req.body || {}, key))) {
         if (!adminUser?.isSuperAdmin) {
@@ -5077,6 +5177,10 @@ export async function registerRoutes(
             ? normalizedDepositBonusSettings[key as (typeof depositBonusKeys)[number]]!
             : Object.prototype.hasOwnProperty.call(normalizedTeamBonusSettings, key)
               ? normalizedTeamBonusSettings[key as (typeof teamBonusKeys)[number]]!
+              : Object.prototype.hasOwnProperty.call(normalizedPopupContentSettings, key)
+                ? normalizedPopupContentSettings[key as (typeof popupContentKeys)[number]]!
+              : Object.prototype.hasOwnProperty.call(normalizedGlobalWithdrawalSettings, key)
+                ? normalizedGlobalWithdrawalSettings[key as (typeof globalWithdrawalKeys)[number]]!
             : key === "disableSundayWithdrawals" && normalizedDisableSundayWithdrawals !== undefined
               ? normalizedDisableSundayWithdrawals
               : value as string;
@@ -5336,6 +5440,28 @@ export async function registerRoutes(
       res.json(withdrawals.map(sanitizeWithdrawalReview));
     } catch (error: any) {
       res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.get("/api/banker/users", requireBanker, async (req, res) => {
+    try {
+      const search = String(req.query.search || "").trim().slice(0, 80);
+      if (search.length < 2) {
+        return res.status(400).json({ message: "Saisissez au moins deux caractères pour rechercher un utilisateur." });
+      }
+      const parsedPage = Number.parseInt(String(req.query.page || "1"), 10);
+      const page = Number.isFinite(parsedPage) ? Math.min(Math.max(parsedPage, 1), 1_000_000) : 1;
+      const limit = 30;
+      const result = await storage.searchBankerUsers(search, limit, (page - 1) * limit);
+      return res.json({
+        ...result,
+        page,
+        limit,
+        totalPages: Math.ceil(result.total / limit),
+      });
+    } catch (error: any) {
+      console.error("Banker user search failed:", error);
+      return res.status(500).json({ message: "Impossible de rechercher les utilisateurs pour le moment." });
     }
   });
 

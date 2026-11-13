@@ -12,6 +12,7 @@ import { calculateDailyPayout, calculateMaturityPayout } from "./product-payout"
 import { isUserProductRevoked } from "./product-revocation";
 import {
   getHighestStablePurchasePrice,
+  hasReachedProductPurchaseLimit,
   hasPurchasedActivityLaunch,
   hasPurchasedStableProduct,
   isProductStockFull,
@@ -38,11 +39,54 @@ import {
   type WeeklyTeamBonusSnapshot,
 } from "./weekly-team-bonus";
 import { getWeeklyTeamBonusWeekday } from "@shared/weekly-team-bonus";
+import { calculatePlatformBalanceTotal } from "./platform-balance-stat";
 
 const DRIMPAY_STATUS_CHECK_SETTING_PREFIX = "__internal_drimpay_status_checks:";
 const CLAPAY_STATUS_CHECK_SETTING_PREFIX = "__internal_clapay_status_checks:";
 const WEEKLY_TEAM_BONUS_CURSOR_SETTING = "__internal_weekly_team_bonus_cursor";
 const WEEKLY_TEAM_BONUS_INITIAL_PERIOD_MS = 7 * 24 * 60 * 60 * 1000;
+
+async function getPlatformBalanceForStats(): Promise<number> {
+  const signupBonusTotals = db.select({
+    userId: transactions.userId,
+    total: sql<string>`SUM(CAST(${transactions.amount} AS DECIMAL))`.as("total"),
+  }).from(transactions)
+    .where(or(
+      eq(transactions.type, "signup_bonus"),
+      and(
+        eq(transactions.type, "bonus"),
+        sql`LOWER(${transactions.description}) LIKE '%inscription%'`,
+      ),
+    ))
+    .groupBy(transactions.userId)
+    .as("signup_bonus_totals");
+  const depositUsers = db.select({ userId: deposits.userId })
+    .from(deposits)
+    .where(eq(deposits.status, "approved"))
+    .groupBy(deposits.userId)
+    .as("signup_bonus_qualified_deposits");
+  const productUsers = db.select({ userId: userProducts.userId })
+    .from(userProducts)
+    .where(eq(userProducts.isRevoked, false))
+    .groupBy(userProducts.userId)
+    .as("signup_bonus_qualified_products");
+
+  const entries = await db.select({
+    balance: users.balance,
+    signupBonusTotal: sql<string>`COALESCE(${signupBonusTotals.total}, 0)::text`,
+    isEligibleForSignupBonusCount: sql<boolean>`(
+      ${users.hasDeposited}
+      OR ${users.hasActiveProduct}
+      OR ${depositUsers.userId} IS NOT NULL
+      OR ${productUsers.userId} IS NOT NULL
+    )`,
+  }).from(users)
+    .leftJoin(signupBonusTotals, eq(signupBonusTotals.userId, users.id))
+    .leftJoin(depositUsers, eq(depositUsers.userId, users.id))
+    .leftJoin(productUsers, eq(productUsers.userId, users.id));
+
+  return calculatePlatformBalanceTotal(entries);
+}
 
 export interface AdminAuditLogEntry {
   id: number;
@@ -618,6 +662,69 @@ export class DatabaseStorage implements IStorage {
     return { users: userList, total: Number(countResult.count) };
   }
 
+  async searchBankerUsers(filter: string, limit: number = 30, offset: number = 0) {
+    const searchTerm = filter.trim().toLowerCase();
+    const whereClause = and(
+      eq(users.isAdmin, false),
+      eq(users.isSuperAdmin, false),
+      eq(users.isBanker, false),
+      or(
+        sql`strpos(LOWER(${users.phone}), ${searchTerm}) > 0`,
+        sql`strpos(LOWER(${users.fullName}), ${searchTerm}) > 0`,
+      ),
+    );
+    const [countResult] = await db.select({ count: sql<number>`count(*)` })
+      .from(users)
+      .where(whereClause);
+    const total = Number(countResult.count);
+    if (offset >= total) return { users: [], total };
+    const userRows = await db.select({
+      id: users.id,
+      fullName: users.fullName,
+      phone: users.phone,
+      country: users.country,
+      balance: users.balance,
+    })
+      .from(users)
+      .where(whereClause)
+      .orderBy(desc(users.createdAt))
+      .limit(limit)
+      .offset(offset);
+    const userIds = userRows.map((user) => user.id);
+    const activePositions = userIds.length
+      ? await db.select({
+          userProduct: userProducts,
+          product: products,
+        })
+          .from(userProducts)
+          .innerJoin(products, eq(userProducts.productId, products.id))
+          .where(and(
+            inArray(userProducts.userId, userIds),
+            eq(userProducts.isActive, true),
+            eq(userProducts.isRevoked, false),
+            sql`${userProducts.daysRemaining} > 0`,
+          ))
+          .orderBy(asc(userProducts.purchaseDate))
+      : [];
+    const productsByUser = new Map<number, Array<{ name: string; daysRemaining: number }>>();
+    for (const position of activePositions) {
+      const userProductsForUser = productsByUser.get(position.userProduct.userId) ?? [];
+      userProductsForUser.push({
+        name: productTermsAtPurchase(position.product, position.userProduct).name,
+        daysRemaining: position.userProduct.daysRemaining,
+      });
+      productsByUser.set(position.userProduct.userId, userProductsForUser);
+    }
+
+    return {
+      total,
+      users: userRows.map((user) => ({
+        ...user,
+        activeProducts: productsByUser.get(user.id) ?? [],
+      })),
+    };
+  }
+
   // Products
   async getProducts(): Promise<Product[]> {
     return await db.select().from(products).where(eq(products.isActive, true)).orderBy(products.sortOrder);
@@ -779,6 +886,19 @@ export class DatabaseStorage implements IStorage {
         .for("update");
       if (!user) throw new Error("Utilisateur non trouvé");
 
+      if (!assignedByAdmin && !product.isFree && product.purchaseLimitPerUser) {
+        const [purchaseCountRow] = await tx.select({
+          count: sql<number>`count(*)::int`,
+        }).from(userProducts).where(and(
+          eq(userProducts.userId, userId),
+          eq(userProducts.productId, productId),
+          eq(userProducts.assignedByAdmin, false),
+        ));
+        if (hasReachedProductPurchaseLimit(product.purchaseLimitPerUser, Number(purchaseCountRow?.count ?? 0))) {
+          throw new Error("Stock épuisé.");
+        }
+      }
+
       if (!assignedByAdmin && product.productType === "activity") {
         const priorPurchases = await tx.select({
           purchaseProductType: userProducts.purchaseProductType,
@@ -835,7 +955,7 @@ export class DatabaseStorage implements IStorage {
         ));
         const stockCount = Number(countRow?.count ?? 0);
         if (isProductStockFull(product.stockLimit, stockCount)) {
-          throw new Error("Ce produit est complet. Toutes les places disponibles ont été prises.");
+          throw new Error("Stock épuisé.");
         }
       }
 
@@ -2401,8 +2521,7 @@ export class DatabaseStorage implements IStorage {
     const baselineEarnings = parseFloat(await this.getSetting("baselineTotalEarnings") || "0");
     const baselineCommissions = parseFloat(await this.getSetting("baselineTotalCommissions") || "0");
     
-    const [totalBalanceResult] = await db.select({ total: sql<string>`COALESCE(SUM(CAST(${users.balance} AS DECIMAL)), 0)` })
-      .from(users);
+    const totalBalance = await getPlatformBalanceForStats();
     
     const [totalEarningsResult] = await db.select({ total: sql<string>`COALESCE(SUM(CAST(${users.totalEarnings} AS DECIMAL)), 0)` })
       .from(users);
@@ -2414,7 +2533,7 @@ export class DatabaseStorage implements IStorage {
       .from(transactions).where(eq(transactions.type, "commission"));
 
     // Soustraire les valeurs baseline pour obtenir les stats depuis la réinitialisation
-    const adjustedBalance = Math.max(0, parseFloat(totalBalanceResult?.total || "0") - baselineBalance);
+    const adjustedBalance = Math.max(0, totalBalance - baselineBalance);
     const adjustedEarnings = Math.max(0, parseFloat(totalEarningsResult?.total || "0") - baselineEarnings);
     const adjustedCommissions = Math.max(0, parseFloat(totalCommissionsResult?.total || "0") - baselineCommissions);
 
@@ -2501,11 +2620,11 @@ export class DatabaseStorage implements IStorage {
     await this.setSetting("statsResetDate", new Date().toISOString());
     
     // Stocker les valeurs baseline pour les compteurs cumulatifs (solde et gains)
-    const [currentBalance] = await db.select({ total: sql<string>`COALESCE(SUM(CAST(${users.balance} AS DECIMAL)), 0)` }).from(users);
+    const currentBalance = await getPlatformBalanceForStats();
     const [currentEarnings] = await db.select({ total: sql<string>`COALESCE(SUM(CAST(${users.totalEarnings} AS DECIMAL)), 0)` }).from(users);
     const [currentCommissions] = await db.select({ total: sql<string>`COALESCE(SUM(CAST(amount AS DECIMAL)), 0)` }).from(transactions).where(eq(transactions.type, "commission"));
     
-    await this.setSetting("baselineTotalBalance", currentBalance?.total || "0");
+    await this.setSetting("baselineTotalBalance", currentBalance.toFixed(2));
     await this.setSetting("baselineTotalEarnings", currentEarnings?.total || "0");
     await this.setSetting("baselineTotalCommissions", currentCommissions?.total || "0");
   }

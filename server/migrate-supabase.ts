@@ -83,6 +83,7 @@ async function run() {
         "cycle_days" integer NOT NULL DEFAULT 80,
         "total_return" integer NOT NULL,
         "image_url" text,
+        "purchase_limit_per_user" boolean NOT NULL DEFAULT false,
         "is_free" boolean NOT NULL DEFAULT false,
         "is_active" boolean NOT NULL DEFAULT true,
         "sort_order" integer NOT NULL DEFAULT 0

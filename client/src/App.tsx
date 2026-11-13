@@ -71,7 +71,6 @@ function DelayedPageLoading() {
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useAuth();
-  const [location] = useLocation();
 
   if (isLoading) {
     return <PageLoading />;
@@ -92,10 +91,6 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if ((user as any).isBanker && !user.isAdmin && location !== "/banker") {
-    return <Redirect to="/banker" />;
-  }
-
   return <>{children}</>;
 }
 
@@ -107,8 +102,8 @@ function BankerRoute({ children }: { children: React.ReactNode }) {
   }
 
   if (!user) return <Redirect to="/login" />;
-  if (user.isAdmin && !user.isSuperAdmin) return <Redirect to={ADMIN_PATH} />;
-  if (!(user as any).isBanker && !user.isAdmin) return <Redirect to="/" />;
+  if (user.isAdmin && !user.isSuperAdmin && !user.isBanker) return <Redirect to={ADMIN_PATH} />;
+  if (!user.isBanker && !user.isAdmin) return <Redirect to="/" />;
 
   return <>{children}</>;
 }
@@ -186,6 +181,7 @@ function AppNavigationShell() {
     "/withdrawal-history",
     "/about",
     "/service",
+    "/banker",
   ];
   const isAdminPanel = location === ADMIN_PATH || location.startsWith(`${ADMIN_PATH}/`);
   const showNavigation =
