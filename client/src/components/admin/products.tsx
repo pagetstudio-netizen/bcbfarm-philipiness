@@ -52,7 +52,6 @@ export default function AdminProducts() {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [showActivityBatch, setShowActivityBatch] = useState(false);
-  const [productView, setProductView] = useState<"stable" | "activity">("stable");
   const [activityLaunchDate, setActivityLaunchDate] = useState("");
   const [activityLaunchTime, setActivityLaunchTime] = useState("");
   const [activityRows, setActivityRows] = useState<ActivityProductDraft[]>([emptyActivityDraft()]);
@@ -61,9 +60,7 @@ export default function AdminProducts() {
   const { data: products, isLoading } = useQuery<AdminProduct[]>({
     queryKey: ["/api/admin/products/all"],
   });
-  const visibleProducts = (products || []).filter(
-    (product) => product.productType === productView && !product.isArchived,
-  );
+  const visibleProducts = (products || []).filter((product) => !product.isArchived);
   const nextActivitySequence = getNextActivityProductNumber(products || []);
 
   const editForm = useForm<ProductForm>({
@@ -110,7 +107,6 @@ export default function AdminProducts() {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/products/all"] });
       queryClient.invalidateQueries({ queryKey: ["/api/products"] });
       toast({ title: `${created.length} produit(s) d’activité créé(s)` });
-      setProductView("activity");
       setShowActivityBatch(false);
       setActivityRows([emptyActivityDraft()]);
       setActivityLaunchDate("");
@@ -386,28 +382,18 @@ export default function AdminProducts() {
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-2">
-        <Button variant={productView === "stable" ? "default" : "outline"} onClick={() => setProductView("stable")}>
-          Produits à gains quotidiens ({products?.filter((product) => product.productType === "stable").length || 0})
-        </Button>
-        <Button variant={productView === "activity" ? "default" : "outline"} onClick={() => setProductView("activity")}>
-          Produits d’activité ({products?.filter((product) => product.productType === "activity").length || 0})
-        </Button>
-      </div>
-
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">{visibleProducts.length} produit(s)</p>
-        {productView === "stable" ? (
+        <div className="flex flex-wrap items-center gap-2">
           <Button onClick={() => { setShowCreateForm(true); createForm.reset(); }} data-testid="button-add-product">
             <Plus className="w-4 h-4 mr-2" />
             Nouveau produit à gains quotidiens
           </Button>
-        ) : (
           <Button onClick={() => { setShowActivityBatch(true); setActivityFormError(""); }} data-testid="button-add-activity-batch">
             <Plus className="w-4 h-4 mr-2" />
             Créer un lot
           </Button>
-        )}
+        </div>
       </div>
 
       {isLoading ? (
@@ -499,7 +485,7 @@ export default function AdminProducts() {
         ))
       ) : (
         <EmptyState className="py-8">
-          {productView === "activity" ? "Aucun produit d’activité planifié." : "Aucun produit à gains quotidiens."}
+          Aucun produit disponible.
         </EmptyState>
       )}
 
