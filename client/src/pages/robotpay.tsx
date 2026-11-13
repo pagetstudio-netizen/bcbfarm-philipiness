@@ -23,8 +23,8 @@ export default function RobotPayPage() {
   const params = useMemo(() => new URLSearchParams(window.location.search), []);
   const amount = Number(params.get("amount") || 0);
   const country = (params.get("country") || "").toUpperCase();
-  // 0 = operator, 1 = payer account, 2 = manual instructions/API status, 3 = success
-  const [step, setStep] = useState(0);
+  // 1 = operator + payer account, 2 = manual instructions/API status, 3 = success
+  const [step, setStep] = useState(1);
   const [language, setLanguage] = useState<"fr" | "en">("fr");
   const [phone, setPhone] = useState("");
   const [operator, setOperator] = useState<Operator | null>(null);
@@ -496,8 +496,10 @@ export default function RobotPayPage() {
     setOperator(nextOperator);
     setPaymentProof("");
     setTelegramNotificationFailed(false);
-    setStep(1);
   };
+  const operatorSelectionKey = (candidate: Operator) => candidate.manualNumber
+    ? `manual-${candidate.manualNumber.id}`
+    : `${candidate.provider || "automatic"}-${candidate.id || candidate.name || candidate.operator || candidate.code || candidate.slug || ""}`;
 
   if (!amount || !country) {
     return <div className="flex min-h-screen items-center justify-center p-6 text-center">{isEnglish ? "Invalid deposit information." : "Données de dépôt invalides."}</div>;
@@ -553,59 +555,6 @@ export default function RobotPayPage() {
       <section className={step === 1
         ? "relative z-10 mx-auto mt-[80px] mb-8 w-[calc(100%-48px)] max-w-[456px] rounded-[20px] bg-white px-6 pb-6 pt-5 shadow-[0_8px_20px_rgba(0,0,0,.22)]"
         : "relative z-10 mx-auto -mt-[70px] mb-8 w-[calc(100%-24px)] max-w-[486px] rounded-[18px] bg-white px-4 pb-6 pt-5 shadow-[0_8px_20px_rgba(0,0,0,.16)] sm:px-6"}>
-        {step === 0 && (
-          <div className="space-y-5">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <h1 className="text-[19px] font-semibold leading-6">
-                  {isEnglish ? "Choose a payment method" : "Veuillez sélectionner un mode de paiement"}
-                </h1>
-                <p className="mt-2 text-sm leading-5 text-[#777]">
-                  {isEnglish
-                    ? "Select the same operator you will use to make the payment."
-                    : "Sélectionnez le même opérateur que celui utilisé pour effectuer le paiement."}
-                </p>
-              </div>
-            </div>
-            <div className="text-[15px] font-medium text-[#656565]">
-              {isEnglish ? "Payment amount: " : "Montant de paiement: "}
-              <span className="font-semibold text-[#d8851d]">{displayCurrency} {displayAmount}</span>
-            </div>
-            {loadingOperators ? (
-              <Loader2 className="mx-auto h-7 w-7 animate-spin text-[#df900c]" />
-            ) : operators.length === 0 ? (
-              <EmptyState size="compact" className="text-center text-gray-500">
-                <p>{isEnglish ? "No payment operator is available for this country." : "Aucun opérateur disponible pour ce pays."}</p>
-              </EmptyState>
-            ) : (
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                {operators.map((op, index) => (
-                  <button
-                    key={`${op.provider || "manual"}-${op.id || op.name}-${index}`}
-                    type="button"
-                    onClick={() => chooseOperator(op)}
-                    className="flex min-h-[96px] flex-col items-center justify-center gap-2 rounded-[13px] border border-[#e8d1a8] bg-[#fffaf2] px-3 py-3 text-center shadow-[0_2px_8px_rgba(0,0,0,.08)] transition hover:bg-[#fff4df] active:scale-[.98]"
-                  >
-                    {op.manualNumber?.logoUrl ? (
-                      <img src={op.manualNumber.logoUrl} alt="" className="h-9 w-9 rounded-md object-contain" />
-                    ) : (
-                      <span className="flex h-9 w-9 items-center justify-center rounded-md bg-[#f5e2b7] text-[13px] font-bold text-[#6f521b]">
-                        {(op.name || op.code || "?").slice(0, 2).toUpperCase()}
-                      </span>
-                    )}
-                    <span className="text-[14px] font-semibold leading-4 text-[#635747]">{op.name || op.code}</span>
-                    <span className="text-[11px] leading-3 text-[#8a8175]">
-                      {op.manualNumber
-                        ? (isEnglish ? (op.manualNumber.paymentLink ? "Payment link" : "Manual number") : (op.manualNumber.paymentLink ? "Paiement par lien" : "Paiement par numéro"))
-                        : (isEnglish ? "Automatic payment" : "Paiement automatique")}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
         {step === 1 && (
           <div className="space-y-5">
             <img src="/robotpay/gopay-logo.png" alt="Gopay" className="mx-auto h-[48px] w-[72px] object-contain" />
@@ -620,18 +569,43 @@ export default function RobotPayPage() {
             </p>
             <div>
               <p className="mb-3 text-[14px] text-[#8a8278]">
-                {isEnglish ? "Please select a payment method" : "Veuillez sélectionner un mode de paiement"}
+                {isEnglish ? "Choose your payment operator" : "Sélectionnez votre opérateur de paiement"}
               </p>
-              <div className="mx-auto flex min-h-[76px] w-[122px] flex-col items-center justify-center gap-1 rounded-[13px] border border-[#e0bd78] bg-[#fff8ef] shadow-[0_2px_8px_rgba(142,102,34,.16)]">
-                {manualNumber?.logoUrl ? (
-                  <img src={manualNumber.logoUrl} alt="" className="h-8 w-8 object-contain" />
-                ) : (
-                  <span className="flex h-8 w-8 items-center justify-center rounded bg-[#f2e1b2] text-[12px] font-bold text-[#6e511c]">
-                    {(operator?.name || operator?.code || "?").slice(0, 2).toUpperCase()}
-                  </span>
-                )}
-                <span className="text-[13px] font-semibold text-[#6e6253]">{operator?.name || operator?.code}</span>
-              </div>
+              {loadingOperators ? (
+                <Loader2 className="mx-auto h-7 w-7 animate-spin text-[#df900c]" />
+              ) : operators.length === 0 ? (
+                <EmptyState size="compact" className="text-center text-gray-500">
+                  <p>{isEnglish ? "No payment operator is available for this country." : "Aucun opérateur disponible pour ce pays."}</p>
+                </EmptyState>
+              ) : (
+                <div className="grid grid-cols-2 gap-3">
+                  {operators.map((op, index) => {
+                    const selected = operatorSelectionKey(op) === (operator ? operatorSelectionKey(operator) : "");
+                    return (
+                      <button
+                        key={`${operatorSelectionKey(op)}-${index}`}
+                        type="button"
+                        onClick={() => chooseOperator(op)}
+                        aria-pressed={selected}
+                        className={`flex min-h-[82px] flex-col items-center justify-center gap-2 rounded-[13px] px-3 py-3 text-center shadow-[0_2px_8px_rgba(0,0,0,.08)] transition active:scale-[.98] ${
+                          selected
+                            ? "border-2 border-[#d99a2d] bg-[#fff4df] ring-2 ring-[#e9c77e]/40"
+                            : "border border-[#e8d1a8] bg-[#fffaf2] hover:bg-[#fff4df]"
+                        }`}
+                      >
+                        {op.manualNumber?.logoUrl ? (
+                          <img src={op.manualNumber.logoUrl} alt="" className="h-8 w-8 rounded-md object-contain" />
+                        ) : (
+                          <span className="flex h-8 w-8 items-center justify-center rounded-md bg-[#f5e2b7] text-[12px] font-bold text-[#6f521b]">
+                            {(op.name || op.code || "?").slice(0, 2).toUpperCase()}
+                          </span>
+                        )}
+                        <span className="text-[13px] font-semibold leading-4 text-[#635747]">{op.name || op.code}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
             <div>
               <label htmlFor="robotpay-payer-phone" className="sr-only">
@@ -662,7 +636,7 @@ export default function RobotPayPage() {
               <button
                 type="button"
                 onClick={submitPhone}
-                disabled={busy || !phone.trim()}
+                disabled={busy || !phone.trim() || !operator || loadingOperators}
                 className="flex min-h-[50px] w-[220px] max-w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#f5cf76] to-[#dc8b17] px-4 text-[15px] font-semibold text-white shadow-[0_3px_7px_rgba(184,112,15,.22)] transition hover:brightness-105 active:scale-[.98] disabled:opacity-55"
               >
                 {busy
