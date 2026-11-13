@@ -10,6 +10,7 @@ import type { ApiCountry } from "@/lib/countries";
 import type { PaymentNumber } from "@shared/schema";
 import { resolvePaymentUssdCode } from "@shared/payment-ussd";
 import { getDefaultPaymentOperator } from "@shared/payment-operator-selection";
+import { getTransactionOrderNumber } from "@shared/transaction-order-number";
 
 type Provider = "ashtech" | "sendavapay" | "drimpay" | "clapay";
 type Operator = { id?: string; name?: string; operator?: string; slug?: string; code?: string; requiresOtp?: boolean; status?: string; provider?: Provider; manualNumber?: PaymentNumber };
@@ -30,7 +31,6 @@ export default function RobotPayPage() {
   const [phone, setPhone] = useState("");
   const [operator, setOperator] = useState<Operator | null>(null);
   const [depositId, setDepositId] = useState<number | null>(null);
-  const [transactionReference] = useState(() => `dépôt-${Math.floor(10000 + Math.random() * 90000)}`);
   const [paymentToken, setPaymentToken] = useState("");
   const [otpToken, setOtpToken] = useState("");
   const [otp, setOtp] = useState("");
@@ -44,7 +44,6 @@ export default function RobotPayPage() {
   const [status, setStatus] = useState("pending");
   const [paymentProof, setPaymentProof] = useState("");
   const [manualSubmitted, setManualSubmitted] = useState(false);
-  const [telegramNotificationFailed, setTelegramNotificationFailed] = useState(false);
 
   const { data: countries = [] } = useQuery<ApiCountry[]>({ queryKey: ["/api/countries"] });
   const { data: providerInfo, isLoading: providerLoading, error: providerInfoError } = useQuery<ProviderInfo>({
@@ -365,7 +364,6 @@ export default function RobotPayPage() {
     onSuccess: (data) => {
       setDepositId(data.deposit?.id || null);
       setManualSubmitted(true);
-      setTelegramNotificationFailed(data.telegramNotificationSent === false);
       setStatus("pending");
       setStep(3);
       queryClient.invalidateQueries({ queryKey: ["/api/deposits/history"] });
@@ -499,7 +497,6 @@ export default function RobotPayPage() {
   const chooseOperator = (nextOperator: Operator) => {
     setOperator(nextOperator);
     setPaymentProof("");
-    setTelegramNotificationFailed(false);
   };
   const operatorSelectionKey = (candidate: Operator) => candidate.manualNumber
     ? `manual-${candidate.manualNumber.id}`
@@ -512,6 +509,7 @@ export default function RobotPayPage() {
   const displayCurrency = currency === "XOF" || currency === "XAF" ? "FCFA" : currency;
   const displayAmount = amount.toLocaleString("fr-FR").replace(/\s/g, "");
   const payerPrefix = phonePrefix ? `+${phonePrefix}` : "+";
+  const orderNumber = depositId ? getTransactionOrderNumber("deposit", depositId) : null;
   const manualNumber = operator?.manualNumber;
   const instructionsHeader = isEnglish ? "Copy this account" : "Copiez ce compte";
 
@@ -888,18 +886,14 @@ export default function RobotPayPage() {
             <Check className="mx-auto h-20 w-20 rounded-full bg-[#56a76c] p-4 text-white" />
             <h2 className="text-xl font-semibold text-[#333]">{isEnglish ? "Request submitted" : "Demande envoyée"}</h2>
             <p className="text-sm leading-5 text-[#777]">
-              {telegramNotificationFailed
-                ? (isEnglish
-                    ? `Request #${depositId ?? ""} was saved, but the admin notification failed. Do not pay again; contact support.`
-                    : `Votre demande #${depositId ?? ""} est enregistrée, mais la notification Telegram n’a pas pu être envoyée. Ne refaites pas le paiement ; contactez l’administration.`)
-                : (isEnglish
-                    ? "Your payment confirmation was sent to the administrator. The deposit will be credited after verification."
-                    : "Votre référence ou message de paiement a été transmis à l’administration. Le dépôt sera crédité après vérification.")}
+              {isEnglish
+                ? "Your payment was submitted successfully. Please wait while we verify your payment."
+                : "Votre paiement a été soumis avec succès. Veuillez patienter, nous vérifions votre paiement."}
             </p>
             <div className="rounded-[11px] bg-[#f3f3f3] p-4 text-left text-[13px] leading-7 text-[#555]">
               <p><b>{isEnglish ? "Operator:" : "Opérateur :"}</b> {operator?.name}</p>
               <p><b>{isEnglish ? "Amount:" : "Montant :"}</b> {displayCurrency} {displayAmount}</p>
-              <p><b>{isEnglish ? "Reference:" : "Référence :"}</b> {depositId ? `#${depositId}` : (isEnglish ? "Pending" : "En attente")}</p>
+              <p><b>{isEnglish ? "Order reference:" : "Référence de commande :"}</b> {orderNumber || (isEnglish ? "Pending" : "En attente")}</p>
               <p><b>{isEnglish ? "Status:" : "Statut :"}</b> {isEnglish ? "Awaiting approval" : "En attente de validation"}</p>
             </div>
             <button onClick={() => navigate("/")} className="text-[15px] font-medium text-[#bf7a16]">
@@ -916,7 +910,7 @@ export default function RobotPayPage() {
             <h2 className="text-xl font-semibold text-gray-700">{isEnglish ? "Your payment was approved" : "Votre paiement a été approuvé"}</h2>
             <div className="rounded-[11px] bg-[#f3f3f3] p-4 text-left text-[13px] leading-7 text-gray-700">
               <p><b>{isEnglish ? "Payer:" : "Payeur :"}</b> {phone}</p>
-              <p><b>{isEnglish ? "Transaction ID:" : "ID Transaction :"}</b> {transactionReference}</p>
+              <p><b>{isEnglish ? "Order reference:" : "Référence de commande :"}</b> {orderNumber || (isEnglish ? "Pending" : "En attente")}</p>
               <p><b>{isEnglish ? "Payment date:" : "Date Paiement :"}</b> {new Date().toLocaleString(isEnglish ? "en-GB" : "fr-FR")}</p>
             </div>
             <p className="pt-4 text-sm text-gray-500">Secure payment by <b className="text-[#174d79]">ROBOTPAY</b></p>
