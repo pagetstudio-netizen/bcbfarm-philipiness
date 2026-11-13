@@ -3,6 +3,7 @@ import { users, tasks, paymentChannels, platformSettings, countries } from "@sha
 import { INVITATION_TASK_DEFAULTS, INVITATION_TASK_KEY_PREFIX } from "./invitation-tasks";
 import bcrypt from "bcrypt";
 import { eq, inArray, sql } from "drizzle-orm";
+import { getAdminPassword } from "./admin-config";
 
 export async function seed() {
   console.log("Seeding database...");
@@ -105,13 +106,13 @@ export async function seed() {
   // through the secret store.
   const adminPhone = process.env.ADMIN_PHONE || "99935673";
   const existingAdmin = await db.select().from(users).where(eq(users.phone, adminPhone));
-  const adminPassword = process.env.ADMIN_PASSWORD;
+  const adminPassword = getAdminPassword(process.env);
 
   const adminPin = process.env.ADMIN_PIN;
 
   if (existingAdmin.length === 0) {
     if (!adminPassword) {
-      console.warn("No administrator exists yet; set ADMIN_PASSWORD to provision the initial admin.");
+      console.warn("No administrator exists yet; configure the administrator password secret to provision the initial admin.");
     } else {
       const hashedPassword = await bcrypt.hash(adminPassword, 12);
       await db.insert(users).values({
