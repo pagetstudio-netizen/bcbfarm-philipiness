@@ -9,6 +9,7 @@ import EmptyState from "@/components/empty-state";
 import type { ApiCountry } from "@/lib/countries";
 import type { PaymentNumber } from "@shared/schema";
 import { resolvePaymentUssdCode } from "@shared/payment-ussd";
+import { getDefaultPaymentOperator } from "@shared/payment-operator-selection";
 
 type Provider = "ashtech" | "sendavapay" | "drimpay" | "clapay";
 type Operator = { id?: string; name?: string; operator?: string; slug?: string; code?: string; requiresOtp?: boolean; status?: string; provider?: Provider; manualNumber?: PaymentNumber };
@@ -191,6 +192,9 @@ export default function RobotPayPage() {
         manualNumber: number,
       })),
   ];
+  useEffect(() => {
+    setOperator(current => getDefaultPaymentOperator(operators, current));
+  }, [operators]);
   const loadingOperators = manualNumbersLoading || providerLoading || sendavaLoading || ashtechLoading || drimpayLoading || clapayLoading;
   const lastPaymentQueryError = useRef<unknown>(null);
   const paymentQueryError = providerInfoError || manualNumbersError || sendavaError || ashtechError || drimpayError || clapayError;
