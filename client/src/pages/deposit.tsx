@@ -60,6 +60,7 @@ export default function DepositPage() {
   const [amount, setAmount] = useState<number | "">("");
   const [depositCountry, setDepositCountry] = useState("");
   const [countryPickerOpen, setCountryPickerOpen] = useState(false);
+  const [openingRobotPay, setOpeningRobotPay] = useState(false);
   const countryPickerTriggerRef = useRef<HTMLButtonElement>(null);
   const countryPickerDialogRef = useRef<HTMLElement>(null);
   const [senderPhone, setSenderPhone] = useState(user?.phone || "");
@@ -93,6 +94,14 @@ export default function DepositPage() {
   const [ashtechPolling, setAshtechPolling] = useState(false);
 
   const country = depositCountry;
+
+  useEffect(() => {
+    if (!openingRobotPay) return;
+    const timer = window.setTimeout(() => {
+      navigate(`/robotpay?amount=${encodeURIComponent(Number(amount))}&country=${encodeURIComponent(depositCountry)}`);
+    }, 850);
+    return () => window.clearTimeout(timer);
+  }, [openingRobotPay, amount, depositCountry, navigate]);
 
   const { data: apiCountries = [], isLoading: countriesLoading } = useQuery<ApiCountry[]>({
     queryKey: ["/api/countries"],
@@ -739,7 +748,7 @@ export default function DepositPage() {
       wpInitiateMutation.mutate();
       return;
     }
-    navigate(`/robotpay?amount=${encodeURIComponent(Number(amount))}&country=${encodeURIComponent(depositCountry)}`);
+    setOpeningRobotPay(true);
   };
 
   const getOperatorIcon = (name: string): string | null => {
@@ -766,6 +775,28 @@ export default function DepositPage() {
   };
 
   if (!user) return null;
+
+  if (openingRobotPay) return (
+    <div
+      className="fixed inset-0 z-[100] flex h-[100dvh] w-full items-center justify-center overflow-hidden bg-[#eeeeee]"
+      role="status"
+      aria-label="Chargement du paiement"
+    >
+      <svg viewBox="0 0 48 48" className="h-11 w-11 animate-spin" aria-hidden="true">
+        <g stroke="#173956" strokeWidth="4" strokeLinecap="round">
+          <path d="M24 5v7" opacity=".35" />
+          <path d="M37.4 10.6l-5 5" opacity=".45" />
+          <path d="M43 24h-7" opacity=".55" />
+          <path d="M37.4 37.4l-5-5" opacity=".65" />
+          <path d="M24 43v-7" opacity=".75" />
+          <path d="M10.6 37.4l5-5" opacity=".85" />
+          <path d="M5 24h7" opacity=".95" />
+          <path d="M10.6 10.6l5 5" />
+        </g>
+      </svg>
+      <span className="sr-only">Chargement…</span>
+    </div>
+  );
 
   // ── STEP 1: Amount ─────────────────────────────────────────────────────────
   if (step === "amount") return (

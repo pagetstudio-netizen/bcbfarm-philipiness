@@ -623,7 +623,7 @@ export default function RobotPayPage() {
                         type="button"
                         onClick={() => chooseOperator(op)}
                         aria-pressed={selected}
-                        className={`flex min-h-[72px] flex-col items-center justify-center gap-1.5 rounded-[13px] px-3 py-2 text-center shadow-[0_2px_8px_rgba(0,0,0,.08)] transition active:scale-[.98] ${
+                        className={`relative flex min-h-[72px] flex-col items-center justify-center gap-1.5 overflow-hidden rounded-[13px] px-3 py-2 text-center shadow-[0_2px_8px_rgba(0,0,0,.08)] transition active:scale-[.98] ${
                           selected
                             ? "border-2 border-[#d99a2d] bg-[#fff4df] ring-2 ring-[#e9c77e]/40"
                             : "border border-[#e8d1a8] bg-[#fffaf2] hover:bg-[#fff4df]"
@@ -637,6 +637,14 @@ export default function RobotPayPage() {
                           </span>
                         )}
                         <span className="text-[13px] font-semibold leading-4 text-[#635747]">{op.name || op.code}</span>
+                        {selected && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute bottom-0 right-0 flex h-5 w-5 items-end justify-end rounded-tl-[9px] rounded-br-[12px] bg-[#d99a2d] pb-[2px] pr-[2px]"
+                          >
+                            <Check className="h-3 w-3 text-white" strokeWidth={3} />
+                          </span>
+                        )}
                       </button>
                     );
                   })}
