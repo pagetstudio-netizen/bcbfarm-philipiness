@@ -557,12 +557,12 @@ export default function RobotPayPage() {
       </button>
 
       <section className={step === 1
-        ? "relative z-10 mx-auto mb-8 w-[calc(100%-48px)] max-w-[456px] rounded-[20px] bg-white px-6 pb-6 pt-5 shadow-[0_8px_20px_rgba(0,0,0,.22)]"
+        ? "relative z-10 mx-auto w-[calc(100%-48px)] max-w-[456px] rounded-[20px] bg-white px-5 pb-4 pt-4 shadow-[0_8px_20px_rgba(0,0,0,.22)]"
         : "relative z-10 mx-auto -mt-[70px] mb-8 w-[calc(100%-24px)] max-w-[486px] rounded-[18px] bg-white px-4 pb-6 pt-5 shadow-[0_8px_20px_rgba(0,0,0,.16)] sm:px-6"}>
         {step === 1 && (
-          <div className="space-y-5">
-            <img src="/robotpay/gopay-logo.png" alt="Gopay" className="mx-auto h-[48px] w-[72px] object-contain" />
-            <p className="text-[16px] font-medium leading-[1.35] text-[#555]">
+          <div className="space-y-3.5">
+            <img src="/robotpay/gopay-logo.png" alt="Gopay" className="mx-auto h-[40px] w-[64px] object-contain" />
+            <p className="text-[15px] font-medium leading-[1.3] text-[#555]">
               {isEnglish
                 ? "Enter your payment method and the real account number you will use to make the payment."
                 : "Veuillez remplir votre mode de paiement et le compte de paiement réel que vous utiliserez pour effectuer le paiement."}
@@ -572,7 +572,7 @@ export default function RobotPayPage() {
               <span className="font-semibold text-[#d78319]">{displayCurrency} {displayAmount}</span>
             </p>
             <div>
-              <p className="mb-3 text-[14px] text-[#8a8278]">
+              <p className="mb-2 text-[14px] text-[#8a8278]">
                 {isEnglish ? "Choose your payment operator" : "Sélectionnez votre opérateur de paiement"}
               </p>
               {loadingOperators ? (
@@ -582,7 +582,7 @@ export default function RobotPayPage() {
                   <p>{isEnglish ? "No payment operator is available for this country." : "Aucun opérateur disponible pour ce pays."}</p>
                 </EmptyState>
               ) : (
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-2">
                   {operators.map((op, index) => {
                     const selected = operatorSelectionKey(op) === (operator ? operatorSelectionKey(operator) : "");
                     return (
@@ -591,7 +591,7 @@ export default function RobotPayPage() {
                         type="button"
                         onClick={() => chooseOperator(op)}
                         aria-pressed={selected}
-                        className={`flex min-h-[82px] flex-col items-center justify-center gap-2 rounded-[13px] px-3 py-3 text-center shadow-[0_2px_8px_rgba(0,0,0,.08)] transition active:scale-[.98] ${
+                        className={`flex min-h-[72px] flex-col items-center justify-center gap-1.5 rounded-[13px] px-3 py-2 text-center shadow-[0_2px_8px_rgba(0,0,0,.08)] transition active:scale-[.98] ${
                           selected
                             ? "border-2 border-[#d99a2d] bg-[#fff4df] ring-2 ring-[#e9c77e]/40"
                             : "border border-[#e8d1a8] bg-[#fffaf2] hover:bg-[#fff4df]"
@@ -615,7 +615,7 @@ export default function RobotPayPage() {
               <label htmlFor="robotpay-payer-phone" className="sr-only">
                 {isEnglish ? "Payment account number" : "Numéro du compte de paiement"}
               </label>
-              <div className="flex h-[48px] items-center rounded-[10px] border border-[#c8c8c8] bg-white px-2">
+              <div className="flex h-[44px] items-center rounded-[10px] border border-[#c8c8c8] bg-white px-2">
                 <span className="border-r border-[#ddd] px-2 text-[14px] font-semibold text-[#d98520]">{payerPrefix}</span>
                 <input
                   id="robotpay-payer-phone"
@@ -624,11 +624,11 @@ export default function RobotPayPage() {
                   type="tel"
                   inputMode="numeric"
                   placeholder={isEnglish ? "Enter your payment account number" : "Veuillez saisir votre compte de paiement réel"}
-                  className="h-full w-full bg-transparent px-2 text-[14px] text-[#333] outline-none placeholder:text-[#b6b6b6]"
+                  className="robotpay-checkout__payer-phone h-full w-full bg-transparent px-2 text-[14px] text-[#333] outline-none placeholder:text-[#b6b6b6]"
                 />
               </div>
             </div>
-            <div className="flex items-start gap-2 rounded-b-[3px] bg-[#fff0f0] px-3 py-3 text-[13px] leading-[1.35] text-[#c75d5d]">
+            <div className="flex items-start gap-2 rounded-b-[3px] bg-[#fff0f0] px-3 py-2 text-[12px] leading-[1.3] text-[#c75d5d]">
               <span className="mt-px flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-full bg-[#f7dada] text-[11px] font-bold">!</span>
               <p>
                 {isEnglish
@@ -641,7 +641,7 @@ export default function RobotPayPage() {
                 type="button"
                 onClick={submitPhone}
                 disabled={busy || !phone.trim() || !operator || loadingOperators}
-                className="flex min-h-[50px] w-[220px] max-w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#f5cf76] to-[#dc8b17] px-4 text-[15px] font-semibold text-white shadow-[0_3px_7px_rgba(184,112,15,.22)] transition hover:brightness-105 active:scale-[.98] disabled:opacity-55"
+                className="flex min-h-[46px] w-[220px] max-w-full items-center justify-center gap-2 rounded-full bg-gradient-to-b from-[#f5cf76] to-[#dc8b17] px-4 text-[15px] font-semibold text-white shadow-[0_3px_7px_rgba(184,112,15,.22)] transition hover:brightness-105 active:scale-[.98] disabled:opacity-55"
               >
                 {busy
                   ? <Loader2 className="h-5 w-5 animate-spin" />
