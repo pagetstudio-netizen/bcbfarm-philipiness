@@ -282,6 +282,13 @@ export const platformSettings = pgTable("platform_settings", {
   modifiedAt: timestamp("modified_at"),
 });
 
+// Store only keyed hashes of rate-limit identities, never phone numbers or IP addresses.
+export const securityRateLimits = pgTable("security_rate_limits", {
+  keyHash: text("key_hash").primaryKey(),
+  windowStartedAt: timestamp("window_started_at", { withTimezone: true }).notNull().defaultNow(),
+  hitCount: integer("hit_count").notNull().default(0),
+});
+
 // Admin audit log
 export const adminAuditLog = pgTable("admin_audit_log", {
   id: serial("id").primaryKey(),

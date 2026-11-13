@@ -1,4 +1,5 @@
 import bcrypt from "bcrypt";
+import { timingSafeEqual } from "node:crypto";
 
 export const MIN_PASSWORD_LENGTH = 6;
 export const MAX_PASSWORD_LENGTH = 128;
@@ -17,6 +18,25 @@ export function hashPassword(password: string): Promise<string> {
 
 export function verifyPassword(password: string, hash: string): Promise<boolean> {
   return bcrypt.compare(password, hash);
+}
+
+export function isBcryptHash(value: string | null | undefined): value is string {
+  return typeof value === "string" && /^\$2[aby]\$\d{2}\$/.test(value);
+}
+
+export function hashAdminPin(pin: string): Promise<string> {
+  return bcrypt.hash(pin, 12);
+}
+
+export async function verifyAdminPin(pin: string, storedValue: string): Promise<boolean> {
+  if (isBcryptHash(storedValue)) {
+    return bcrypt.compare(pin, storedValue);
+  }
+
+  // Permit a one-time upgrade of legacy plaintext PINs without a timing leak.
+  const expected = Buffer.from(storedValue, "utf8");
+  const supplied = Buffer.from(pin, "utf8");
+  return expected.length === supplied.length && timingSafeEqual(expected, supplied);
 }
 
 export async function resetUserPassword(

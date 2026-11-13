@@ -1,6 +1,6 @@
 import { 
   users, products, userProducts, deposits, withdrawals, withdrawalWallets,
-  paymentChannels, paymentNumbers, stakingProducts, userStakings, referralCommissions, tasks, userTasks, transactions, platformSettings, adminAuditLog,
+  paymentChannels, paymentNumbers, stakingProducts, userStakings, referralCommissions, tasks, userTasks, transactions, platformSettings, securityRateLimits, adminAuditLog,
   giftCodes, giftCodeClaims, countries,
   type User, type Product, type UserProduct, type Deposit, type Withdrawal, type WithdrawalWallet,
   type PaymentChannel, type PaymentNumber, type StakingProduct, type UserStaking, type ReferralCommission, type Task, type UserTask, type Transaction, type PlatformSetting,
@@ -28,7 +28,7 @@ import {
 } from "./deposit-bonus";
 import { eq, and, asc, desc, sql, gte, lte, or, isNull, inArray, lt, ne, ilike } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { hashPassword } from "./password-utils";
+import { hashAdminPin, hashPassword } from "./password-utils";
 import { validateUserDeletion } from "./user-deletion-policy";
 import {
   createWeeklyTeamBonusSnapshot,
@@ -447,11 +447,71 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateUser(id: number, data: Partial<User>): Promise<User> {
-    if (data.password) {
-      data.password = await hashPassword(data.password);
+    const balanceFields = ["balance", "depositBalance", "withdrawalBalance"] as const;
+    if (balanceFields.some((field) => Object.hasOwn(data, field) && data[field] !== undefined)) {
+      throw new Error("Le solde doit être modifié par une opération financière dédiée.");
     }
-    const [user] = await db.update(users).set(data).where(eq(users.id, id)).returning();
+
+    const safeData = { ...data };
+    if (safeData.password) {
+      safeData.password = await hashPassword(safeData.password);
+    }
+    if (typeof safeData.adminPin === "string" && safeData.adminPin) {
+      safeData.adminPin = await hashAdminPin(safeData.adminPin);
+    }
+    const [user] = await db.update(users).set(safeData).where(eq(users.id, id)).returning();
     return user;
+  }
+
+  async consumeSecurityRateLimit(
+    keyHash: string,
+    limit: number,
+    windowMs: number,
+  ): Promise<{ allowed: boolean; retryAfterSeconds: number }> {
+    if (!keyHash || !Number.isSafeInteger(limit) || limit < 1 || !Number.isSafeInteger(windowMs) || windowMs < 1) {
+      throw new Error("Paramètres de limitation de tentatives invalides.");
+    }
+
+    const windowExpired = sql`
+      ${securityRateLimits.windowStartedAt} + (${windowMs} * INTERVAL '1 millisecond') <= NOW()
+    `;
+    const [entry] = await db.insert(securityRateLimits)
+      .values({ keyHash, windowStartedAt: new Date(), hitCount: 1 })
+      .onConflictDoUpdate({
+        target: securityRateLimits.keyHash,
+        set: {
+          windowStartedAt: sql`
+            CASE WHEN ${windowExpired}
+              THEN NOW()
+              ELSE ${securityRateLimits.windowStartedAt}
+            END
+          `,
+          hitCount: sql`
+            CASE WHEN ${windowExpired}
+              THEN 1
+              ELSE LEAST(${securityRateLimits.hitCount} + 1, ${limit + 1})
+            END
+          `,
+        },
+      })
+      .returning({
+        hitCount: securityRateLimits.hitCount,
+        windowStartedAt: securityRateLimits.windowStartedAt,
+      });
+
+    const retryAfterSeconds = Math.max(
+      1,
+      Math.ceil((entry.windowStartedAt.getTime() + windowMs - Date.now()) / 1000),
+    );
+    return {
+      allowed: entry.hitCount <= limit,
+      retryAfterSeconds: entry.hitCount <= limit ? 0 : retryAfterSeconds,
+    };
+  }
+
+  async clearSecurityRateLimits(keyHashes: string[]): Promise<void> {
+    if (keyHashes.length === 0) return;
+    await db.delete(securityRateLimits).where(inArray(securityRateLimits.keyHash, keyHashes));
   }
 
   async claimDailyCheckinBonus(userId: number): Promise<{

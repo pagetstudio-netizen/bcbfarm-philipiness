@@ -1,8 +1,9 @@
 import { db } from "./db";
-import { users, tasks, paymentChannels, platformSettings, countries } from "@shared/schema";
+import { users, tasks, paymentChannels, platformSettings, countries, securityRateLimits } from "@shared/schema";
 import { INVITATION_TASK_DEFAULTS, INVITATION_TASK_KEY_PREFIX } from "./invitation-tasks";
 import bcrypt from "bcrypt";
-import { eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import { hashAdminPin, isBcryptHash } from "./password-utils";
 
 export async function seed() {
   console.log("Seeding database...");
@@ -35,6 +36,21 @@ export async function seed() {
   `);
   await db.execute(sql`
     CREATE INDEX IF NOT EXISTS "IDX_session_expire" ON "session" ("expire")
+  `);
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS "security_rate_limits" (
+      "key_hash" text PRIMARY KEY,
+      "window_started_at" timestamptz NOT NULL DEFAULT NOW(),
+      "hit_count" integer NOT NULL DEFAULT 0
+    )
+  `);
+  await db.execute(sql`
+    CREATE INDEX IF NOT EXISTS "security_rate_limits_window_started_at_idx"
+      ON "security_rate_limits" ("window_started_at")
+  `);
+  await db.execute(sql`
+    DELETE FROM "security_rate_limits"
+    WHERE "window_started_at" < NOW() - INTERVAL '1 day'
   `);
   await db.execute(sql`
     ALTER TABLE "products"
@@ -127,7 +143,7 @@ export async function seed() {
         balance: "0",
         isAdmin: true,
         isSuperAdmin: true,
-        adminPin: adminPin || null,
+        adminPin: adminPin ? await hashAdminPin(adminPin) : null,
       });
       console.log("Super admin created");
       if (adminPin) console.log("Super admin PIN configured");
@@ -140,13 +156,24 @@ export async function seed() {
       console.log("Super admin password updated");
     }
     if (adminPin) {
-      updateData.adminPin = adminPin;
+      updateData.adminPin = await hashAdminPin(adminPin);
       console.log("Super admin PIN updated");
     }
     await db.update(users)
       .set(updateData)
       .where(eq(users.phone, adminPhone));
     console.log("Super admin access verified");
+  }
+
+  const configuredPins = await db.select({ id: users.id, adminPin: users.adminPin })
+    .from(users)
+    .where(isNotNull(users.adminPin));
+  for (const account of configuredPins) {
+    if (!account.adminPin || isBcryptHash(account.adminPin)) continue;
+    const hashedPin = await hashAdminPin(account.adminPin);
+    await db.update(users)
+      .set({ adminPin: hashedPin })
+      .where(and(eq(users.id, account.id), eq(users.adminPin, account.adminPin)));
   }
 
   // Seed countries only on first install — never overwrite admin changes

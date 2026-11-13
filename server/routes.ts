@@ -1,6 +1,6 @@
 import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
-import { randomInt, timingSafeEqual } from "node:crypto";
+import { randomInt } from "node:crypto";
 import session from "express-session";
 import { storage } from "./storage";
 import { validateHomePopupContent } from "./home-popup-content";
@@ -12,9 +12,19 @@ import {
 import { registerSchema, loginSchema, depositSchema, walletSchema, phoneNumberSchema, type Deposit, type Product, type User, type Withdrawal } from "@shared/schema";
 import {
   changeUserPassword,
+  isBcryptHash,
   resetUserPassword,
+  verifyAdminPin,
   verifyPassword,
 } from "./password-utils";
+import {
+  normalizeAuthAccountIdentifier,
+  hashRateLimitKey,
+} from "./auth-rate-limit";
+import {
+  sanitizeDepositForClient,
+  sanitizeWithdrawalForClient,
+} from "./payment-response-sanitizers";
 import {
   normalizeBeninPhone,
   PPAYPROS_COUNTRY_CODES,
@@ -158,11 +168,13 @@ import express from "express";
 const loginAttempts = new Map<string, { count: number; blockedUntil: number }>();
 const MAX_LOGIN_ATTEMPTS = 5;
 const BLOCK_DURATION_MS = 15 * 60 * 1000; // 15 minutes
+const REGISTRATION_SUBMISSION_LIMIT = 10;
+const REGISTRATION_SUBMISSION_WINDOW_MS = 10 * 60 * 1000;
+const LOGIN_SUBMISSION_LIMIT = 10;
+const LOGIN_SUBMISSION_WINDOW_MS = 10 * 60 * 1000;
 
 function getClientKey(req: Request): string {
-  const forwarded = req.headers["x-forwarded-for"];
-  const ip = typeof forwarded === "string" ? forwarded.split(",")[0].trim() : req.socket.remoteAddress || "unknown";
-  return ip;
+  return req.ip || req.socket.remoteAddress || "unknown";
 }
 
 function getPublicBaseUrl(req: Request): string {
@@ -235,7 +247,6 @@ async function reconcilePpayProsPayout(
   return updated;
 }
 
-const adminPinAttempts = new Map<number, { count: number; blockedUntil: number }>();
 const MAX_ADMIN_PIN_ATTEMPTS = 5;
 const ADMIN_PIN_BLOCK_DURATION_MS = 15 * 60 * 1000;
 
@@ -606,6 +617,53 @@ if (!sessionSecret) {
   throw new Error("SESSION_SECRET must be configured.");
 }
 
+function getSecurityRateLimitKeys(
+  action: string,
+  clientKey: string,
+  accountIdentifier?: string,
+): string[] {
+  const secret = sessionSecret as string;
+  const keys = [hashRateLimitKey(secret, `${action}:ip`, clientKey)];
+  if (accountIdentifier) {
+    keys.push(hashRateLimitKey(secret, `${action}:account`, accountIdentifier));
+  }
+  return keys;
+}
+
+async function enforceSecurityRateLimits(
+  action: string,
+  clientKey: string,
+  accountIdentifier: string | undefined,
+  ipLimit: number,
+  accountLimit: number,
+  windowMs: number,
+): Promise<{ allowed: boolean; retryAfterSeconds: number; keyHashes: string[] }> {
+  const keyHashes = getSecurityRateLimitKeys(action, clientKey, accountIdentifier);
+  const limits = accountIdentifier ? [ipLimit, accountLimit] : [ipLimit];
+  let retryAfterSeconds = 0;
+  let allowed = true;
+
+  for (let index = 0; index < keyHashes.length; index += 1) {
+    const result = await storage.consumeSecurityRateLimit(keyHashes[index], limits[index], windowMs);
+    if (!result.allowed) {
+      allowed = false;
+      retryAfterSeconds = Math.max(retryAfterSeconds, result.retryAfterSeconds);
+    }
+  }
+
+  return { allowed, retryAfterSeconds, keyHashes };
+}
+
+async function clearSecurityRateLimits(
+  action: string,
+  clientKey: string,
+  accountIdentifier?: string,
+): Promise<void> {
+  await storage.clearSecurityRateLimits(
+    getSecurityRateLimitKeys(action, clientKey, accountIdentifier),
+  );
+}
+
 const SENSITIVE_SETTING_KEYS = new Set([
   "sendavapayWebhookSecret",
   "omnipayCallbackKey",
@@ -686,11 +744,6 @@ function paymentUserSummary(user: User) {
   };
 }
 
-function sanitizeDepositForClient(deposit: Deposit) {
-  const { sendavapayToken: _sendavapayToken, clapaySignature: _clapaySignature, ...safeDeposit } = deposit;
-  return safeDeposit;
-}
-
 function sanitizeDepositReview(deposit: Deposit & { user: User }) {
   return {
     ...sanitizeDepositForClient(deposit),
@@ -699,12 +752,11 @@ function sanitizeDepositReview(deposit: Deposit & { user: User }) {
 }
 
 function sanitizeWithdrawalReview(withdrawal: Withdrawal & { user: User }) {
-  const {
-    clapaySignature: _clapaySignature,
-    user,
-    ...safeWithdrawal
-  } = withdrawal;
-  return { ...safeWithdrawal, user: paymentUserSummary(user) };
+  const { user, ...withdrawalData } = withdrawal;
+  return {
+    ...sanitizeWithdrawalForClient(withdrawalData),
+    user: paymentUserSummary(user),
+  };
 }
 
 function normalizePaymentUssdCode(value: unknown): string | null | undefined {
@@ -953,9 +1005,25 @@ export async function registerRoutes(
         ? req.body as Record<string, unknown>
         : {};
       const clientKey = req.ip || getClientKey(req);
+      const accountIdentifier = normalizeAuthAccountIdentifier(
+        requestBody.phone,
+        requestBody.country,
+      );
       const registrationLimit = registrationCaptchaService.recordRegistrationSubmission(clientKey);
       if (!registrationLimit.allowed) {
         res.setHeader("Retry-After", String(registrationLimit.retryAfterSeconds));
+        return res.status(429).json({ message: "Trop de tentatives d’inscription. Réessayez plus tard." });
+      }
+      const sharedRegistrationLimit = await enforceSecurityRateLimits(
+        "auth-registration",
+        clientKey,
+        accountIdentifier,
+        REGISTRATION_SUBMISSION_LIMIT,
+        REGISTRATION_SUBMISSION_LIMIT,
+        REGISTRATION_SUBMISSION_WINDOW_MS,
+      );
+      if (!sharedRegistrationLimit.allowed) {
+        res.setHeader("Retry-After", String(sharedRegistrationLimit.retryAfterSeconds));
         return res.status(429).json({ message: "Trop de tentatives d’inscription. Réessayez plus tard." });
       }
 
@@ -1050,12 +1118,32 @@ export async function registerRoutes(
   app.post("/api/auth/login", async (req, res) => {
     if (checkBruteForce(req, res)) return;
     const clientKey = req.ip || getClientKey(req);
-    const loginLimit = registrationCaptchaService.recordLoginSubmission(clientKey);
-    if (!loginLimit.allowed) {
-      res.setHeader("Retry-After", String(loginLimit.retryAfterSeconds));
-      return res.status(429).json({ message: "Trop de tentatives de connexion. Réessayez plus tard." });
-    }
+    const requestBody = req.body && typeof req.body === "object"
+      ? req.body as Record<string, unknown>
+      : {};
+    const accountIdentifier = normalizeAuthAccountIdentifier(
+      requestBody.phone,
+      requestBody.country,
+    );
     try {
+      const loginLimit = registrationCaptchaService.recordLoginSubmission(clientKey);
+      if (!loginLimit.allowed) {
+        res.setHeader("Retry-After", String(loginLimit.retryAfterSeconds));
+        return res.status(429).json({ message: "Trop de tentatives de connexion. Réessayez plus tard." });
+      }
+      const sharedLoginLimit = await enforceSecurityRateLimits(
+        "auth-login",
+        clientKey,
+        accountIdentifier,
+        LOGIN_SUBMISSION_LIMIT,
+        LOGIN_SUBMISSION_LIMIT,
+        LOGIN_SUBMISSION_WINDOW_MS,
+      );
+      if (!sharedLoginLimit.allowed) {
+        res.setHeader("Retry-After", String(sharedLoginLimit.retryAfterSeconds));
+        return res.status(429).json({ message: "Trop de tentatives de connexion. Réessayez plus tard." });
+      }
+
       const data = loginSchema.parse(req.body);
       if (
         data.captchaChallengeId !== req.session.loginCaptchaId
@@ -1118,6 +1206,7 @@ export async function registerRoutes(
       }
 
       clearFailedAttempts(req);
+      await clearSecurityRateLimits("auth-login", clientKey, accountIdentifier);
       await regenerateSession(req);
       req.session.userId = user.id;
       if (user.isAdmin) {
@@ -1146,6 +1235,10 @@ export async function registerRoutes(
     const user = await storage.getUser(req.session.userId);
     if (!user) {
       return res.status(401).json({ message: "Non authentifié" });
+    }
+    if (user.isBanned) {
+      req.session.destroy(() => undefined);
+      return res.status(403).json({ message: "Compte suspendu" });
     }
     res.json({ user: sanitizeUserForClient(user) });
   });
@@ -3701,32 +3794,31 @@ export async function registerRoutes(
         return res.status(400).json({ message: "Code PIN non configure" });
       }
 
-      const now = Date.now();
-      const pinAttempt = adminPinAttempts.get(user.id);
-      if (pinAttempt && pinAttempt.blockedUntil > now) {
-        const retryAfterSeconds = Math.ceil((pinAttempt.blockedUntil - now) / 1000);
-        res.setHeader("Retry-After", String(retryAfterSeconds));
+      const clientKey = getClientKey(req);
+      const accountIdentifier = `admin:${user.id}`;
+      const pinLimit = await enforceSecurityRateLimits(
+        "admin-pin",
+        clientKey,
+        accountIdentifier,
+        MAX_ADMIN_PIN_ATTEMPTS * 4,
+        MAX_ADMIN_PIN_ATTEMPTS,
+        ADMIN_PIN_BLOCK_DURATION_MS,
+      );
+      if (!pinLimit.allowed) {
+        res.setHeader("Retry-After", String(pinLimit.retryAfterSeconds));
         return res.status(429).json({ message: "Trop de tentatives. Réessayez plus tard." });
       }
       
       const submittedPin = typeof pin === "string" ? pin : "";
-      const expectedPinBuffer = Buffer.from(user.adminPin, "utf8");
-      const submittedPinBuffer = Buffer.from(submittedPin, "utf8");
-      const validPin =
-        expectedPinBuffer.length === submittedPinBuffer.length &&
-        timingSafeEqual(expectedPinBuffer, submittedPinBuffer);
+      const validPin = await verifyAdminPin(submittedPin, user.adminPin);
       if (!validPin) {
-        const nextCount = (pinAttempt?.count || 0) + 1;
-        adminPinAttempts.set(user.id, {
-          count: nextCount >= MAX_ADMIN_PIN_ATTEMPTS ? 0 : nextCount,
-          blockedUntil: nextCount >= MAX_ADMIN_PIN_ATTEMPTS
-            ? now + ADMIN_PIN_BLOCK_DURATION_MS
-            : 0,
-        });
         return res.status(401).json({ message: "Code PIN incorrect" });
       }
       
-      adminPinAttempts.delete(user.id);
+      await clearSecurityRateLimits("admin-pin", clientKey, accountIdentifier);
+      if (!isBcryptHash(user.adminPin)) {
+        await storage.updateUser(user.id, { adminPin: submittedPin });
+      }
       res.json({ success: true });
     } catch (error: any) {
       res.status(400).json({ message: error.message });
