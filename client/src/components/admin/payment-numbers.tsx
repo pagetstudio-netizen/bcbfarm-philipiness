@@ -354,11 +354,11 @@ export default function AdminPaymentNumbers() {
       </Card>
 
       <Dialog open={showForm} onOpenChange={closeForm}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-h-[min(85dvh,42rem)] max-w-md overflow-y-auto overscroll-contain gap-3 p-4 sm:p-5">
           <DialogHeader>
             <DialogTitle>{editTarget ? "Modifier le numéro" : "Ajouter un numéro de paiement"}</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4">
+          <div className="space-y-3">
             <div>
               <label className="text-sm font-medium">Pays</label>
               {!manualCountry ? (
