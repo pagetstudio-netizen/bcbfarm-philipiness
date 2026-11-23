@@ -58,7 +58,7 @@ export default function TasksPage() {
     <main className="invite-reference-preview invite-page">
       <div className="invite-reference-scroll">
         <header className="invite-reference-header">
-          <span className="invite-reference-brand">SCOTGOLD</span>
+          <span className="invite-reference-brand">BCB FARM</span>
           <h1>Mon invitation</h1>
 
           <section className="invite-reference-code-panel" aria-label="Informations d'invitation">

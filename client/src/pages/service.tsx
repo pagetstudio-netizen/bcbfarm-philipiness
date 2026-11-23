@@ -96,8 +96,8 @@ export default function ServicePage() {
           <h1>Service client</h1>
         </header>
 
-        <section className="service-client-brand" aria-label="Centre d’assistance Scotgold">
-          <strong>SCOTGOLD</strong>
+        <section className="service-client-brand" aria-label="Centre d’assistance BCB Farm">
+          <strong>BCB FARM</strong>
           <span>Centre d’assistance</span>
         </section>
 
@@ -105,7 +105,7 @@ export default function ServicePage() {
           {isEnabled(settings?.supportEnabled) && (
             <ServiceCard
               kind="support"
-              eyebrow="SCOTGOLD"
+              eyebrow="BCB FARM"
               title="Service client"
               description="Si vous avez des questions ou besoin d’aide, n’hésitez pas à nous contacter."
               action="Contacter le support"
@@ -118,7 +118,7 @@ export default function ServicePage() {
             <ServiceCard
               kind="community"
               eyebrow="Telegram"
-              title="Communauté SCOTGOLD"
+              title="Communauté BCB Farm"
               description="Actualités officielles, mises à jour et annonces de la communauté."
               action="Rejoindre Telegram"
               href={settings?.groupLink || "https://t.me/sybotx"}

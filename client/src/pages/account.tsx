@@ -175,7 +175,7 @@ export default function AccountPage() {
             type="button"
             className={`account-logo${user.isAdmin || user.isBanker ? " is-admin-access" : ""}`}
             onClick={user.isAdmin || user.isBanker ? handleRolePanelClick : undefined}
-            aria-label={user.isBanker ? "Accès espace banquier" : user.isAdmin ? "Accès administrateur" : "Scotgold"}
+            aria-label={user.isBanker ? "Accès espace banquier" : user.isAdmin ? "Accès administrateur" : "BCB Farm"}
             tabIndex={user.isAdmin || user.isBanker ? 0 : -1}
           >
             <img src={SCOTGOLD_LOGO} alt="" />

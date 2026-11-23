@@ -176,7 +176,9 @@
   transform: translateX(-50%);
   border: 1px solid rgba(235, 243, 255, 0.14);
   border-radius: 3.2cqw;
-  object-fit: cover;
+  object-fit: contain;
+  background: #fff;
+  filter: none;
   box-shadow: 0 1.7cqw 4.1cqw rgba(0, 0, 0, 0.3);
 }
 

@@ -115,7 +115,7 @@ export function AuthPageShell({ children, mode }: AuthPageShellProps) {
           </div>
         </header>
 
-        <img className="auth-brand-logo" src="/scotgold-logo.png" alt="Scotgold Resources Ltd." />
+        <img className="auth-brand-logo" src="/bcb-farm-logo.png" alt="BCB Farm" />
 
         <section className="auth-card" aria-label="Formulaire d’authentification">
           <h1 className="auth-screen-reader-title">

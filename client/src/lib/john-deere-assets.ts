@@ -1,4 +1,4 @@
-export const SCOTGOLD_LOGO = "/scotgold-logo.png";
+export const SCOTGOLD_LOGO = "/bcb-farm-logo.png";
 
 export const JOHN_DEERE_PHOTOS = {
   homeHero: "/john-deere/home-hero.jpeg",

@@ -55,11 +55,11 @@ export default function SessionLoadingScreen() {
   if (!visible) return null;
 
   return (
-    <div className="session-loading-screen" role="status" aria-label="Chargement de Scotgold">
+    <div className="session-loading-screen" role="status" aria-label="Chargement de BCB Farm">
       <div className="session-loading-content">
         <div className="session-loading-logo-frame" aria-hidden="true">
           <div className="session-loading-logo-ring" />
-          <img src="/scotgold-logo.png" alt="" className="session-loading-logo" />
+          <img src="/bcb-farm-logo.png" alt="" className="session-loading-logo" />
         </div>
         <div className="session-loading-progress">
           <div

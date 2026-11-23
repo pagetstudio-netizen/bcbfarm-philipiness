@@ -109,7 +109,7 @@ export default function HomeWelcomePopup() {
         <DialogPrimitive.Overlay className="home-welcome-overlay">
           <img
             className="home-welcome-illustration"
-            src="/scotgold-logo.png"
+            src="/bcb-farm-logo.png"
             alt=""
             aria-hidden="true"
           />
@@ -122,12 +122,12 @@ export default function HomeWelcomePopup() {
             <div className="home-welcome-card" aria-hidden="true" />
             <DialogPrimitive.Title className="home-welcome-title">
               <span>Bienvenue sur l'application</span>
-              <span>SCOTGOLD !</span>
+              <span>BCB FARM !</span>
             </DialogPrimitive.Title>
 
             <div className="home-welcome-body">
               <DialogPrimitive.Description className="sr-only">
-                Présentation de SCOTGOLD, des bonus et des informations de retrait.
+                Présentation de BCB Farm, des bonus et des informations de retrait.
               </DialogPrimitive.Description>
 
               <div className="home-welcome-details" aria-live="polite">
@@ -137,12 +137,10 @@ export default function HomeWelcomePopup() {
                   <p className="home-welcome-custom-message">{settings.popupMessage}</p>
                 ) : (
                   <>
-                    <p className="home-welcome-country">ÉCOSSE</p>
+                    <p className="home-welcome-country">TCHAD</p>
                     <p className="home-welcome-summary">
-                      Scotgold Resources Ltd. est une société d’exploration et d’exploitation aurifère
-                      basée en Écosse, principalement axée sur le développement de gisements aurifères
-                      dans le pays. Son projet phare est la mine d’or de Cononish, située dans les
-                      Highlands écossaises.
+                      Fondée en 2016, BCB Farm est un leader de l’élevage moderne de volailles, grâce à
+                      une technologie d’élevage avancée et une chaîne de vente complète.
                     </p>
                     <div className="home-welcome-points">
                       <p>1. Bonus d’inscription : {formatFcfa(settings?.signupBonus ?? "500")}</p>
@@ -152,7 +150,7 @@ export default function HomeWelcomePopup() {
                         {formatPercent(settings?.level1Commission)} sur leur premier achat éligible.
                       </p>
                       <p>4. {withdrawalNotice(settings)}</p>
-                      <p>5. SCOTGOLD est disponible au Tchad.</p>
+                      <p>5. BCB Farm est disponible au Tchad.</p>
                       <p>6. Rejoins WhatsApp.</p>
                       <p>
                         <strong>Devenez agent gagnant :</strong> chaque mardi, vous recevrez une

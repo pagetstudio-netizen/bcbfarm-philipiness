@@ -95,7 +95,7 @@ export default function ChangePasswordPage() {
         >
           <ChevronLeft aria-hidden="true" />
         </button>
-        <img className="change-password-logo" src="/scotgold-logo.png" alt="Scotgold Resources Ltd." />
+        <img className="change-password-logo" src="/bcb-farm-logo.png" alt="BCB Farm" />
 
         <section className="change-password-content" aria-label="Modification du mot de passe">
           <h1 className="change-password-sr-only">Changer le mot de passe</h1>

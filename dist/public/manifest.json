@@ -1,7 +1,7 @@
 {
-  "name": "Scotgold Resources Ltd.",
-  "short_name": "Scotgold",
-  "description": "Scotgold Resources Ltd. explore et développe des projets aurifères en Écosse, dont la mine de Cononish dans les Highlands.",
+  "name": "BCB Farm",
+  "short_name": "BCB Farm",
+  "description": "Fondée en 2016, BCB Farm est un leader de l’élevage moderne de volailles, grâce à une technologie d’élevage avancée et une chaîne de vente complète.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0B1733",
@@ -9,13 +9,13 @@
   "orientation": "portrait",
   "icons": [
     {
-      "src": "/scotgold-icon-192.png",
+      "src": "/bcb-farm-icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/scotgold-icon-512.png",
+      "src": "/bcb-farm-icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"

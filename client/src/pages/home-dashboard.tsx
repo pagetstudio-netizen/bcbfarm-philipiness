@@ -102,7 +102,7 @@ export default function HomeDashboard() {
   return (
     <main className="scotgold-home-page">
       <div className="scotgold-home-screen">
-        <header className="scotgold-home-intro" aria-label="Scotgold Resources Ltd.">
+        <header className="scotgold-home-intro" aria-label="BCB Farm">
           <svg className="scotgold-home-streaks" viewBox="0 0 512 342" preserveAspectRatio="none" aria-hidden="true">
             <defs>
               <linearGradient id="scotgold-streak" x1="0" x2="0" y1="0" y2="1">
@@ -134,8 +134,8 @@ export default function HomeDashboard() {
           </svg>
           <img
             className="scotgold-home-wordmark"
-            src="/scotgold-home/wordmark.png"
-            alt="Scotgold Resources Ltd."
+            src="/bcb-farm-logo.png"
+            alt="BCB Farm"
           />
         </header>
 
@@ -376,8 +376,8 @@ export default function HomeDashboard() {
           position: relative;
           z-index: 1;
           display: block;
-          width: min(38.3vw, 196px);
-          height: min(13.1vw, 67px);
+          width: min(18vw, 92px);
+          height: min(18vw, 92px);
           object-fit: contain;
           background: #fff;
         }

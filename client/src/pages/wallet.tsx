@@ -280,7 +280,7 @@ export default function WalletPage() {
               <ol>
                 <li>Vérifiez les informations de votre compte avant de le lier pour éviter tout problème lors du retrait.</li>
                 <li>Après la liaison du compte, vérifiez à nouveau ses coordonnées pour éviter un échec de retrait.</li>
-                <li>En cas d’erreur pendant la procédure, contactez le service client Scotgold pour obtenir de l’aide.</li>
+                <li>En cas d’erreur pendant la procédure, contactez le service client BCB Farm pour obtenir de l’aide.</li>
               </ol>
             </section>
 

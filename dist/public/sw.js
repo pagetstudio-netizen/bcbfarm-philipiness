@@ -1,16 +1,16 @@
-const CACHE_NAME = "scotgold-v3";
+const CACHE_NAME = "bcb-farm-v1";
 const STATIC_ASSETS = [
   "/",
   "/manifest.json",
-  "/scotgold-logo.png",
+  "/bcb-farm-logo.png",
   "/scotgold-home-hero.jpg",
   "/scotgold-gold-bars-closeup.jpg",
   "/scotgold-gold-bars-stack.jpg",
   "/scotgold-gold-bars-coins.jpg",
-  "/scotgold-og.jpg",
-  "/scotgold-icon-192.png",
-  "/scotgold-icon-512.png",
-  "/scotgold-apple-touch-icon.png",
+  "/bcb-farm-og.jpg",
+  "/bcb-farm-icon-192.png",
+  "/bcb-farm-icon-512.png",
+  "/bcb-farm-apple-touch-icon.png",
 ];
 
 self.addEventListener("install", (event) => {
