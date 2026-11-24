@@ -160,11 +160,11 @@ export default function HomeProductCatalog() {
                   <div className="bcb-product-metrics">
                     <div className="bcb-product-metric">
                       <strong>{product.isFree ? "Gratuit" : formatMoney(product.dailyEarnings, currency)}</strong>
-                      <span>Gain quotidien</span>
+                      <span>Revenu quotidien</span>
                     </div>
                     <div className="bcb-product-metric">
                       <strong>{product.isFree ? "—" : formatMoney(product.totalReturn, currency)}</strong>
-                      <span>Gain total</span>
+                      <span>Revenu total</span>
                     </div>
                     <div className="bcb-product-metric">
                       <strong>{product.isFree ? "Gratuit" : formatMoney(product.price, currency)}</strong>
@@ -193,7 +193,7 @@ export default function HomeProductCatalog() {
                     ? "Stock épuisé"
                     : launchAlreadyPurchased
                       ? "Déjà acheté"
-                      : "Acheter"}
+                      : `Investir · ${formatMoney(product.price, currency)}`}
                 </button>
               </article>
             );
