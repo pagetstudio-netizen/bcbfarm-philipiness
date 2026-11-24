@@ -144,7 +144,7 @@
 .bcb-product-list {
   display: grid;
   gap: 10px;
-  margin-inline: 12px;
+  margin-inline: 4px;
 }
 
 .bcb-product-card {
@@ -343,7 +343,7 @@
 @media (max-width: 360px) {
   .bcb-home-screen { padding-right: 9px; padding-left: 9px; }
   .bcb-home-carousel { border-radius: 11px; }
-  .bcb-product-list { margin-inline: 8px; }
+  .bcb-product-list { margin-inline: 4px; }
   .bcb-product-card { padding: 7px; }
   .bcb-product-card-main { grid-template-columns: minmax(60px, 23%) minmax(0, 1fr); gap: 6px; }
   .bcb-product-image { height: 66px; }
