@@ -6,6 +6,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import BottomNav from "@/components/bottom-nav";
+import FloatingPageActions from "@/components/floating-page-actions";
 import HomeWelcomePopup from "@/components/home-welcome-popup";
 import SessionLoadingScreen from "@/components/session-loading-screen";
 import { ADMIN_PATH } from "@/lib/admin-path";
@@ -183,16 +184,39 @@ function AppNavigationShell() {
     "/banker",
   ];
   const isAdminPanel = location === ADMIN_PATH || location.startsWith(`${ADMIN_PATH}/`);
+  const currentPath = location.split(/[?#]/, 1)[0].replace(/\/+$/, "") || "/";
   const showNavigation =
     Boolean(user)
     && !isAdminPanel
     && !publicPaths.includes(location)
     && !servicePaths.includes(location);
+  const floatingActionsExcludedPaths = new Set([
+    "/login",
+    "/register",
+    "/invitation",
+    "/rejoindre",
+    "/deposit",
+    "/robotpay",
+    "/history",
+    "/deposit-history",
+    "/deposits-history",
+    "/withdrawal-history",
+    "/deposit-orders",
+    "/service",
+    "/invest",
+    "/my-products",
+    "/team",
+    "/team-details",
+    "/account",
+    "/banker",
+  ]);
+  const showFloatingActions = Boolean(user) && !isAdminPanel && !floatingActionsExcludedPaths.has(currentPath);
 
   return (
     <div className="min-h-screen">
       <Router />
       {showNavigation && <BottomNav />}
+      {showFloatingActions && <FloatingPageActions aboveNavigation={showNavigation} />}
     </div>
   );
 }

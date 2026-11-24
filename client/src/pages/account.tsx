@@ -4,7 +4,6 @@ import { useLocation } from "wouter";
 import {
   ChevronRight,
   Loader2,
-  LogOut,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
@@ -142,17 +141,17 @@ export default function AccountPage() {
   };
 
   const accountActions: AccountAction[] = [
-    { label: "Informations", icon: "/account-icons/contact.png", badge: "i", onSelect: () => showComingSoon("Les informations du compte") },
-    { label: "Informations personnelles", icon: "/account-icons/about.png", onSelect: () => showComingSoon("Les informations personnelles") },
-    { label: "Relevé du solde", icon: "/account-icons/statement.png", onSelect: () => navigate("/history") },
-    { label: "Chasse au trésor", icon: "/account-icons/gift.png", onSelect: () => setShowGiftCodeModal(true) },
-    { label: "Historique des dépôts", icon: "/account-icons/deposit.png", onSelect: () => navigate("/deposit-history") },
-    { label: "Historique des retraits", icon: "/account-icons/withdraw.png", onSelect: () => navigate("/withdrawal-history") },
-    { label: "Mon équipe", icon: "/account-icons/team.png", onSelect: () => navigate("/team") },
-    { label: "Banque", icon: "/account-icons/bank-card.png", onSelect: () => navigate("/wallet") },
-    { label: "Mes commandes", icon: "/account-icons/statement.png", onSelect: () => navigate("/orders") },
-    { label: "Changer le mot de passe", icon: "/account-icons/password.png", onSelect: () => navigate("/change-password") },
-    { label: "Profil de l’entreprise", icon: "/account-icons/about.png", onSelect: () => navigate("/about") },
+    { label: "Informations", icon: "/account-icons/announcement.png", badge: "i", onSelect: () => showComingSoon("Les informations du compte") },
+    { label: "Informations personnelles", icon: "/account-icons/wallet.png", onSelect: () => showComingSoon("Les informations personnelles") },
+    { label: "Relevé du solde", icon: "/account-icons/record.png", onSelect: () => navigate("/history") },
+    { label: "Chasse au trésor", icon: "/account-icons/robot.png", onSelect: () => setShowGiftCodeModal(true) },
+    { label: "Historique des dépôts", icon: "/account-icons/cards.png", onSelect: () => navigate("/deposit-history") },
+    { label: "Historique des retraits", icon: "/account-icons/income.png", onSelect: () => navigate("/withdrawal-history") },
+    { label: "Mon équipe", icon: "/account-icons/team-new.png", onSelect: () => navigate("/team") },
+    { label: "Banque", icon: "/account-icons/bank-new.png", onSelect: () => navigate("/wallet") },
+    { label: "Mes commandes", icon: "/account-icons/cards.png", onSelect: () => navigate("/orders") },
+    { label: "Changer le mot de passe", icon: "/account-icons/record.png", onSelect: () => navigate("/change-password") },
+    { label: "Profil de l’entreprise", icon: "/account-icons/bank-new.png", onSelect: () => navigate("/about") },
   ];
 
   const memberCode = user.referralCode || "—";
@@ -225,7 +224,7 @@ export default function AccountPage() {
               onClick={onSelect}
               data-testid={`account-action-${index}`}
             >
-              <span className={`account-management-icon tone-${index % 5}`} aria-hidden="true">
+              <span className="account-management-icon" aria-hidden="true">
                 <img src={icon} alt="" />
               </span>
               <span className="account-management-label">{label}</span>
@@ -237,10 +236,10 @@ export default function AccountPage() {
 
         <section className="account-more" aria-label="Autres options">
           <button type="button" onClick={() => void handleInstall()}>
-            <img src="/account-icons/download.png" alt="" aria-hidden="true" /><span>Télécharger l’application</span><ChevronRight aria-hidden="true" />
+            <img src="/account-icons/robot.png" alt="" aria-hidden="true" /><span>Télécharger l’application</span><ChevronRight aria-hidden="true" />
           </button>
           <button type="button" onClick={() => void handleLogout()}>
-            <LogOut aria-hidden="true" /><span>Se déconnecter</span><ChevronRight aria-hidden="true" />
+            <img src="/account-icons/logout.png" alt="" aria-hidden="true" /><span>Se déconnecter</span><ChevronRight aria-hidden="true" />
           </button>
         </section>
       </div>

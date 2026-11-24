@@ -1,0 +1,67 @@
+.floating-page-actions {
+  position: fixed;
+  z-index: 40;
+  right: max(14px, calc((100vw - 512px) / 2 + 14px));
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.floating-page-actions--above-nav {
+  bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+}
+
+.floating-page-action {
+  display: grid;
+  width: 54px;
+  height: 54px;
+  place-items: center;
+  overflow: hidden;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+  background: #fff;
+  box-shadow: 0 4px 14px rgb(18 42 28 / 22%);
+  cursor: pointer;
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+
+.floating-page-action:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgb(18 42 28 / 28%);
+}
+
+.floating-page-action:active {
+  transform: scale(.96);
+}
+
+.floating-page-action:focus-visible {
+  outline: 3px solid #17845b;
+  outline-offset: 3px;
+}
+
+.floating-page-action--whatsapp {
+  background: #25d366;
+}
+
+.floating-page-action--whatsapp img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+
+.floating-page-action--gift img {
+  display: block;
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .floating-page-action {
+    transition: none;
+  }
+}

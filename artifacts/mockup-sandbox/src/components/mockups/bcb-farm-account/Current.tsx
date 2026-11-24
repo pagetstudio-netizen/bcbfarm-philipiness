@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronRight, LogOut, X } from "lucide-react";
+import { ChevronRight, X } from "lucide-react";
 import "./_group.css";
 import "./Current.css";
 
@@ -9,17 +9,17 @@ type AccountAction = {
 };
 
 const accountActions: AccountAction[] = [
-  { label: "Informations", icon: "contact.png" },
-  { label: "Informations personnelles", icon: "about.png" },
-  { label: "Relevé du solde", icon: "statement.png" },
-  { label: "Chasse au trésor", icon: "gift.png" },
-  { label: "Historique des dépôts", icon: "deposit.png" },
-  { label: "Historique des retraits", icon: "withdraw.png" },
-  { label: "Mon équipe", icon: "team.png" },
-  { label: "Banque", icon: "bank-card.png" },
-  { label: "Mes commandes", icon: "statement.png" },
-  { label: "Changer le mot de passe", icon: "password.png" },
-  { label: "Profil de l’entreprise", icon: "about.png" },
+  { label: "Informations", icon: "announcement.png" },
+  { label: "Informations personnelles", icon: "wallet.png" },
+  { label: "Relevé du solde", icon: "record.png" },
+  { label: "Chasse au trésor", icon: "robot.png" },
+  { label: "Historique des dépôts", icon: "cards.png" },
+  { label: "Historique des retraits", icon: "income.png" },
+  { label: "Mon équipe", icon: "team-new.png" },
+  { label: "Banque", icon: "bank-new.png" },
+  { label: "Mes commandes", icon: "cards.png" },
+  { label: "Changer le mot de passe", icon: "record.png" },
+  { label: "Profil de l’entreprise", icon: "bank-new.png" },
 ];
 
 const accountIcon = (name: string) => `/__mockup/images/bcb-farm-account/icons/${name}`;
@@ -104,7 +104,7 @@ export default function BcbFarmAccountCurrent() {
               type="button"
               onClick={() => handleAction(label)}
             >
-              <span className={`account-management-icon tone-${index % 5}`} aria-hidden="true">
+              <span className="account-management-icon" aria-hidden="true">
                 <img src={accountIcon(icon)} alt="" />
               </span>
               <span className="account-management-label">{label}</span>
@@ -116,12 +116,12 @@ export default function BcbFarmAccountCurrent() {
 
         <section className="account-more" aria-label="Autres options">
           <button type="button" onClick={() => handleAction("Télécharger l’application")}>
-            <img src={accountIcon("download.png")} alt="" aria-hidden="true" />
+            <img src={accountIcon("robot.png")} alt="" aria-hidden="true" />
             <span>Télécharger l’application</span>
             <ChevronRight aria-hidden="true" />
           </button>
           <button type="button" onClick={() => handleAction("Se déconnecter")}>
-            <LogOut aria-hidden="true" />
+            <img src={accountIcon("logout.png")} alt="" aria-hidden="true" />
             <span>Se déconnecter</span>
             <ChevronRight aria-hidden="true" />
           </button>
