@@ -194,6 +194,7 @@ function AppNavigationShell() {
     "/register",
     "/invitation",
     "/rejoindre",
+    "/change-password",
     "/checkin",
     "/deposit",
     "/robotpay",
