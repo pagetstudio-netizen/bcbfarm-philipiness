@@ -182,21 +182,19 @@ export default function AccountPage() {
         </header>
 
         <section className="account-balance-overview" aria-label="Résumé du compte">
-          <div className="account-balance-main">
+          <div className="account-balance-stat account-balance-main">
             <span>Solde du compte</span>
             <strong>{formatFcfa(user.balance)}</strong>
           </div>
-          <div className="account-balance-stats">
-            <div className="account-balance-stat">
-              <span>Revenus de la ferme</span>
-              <strong>{formatFcfa(user.totalEarnings)}</strong>
-            </div>
-            <div className="account-balance-stat">
-              <span>Revenus des commissions</span>
-              <strong aria-label={commissionsLoading ? "Chargement des commissions" : commissionsError ? "Commissions indisponibles" : undefined}>
-                {commissionsLoading || commissionsError ? "—" : commissionAmount}
-              </strong>
-            </div>
+          <div className="account-balance-stat">
+            <span>Revenus de la ferme</span>
+            <strong>{formatFcfa(user.totalEarnings)}</strong>
+          </div>
+          <div className="account-balance-stat">
+            <span>Revenus des commissions</span>
+            <strong aria-label={commissionsLoading ? "Chargement des commissions" : commissionsError ? "Commissions indisponibles" : undefined}>
+              {commissionsLoading || commissionsError ? "—" : commissionAmount}
+            </strong>
           </div>
         </section>
 

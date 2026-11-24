@@ -23,7 +23,7 @@ Complete already-open work directly when its requirements are clear. Do not crea
 ### Backend Architecture
 - **Runtime**: Node.js with Express.js
 - **Language**: TypeScript (ESM modules)
-- **Session Management**: express-session with MemoryStore (development) or connect-pg-simple (production)
+- **Session Management**: express-session with connect-pg-simple backed by the PostgreSQL pool from `DATABASE_URL`
 - **Authentication**: Session-based auth with bcrypt password hashing
 - **API Design**: RESTful JSON API under `/api` prefix
 
@@ -103,7 +103,7 @@ npm run db:push      # apply schema to a fresh development database; review any 
 npm run dev          # start the development server on port 5000
 ```
 
-The Replit database is initialized with the application schema and seeds countries, tasks, payment channels, and platform settings only when empty. Product offers are managed in the database and admin panel; startup must not seed or overwrite their names or terms. Plesk has a separate runtime environment and its database connection must be configured independently.
+The Replit database is initialized with the application schema and seeds countries, tasks, payment channels, and platform settings only when empty. Product offers are managed in the database and admin panel; startup must not insert or overwrite them. The optional `npm run db:bootstrap-vip` command inserts the initial VIP 1–VIP 8 catalog only when the products table is empty and otherwise leaves existing products untouched. Plesk has a separate runtime environment and its database connection must be configured independently.
 
 ### Checks
 ```bash

@@ -52,19 +52,17 @@ export default function BcbFarmAccountCurrent() {
         </header>
 
         <section className="account-balance-overview" aria-label="Résumé du compte">
-          <div className="account-balance-main">
+          <div className="account-balance-stat account-balance-main">
             <span>Solde du compte</span>
-            <strong>0 FCFA</strong>
+            <strong>500,00 FCFA</strong>
           </div>
-          <div className="account-balance-stats">
-            <div className="account-balance-stat">
-              <span>Revenus de la ferme</span>
-              <strong>0 FCFA</strong>
-            </div>
-            <div className="account-balance-stat">
-              <span>Revenus des commissions</span>
-              <strong>0 FCFA</strong>
-            </div>
+          <div className="account-balance-stat">
+            <span>Revenus de la ferme</span>
+            <strong>0,00 FCFA</strong>
+          </div>
+          <div className="account-balance-stat">
+            <span>Revenus des commissions</span>
+            <strong>0,00 FCFA</strong>
           </div>
         </section>
 
