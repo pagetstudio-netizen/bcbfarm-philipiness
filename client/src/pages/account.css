@@ -167,7 +167,7 @@
 
 .account-transactions h2 {
   margin: 0;
-  padding: 17px 17px 8px;
+  padding: 14px 17px 5px;
   color: #28352d;
   font-size: 17px;
   font-weight: 750;
@@ -177,9 +177,9 @@
 
 .account-transaction-actions {
   display: grid;
-  min-height: 104px;
+  min-height: 88px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  padding: 8px 12px 14px;
+  padding: 0 12px 4px;
 }
 
 .account-transaction-actions button {
@@ -188,10 +188,10 @@
   align-items: center;
   flex-direction: column;
   justify-content: center;
-  gap: 8px;
+  gap: 5px;
   border: 0;
   border-radius: 10px;
-  padding: 5px;
+  padding: 2px;
   background: transparent;
   color: #89918b;
   cursor: pointer;
@@ -221,9 +221,11 @@
 
 .account-transaction-icon img {
   display: block;
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   object-fit: contain;
+  filter: brightness(0) saturate(100%) invert(36%) sepia(37%) saturate(667%)
+    hue-rotate(107deg) brightness(91%) contrast(93%);
 }
 
 .account-transaction-icon.is-deposit svg {
@@ -238,76 +240,22 @@
 
 .account-promo {
   position: relative;
-  display: flex;
+  display: block;
+  width: 100%;
   height: auto;
   min-height: 0;
-  align-items: flex-end;
   overflow: hidden;
-  aspect-ratio: 424 / 211;
+  aspect-ratio: 900 / 471;
   border-radius: 0 0 12px 12px;
-  background: #176d49;
-  color: #fff;
+  background: transparent;
   text-decoration: none;
-  isolation: isolate;
 }
 
 .account-promo > img {
-  position: absolute;
-  z-index: -2;
-  inset: 0;
+  display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: center 46%;
-}
-
-.account-promo-shade {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background: linear-gradient(90deg, rgba(8, 68, 43, .94) 0%, rgba(8, 68, 43, .77) 41%, rgba(8, 68, 43, .08) 100%),
-    linear-gradient(0deg, rgba(5, 42, 28, .55), transparent 75%);
-}
-
-.account-promo-copy {
-  display: flex;
-  max-width: 72%;
-  flex-direction: column;
-  gap: 5px;
-  padding: 18px 14px;
-}
-
-.account-promo-copy strong {
-  font-size: 18px;
-  font-weight: 760;
-  letter-spacing: -.025em;
-  line-height: 1.2;
-}
-
-.account-promo-copy > span {
-  color: rgba(255, 255, 255, .87);
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.35;
-}
-
-.account-promo-cta {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  margin: 0 12px 20px auto;
-  border-radius: 999px;
-  padding: 8px 10px 8px 12px;
-  background: #fff;
-  color: var(--account-green-deep);
-  font-size: 11px;
-  font-weight: 750;
-  white-space: nowrap;
-}
-
-.account-promo-cta svg {
-  width: 14px;
-  height: 14px;
+  object-fit: contain;
 }
 
 .account-management {
@@ -444,6 +392,13 @@
   color: var(--account-green);
 }
 
+.account-more button > img:first-child {
+  display: block;
+  width: 19px;
+  height: 19px;
+  object-fit: contain;
+}
+
 .account-more button > svg:last-child {
   width: 17px;
   height: 17px;
@@ -465,9 +420,6 @@
     min-height: 0;
   }
 
-  .account-promo-copy {
-    padding: 23px 20px;
-  }
 }
 
 @media (max-width: 360px) {

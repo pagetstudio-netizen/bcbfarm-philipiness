@@ -204,24 +204,18 @@ export default function AccountPage() {
           <h2 id="account-transactions-title">Dépôt et retrait</h2>
           <div className="account-transaction-actions">
             <button type="button" onClick={() => navigate("/deposit")} aria-label="Effectuer un dépôt">
-              <span className="account-transaction-icon"><img src="/account-icons/deposit.png" alt="" /></span>
+              <span className="account-transaction-icon"><img src="/account-icons/deposit-action.png" alt="" /></span>
               <span>Recharger</span>
             </button>
             <button type="button" onClick={() => navigate("/withdrawal")} aria-label="Effectuer un retrait">
-              <span className="account-transaction-icon"><img src="/account-icons/withdraw.png" alt="" /></span>
+              <span className="account-transaction-icon"><img src="/account-icons/withdraw-action.png" alt="" /></span>
               <span>Retirer</span>
             </button>
           </div>
         </section>
 
-        <a className="account-promo" href="/orders" aria-label="Découvrir nos élevages et nos offres">
+        <a className="account-promo" href="/orders" aria-label="Voir les offres BCB Farm">
           <img src="/bcb-farm-home/banner-poultry.jpg" alt="Élevage de volailles BCB Farm" />
-          <span className="account-promo-shade" aria-hidden="true" />
-          <span className="account-promo-copy">
-            <strong>Au cœur de nos élevages</strong>
-            <span>Découvrez les offres BCB Farm</span>
-          </span>
-          <span className="account-promo-cta">Découvrir <ChevronRight aria-hidden="true" /></span>
         </a>
 
         <section className="account-management" aria-label="Gestion du compte">
