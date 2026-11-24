@@ -291,11 +291,7 @@ export default function CheckinGamePanel({
             </button>
           </section>
 
-          <section className="wheel-game-history" aria-labelledby="wheel-game-history-title">
-            <header>
-              <h2 id="wheel-game-history-title">Tirages récents</h2>
-              <span>Simulation</span>
-            </header>
+          <section className="wheel-game-history" aria-label="Défilement d’exemples">
             <div className="wheel-game-history-window">
               <div className="wheel-game-history-track">
                 {DEMO_ACTIVITY.map((entry) => (
