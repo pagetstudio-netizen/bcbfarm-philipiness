@@ -33,7 +33,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/history": "Mon relevé",
   "/withdrawal-history": "Relevé des retraits",
   "/deposit-orders": "Ordres de dépôt",
-  "/service": "Service client",
+  "/service": "Foire aux questions",
   "/wallet": "Compte de retrait",
   "/change-password": "Changer le mot de passe",
   "/about": "Profil de l’entreprise",

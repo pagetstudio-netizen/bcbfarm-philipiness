@@ -1,15 +1,12 @@
 .floating-page-actions {
   position: fixed;
   z-index: 40;
+  top: 50%;
   right: max(14px, calc((100vw - 512px) / 2 + 14px));
-  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
   gap: 12px;
-}
-
-.floating-page-actions--above-nav {
-  bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+  transform: translateY(-50%);
 }
 
 .floating-page-action {

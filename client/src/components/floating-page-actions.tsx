@@ -1,12 +1,12 @@
 import { useLocation } from "wouter";
 import "./floating-page-actions.css";
 
-export default function FloatingPageActions({ aboveNavigation }: { aboveNavigation: boolean }) {
+export default function FloatingPageActions() {
   const [, navigate] = useLocation();
 
   return (
     <aside
-      className={`floating-page-actions${aboveNavigation ? " floating-page-actions--above-nav" : ""}`}
+      className="floating-page-actions"
       aria-label="Raccourcis rapides"
     >
       <button

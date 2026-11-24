@@ -6,6 +6,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useToast } from "@/hooks/use-toast";
 import "./checkin-game-panel.css";
 
 interface CheckinGamePanelProps {
@@ -66,9 +67,9 @@ export default function CheckinGamePanel({
   onDismissResult,
   onPlay,
 }: CheckinGamePanelProps) {
+  const { toast } = useToast();
   const [isRulesOpen, setIsRulesOpen] = useState(false);
   const [isInvitationOpen, setIsInvitationOpen] = useState(false);
-  const [isInvitationCopied, setIsInvitationCopied] = useState(false);
   const [invitationCopyError, setInvitationCopyError] = useState(false);
   const sliceAngle = labels.length ? 360 / labels.length : 360;
   const wheelBackground = labels.length
@@ -150,7 +151,9 @@ export default function CheckinGamePanel({
       }
     }
 
-    setIsInvitationCopied(true);
+    setIsInvitationOpen(false);
+    setInvitationCopyError(false);
+    toast({ title: "Lien copié avec succès" });
   };
 
   useEffect(() => {
@@ -278,7 +281,6 @@ export default function CheckinGamePanel({
               className="wheel-game-plus"
               type="button"
               onClick={() => {
-                setIsInvitationCopied(false);
                 setInvitationCopyError(false);
                 setIsInvitationOpen(true);
               }}
@@ -395,10 +397,7 @@ export default function CheckinGamePanel({
         open={isInvitationOpen}
         onOpenChange={(open) => {
           setIsInvitationOpen(open);
-          if (!open) {
-            setIsInvitationCopied(false);
-            setInvitationCopyError(false);
-          }
+          if (!open) setInvitationCopyError(false);
         }}
       >
         <DialogContent className="wheel-game-invitation-dialog">
@@ -412,13 +411,8 @@ export default function CheckinGamePanel({
             onClick={() => void copyInvitationLink()}
             disabled={!invitationLink}
           >
-            {isInvitationCopied ? "Lien copié" : "Copier le lien d’invitation"}
+            Copier le lien d’invitation
           </button>
-          {isInvitationCopied && (
-            <p className="wheel-game-invitation-status" role="status">
-              Votre lien est prêt à être partagé.
-            </p>
-          )}
           {invitationCopyError && (
             <p className="wheel-game-invitation-status is-error" role="alert">
               La copie a échoué. Réessayez depuis la page Partage.

@@ -180,7 +180,6 @@ function AppNavigationShell() {
     "/deposits-history",
     "/withdrawal-history",
     "/about",
-    "/service",
     "/banker",
   ];
   const isAdminPanel = location === ADMIN_PATH || location.startsWith(`${ADMIN_PATH}/`);
@@ -195,6 +194,7 @@ function AppNavigationShell() {
     "/register",
     "/invitation",
     "/rejoindre",
+    "/checkin",
     "/deposit",
     "/robotpay",
     "/history",
@@ -202,6 +202,7 @@ function AppNavigationShell() {
     "/deposits-history",
     "/withdrawal-history",
     "/deposit-orders",
+    "/orders",
     "/service",
     "/invest",
     "/my-products",
@@ -216,7 +217,7 @@ function AppNavigationShell() {
     <div className="min-h-screen">
       <Router />
       {showNavigation && <BottomNav />}
-      {showFloatingActions && <FloatingPageActions aboveNavigation={showNavigation} />}
+      {showFloatingActions && <FloatingPageActions />}
     </div>
   );
 }

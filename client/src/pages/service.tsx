@@ -1,76 +1,79 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, ChevronLeft, Headphones } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { useLocation } from "wouter";
 import "./service-screenshot.css";
 
 interface LinksSettings {
   supportLink?: string;
   supportEnabled?: string | boolean;
-  groupLink?: string;
-  groupEnabled?: string | boolean;
+  channelLink?: string;
+  channelEnabled?: string | boolean;
 }
 
 function isEnabled(value?: string | boolean) {
   return value === undefined || value === true || value === "true";
 }
 
+function getWhatsAppLink(value?: string) {
+  if (!value) return undefined;
+  try {
+    const url = new URL(value);
+    const hostname = url.hostname.toLowerCase();
+    const isWhatsAppHost =
+      hostname === "wa.me" ||
+      hostname === "whatsapp.com" ||
+      hostname.endsWith(".whatsapp.com");
+    return url.protocol === "https:" && isWhatsAppHost ? url.toString() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function ServiceCard({
   kind,
-  eyebrow,
   title,
-  description,
   action,
   href,
   testId,
-  hours,
+  icon,
 }: {
   kind: "support" | "community";
-  eyebrow: string;
   title: string;
-  description: string;
   action: string;
-  href: string;
+  href?: string;
   testId: string;
-  hours?: { label: string; value: string };
+  icon: string;
 }) {
   return (
     <article className={`service-card service-card--${kind}`}>
       <div className="service-card-heading">
         <div className={`service-card-icon service-card-icon--${kind}`} aria-hidden="true">
-          {kind === "support" ? (
-            <Headphones />
-          ) : (
-            <img src="/whatsapp.svg" alt="" />
-          )}
+          <img src={icon} alt="" />
         </div>
-        <div className="service-card-titles">
-          <span className="service-card-eyebrow">{eyebrow}</span>
-          <h2>{title}</h2>
-        </div>
+        <h2>{title}</h2>
       </div>
 
-      <p className="service-card-description">{description}</p>
-
-      {hours && (
-        <>
-          <div className="service-card-divider" />
-          <div className="service-card-hours">
-            <span>{hours.label}</span>
-            <span>{hours.value}</span>
-          </div>
-        </>
+      {href ? (
+        <a
+          className="service-card-action"
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-testid={testId}
+        >
+          <span>{action}</span>
+        </a>
+      ) : (
+        <button
+          className="service-card-action is-disabled"
+          type="button"
+          disabled
+          aria-label={`${title} : lien WhatsApp non configuré`}
+          data-testid={testId}
+        >
+          <span>Lien WhatsApp non configuré</span>
+        </button>
       )}
-
-      <a
-        className="service-card-action"
-        href={href}
-        target="_blank"
-        rel="noopener noreferrer"
-        data-testid={testId}
-      >
-        <span>{action}</span>
-        <ArrowRight aria-hidden="true" />
-      </a>
     </article>
   );
 }
@@ -92,37 +95,38 @@ export default function ServicePage() {
             onClick={() => navigate("/account")}
           >
             <ChevronLeft aria-hidden="true" />
+            <span>Retour</span>
           </button>
-          <h1>Service client</h1>
+          <h1>Foire aux questions</h1>
         </header>
 
         <section className="service-client-brand" aria-label="Centre d’assistance BCB Farm">
-          <strong>BCB FARM</strong>
-          <span>Centre d’assistance</span>
+          <img src="/floating-whatsapp.png" alt="" />
+          <div>
+            <strong>Assistante WhatsApp</strong>
+            <span>Horaires : 8 h–20 h</span>
+          </div>
         </section>
 
-        <section className="service-client-contacts" aria-label="Contacts officiels">
+        <section className="service-client-contacts" aria-label="Assistante et chaîne WhatsApp">
           {isEnabled(settings?.supportEnabled) && (
             <ServiceCard
               kind="support"
-              eyebrow="BCB FARM"
-              title="Service client"
-              description="Si vous avez des questions ou besoin d’aide, n’hésitez pas à nous contacter."
-              action="Contacter le support"
-              href={settings?.supportLink || "https://t.me/sybotx"}
+              title="Assistante WhatsApp"
+              action="Écrire à l’assistante"
+              href={getWhatsAppLink(settings?.supportLink)}
               testId="button-support-link"
-              hours={{ label: "Heures d’ouverture", value: "9 h-19 h" }}
+              icon="/service-online.png"
             />
           )}
-          {isEnabled(settings?.groupEnabled) && (
+          {isEnabled(settings?.channelEnabled) && (
             <ServiceCard
               kind="community"
-              eyebrow="Telegram"
-              title="Communauté BCB Farm"
-              description="Actualités officielles, mises à jour et annonces de la communauté."
-              action="Rejoindre Telegram"
-              href={settings?.groupLink || "https://t.me/sybotx"}
-              testId="button-group-link"
+              title="Chaîne WhatsApp"
+              action="Rejoindre la chaîne"
+              href={getWhatsAppLink(settings?.channelLink)}
+              testId="button-channel-link"
+              icon="/floating-whatsapp.png"
             />
           )}
         </section>
