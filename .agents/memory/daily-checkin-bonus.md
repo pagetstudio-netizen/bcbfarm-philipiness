@@ -3,7 +3,7 @@ name: Daily check-in bonus
 description: Eligibility and accounting rules for the daily presence reward.
 ---
 
-The homepage presence button awards the amount configured in Supabase as the daily login bonus once per calendar day; its current value is 20 FCFA. A repeated claim on the same day must not credit the account again and should tell the user to return tomorrow. Keep this reward separate from fortune-wheel turns and product earnings.
+The homepage presence button awards the amount configured in the active application database as the daily login bonus once per calendar day; its current value is 20 FCFA. A repeated claim on the same day must not credit the account again and should tell the user to return tomorrow. Keep this reward separate from fortune-wheel turns and product earnings.
 
 **Why:** the user changed the daily login bonus to 20 FCFA and explicitly wants it read from the database, not hardcoded or added to the startup seed.
 

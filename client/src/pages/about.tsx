@@ -1,5 +1,6 @@
 import { Link } from "wouter";
 import { useAuth } from "@/lib/auth";
+import CompanyVideo from "@/components/company-video";
 
 export default function AboutPage() {
   const { user } = useAuth();
@@ -26,52 +27,22 @@ export default function AboutPage() {
         <section className="mt-8">
           <div className="flex items-center gap-4">
             <img
-              src="/scotgold-logo.png"
+              src="/bcb-farm-logo.png"
               alt=""
               aria-hidden="true"
               className="h-16 w-16 shrink-0 object-contain"
             />
             <h2 className="font-sans text-lg font-bold text-[#151936]">
-              Scotgold Resources Ltd.
+              BCB Farm
             </h2>
           </div>
           <p className="mt-3 text-[15px] font-bold leading-7">
-            Scotgold Resources Ltd. était une société australienne d’exploration et d’exploitation
-            aurifère, dont les activités étaient concentrées en Écosse. Son projet phare était la
-            mine d’or et d’argent de Cononish, située dans les Highlands écossais.
+            La société BCB Farm a été fondée en 2016 et est un leader dans l’élevage moderne de
+            volailles, grâce à une technologie d’élevage avancée et une chaîne de vente complète.
           </p>
         </section>
 
-        <section className="mt-9">
-          <h2 className="text-lg font-bold text-[#151936]">Enregistrement en Australie</h2>
-          <img
-            src="/scotgold-registration-certificate.jpg"
-            alt="Certificat d’enregistrement SCOTGOLD"
-            className="mt-4 block h-auto w-full object-contain"
-          />
-          <p className="mt-3 text-[15px] font-bold leading-7">
-            Les avis officiels de l’ASIC identifient l’entité suivante :
-          </p>
-          <p className="mt-3 text-[15px] font-bold leading-7">
-            <strong className="text-[#795d22]">Nom enregistré :</strong>{" "}
-            Scotgold Resources Limited
-          </p>
-          <p className="mt-2 text-[15px] font-bold leading-7">
-            <strong className="text-[#795d22]">ACN :</strong>{" "}
-            <span className="text-[#284c9b]">127 042 773</span>
-          </p>
-          <p className="mt-3 text-[15px] font-bold leading-7">
-            Consultez l’avis officiel publié par l’ASIC :
-          </p>
-          <a
-            href="https://publishednotices.asic.gov.au/browsesearch-notices/notice-details/Scotgold-Resources-Limited-In-Liquidation-127042773/d34b9fa7-2d74-4aa3-adb2-4c90a3ebcd45"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-1 inline-block font-bold text-[#2876b5] underline underline-offset-2"
-          >
-            Vérifier l’avis sur le site officiel ASIC
-          </a>
-        </section>
+        <CompanyVideo title="BCB Farm en vidéo" />
 
         <section className="mt-10">
           <h2 className="text-lg font-bold text-[#151936]">Contrat électronique de souscription</h2>
@@ -81,21 +52,7 @@ export default function AboutPage() {
           </p>
 
           <h3 className="mt-6 text-base font-bold text-[#795d22]">
-            Partie 1 — Entité citée au registre ASIC
-          </h3>
-          <div className="mt-2 space-y-3 text-[15px] font-bold leading-7">
-            <p>
-              <strong className="text-[#795d22]">Entité citée dans l’avis ASIC :</strong>{" "}
-              Scotgold Resources Limited
-            </p>
-            <p>
-              <strong className="text-[#795d22]">ACN :</strong>{" "}
-              <span className="text-[#284c9b]">127 042 773</span>
-            </p>
-          </div>
-
-          <h3 className="mt-6 text-base font-bold text-[#795d22]">
-            Partie 2 — Informations sur le membre
+            Informations sur le membre
           </h3>
           <div className="mt-2 space-y-3 text-[15px] font-bold leading-7">
             <p>

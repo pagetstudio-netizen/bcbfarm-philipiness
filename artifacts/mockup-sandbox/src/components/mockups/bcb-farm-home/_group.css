@@ -1,0 +1,15 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
+
+:root {
+  --background: 220 30% 97%;
+  --foreground: 148 20% 15%;
+  --border: 210 20% 88%;
+  --card: 0 0% 100%;
+  --card-foreground: 148 20% 15%;
+  --primary: 153 70% 31%;
+  --primary-foreground: 0 0% 100%;
+  --muted: 145 18% 93%;
+  --muted-foreground: 148 9% 42%;
+  --font-sans: "Inter", sans-serif;
+  --radius: .75rem;
+}

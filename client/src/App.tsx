@@ -13,7 +13,7 @@ import { applyPageMetadata } from "@/lib/page-metadata";
 
 const LoginPage = lazy(() => import("@/pages/login"));
 const RegisterPage = lazy(() => import("@/pages/register"));
-const HomePage = lazy(() => import("@/pages/home-dashboard"));
+const HomePage = lazy(() => import("@/pages/bcb-farm-home"));
 const TasksPage = lazy(() => import("@/pages/tasks"));
 const InvestPage = lazy(() => import("@/pages/invest"));
 const OrdersPage = lazy(() => import("@/pages/orders"));
@@ -172,7 +172,6 @@ function AppNavigationShell() {
     "/deposit",
     "/robotpay",
     "/withdrawal",
-    "/checkin",
     "/change-password",
     "/wallet",
     "/history",

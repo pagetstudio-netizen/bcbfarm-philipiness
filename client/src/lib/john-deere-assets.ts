@@ -35,14 +35,14 @@ export function getScotgoldProductImage(
   productName?: string | null,
 ) {
   const storedImage = imageUrl?.trim();
+  if (storedImage && !storedImage.startsWith("/john-deere/products/")) return storedImage;
+
   const productNumber = productName?.match(/(?:VIP|robot|scotgold)[\s_-]*(\d+)/i)?.[1];
   const namedIndex = productNumber ? Number(productNumber) - 1 : Number.NaN;
   if (Number.isInteger(namedIndex) && namedIndex >= 0) {
     const safeNamedIndex = namedIndex % SCOTGOLD_PRODUCT_IMAGES.length;
     return SCOTGOLD_PRODUCT_IMAGES[safeNamedIndex] ?? SCOTGOLD_PRODUCT_IMAGES[0];
   }
-
-  if (storedImage && !storedImage.startsWith("/john-deere/products/")) return storedImage;
 
   const idIndex = Number.isFinite(productId) && productId > 1
     ? Math.trunc(productId) - 2

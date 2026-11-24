@@ -1,48 +1,53 @@
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Check, Copy } from "lucide-react";
 import { useAuth } from "@/lib/auth";
-import { getCountryByCode } from "@/lib/countries";
-import { useLocation } from "wouter";
+import { useToast } from "@/hooks/use-toast";
+import { buildReferralLink } from "@/lib/referral-link";
 import "./team.css";
 
-type TeamLevel = 1 | 2 | 3;
-
 interface TeamStats {
-  level1Count: number;
-  level2Count: number;
-  level3Count: number;
-  totalCommission: number;
-  level1Commission: number;
-  level2Commission: number;
-  level3Commission: number;
-  level1RechargeAmount: number;
-  level2RechargeAmount: number;
-  level3RechargeAmount: number;
-  teamRechargeAmount: number;
+  level1Count?: number;
+  level2Count?: number;
+  level3Count?: number;
+  totalCommission?: number;
 }
 
-const formatWholeNumber = (value: number) =>
-  Math.round(Number(value) || 0).toLocaleString("fr-FR");
+type TeamStatsKey = keyof TeamStats;
 
-const formatAmount = (value: number, decimals = false) =>
-  new Intl.NumberFormat("fr-FR", {
-    minimumFractionDigits: decimals ? 2 : 0,
-    maximumFractionDigits: decimals ? 2 : 0,
-  }).format(Number(value) || 0);
-
-const formatRate = (value: string | undefined) => {
-  const rate = Number(value);
-  return Number.isFinite(rate)
-    ? `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 }).format(rate)}%`
-    : "—";
+const finiteValue = (value: unknown): number | null => {
+  if (value === null || value === undefined || value === "") return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
 };
+
+const formatCount = (value: number | null) =>
+  value === null ? "—" : Math.round(value).toLocaleString("fr-FR");
+
+const formatMoney = (value: number | null) =>
+  value === null
+    ? "—"
+    : `${new Intl.NumberFormat("fr-FR", {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2,
+      }).format(value)} FCFA`;
 
 export default function TeamPage() {
   const { user } = useAuth();
-  const [, navigate] = useLocation();
+  const { toast } = useToast();
+  const [copied, setCopied] = useState(false);
+  const referralCode = user?.referralCode?.trim() || "";
+
+  const invitationLink = useMemo(() => {
+    if (!referralCode || typeof window === "undefined") return "";
+    return buildReferralLink(window.location.origin, referralCode);
+  }, [referralCode]);
 
   const {
     data: stats,
+    isLoading: statsLoading,
     isError: statsError,
+    refetch: refetchStats,
   } = useQuery<TeamStats>({
     queryKey: ["/api/team/stats"],
   });
@@ -56,142 +61,162 @@ export default function TeamPage() {
 
   if (!user) return null;
 
-  const countryInfo = getCountryByCode(user.country || "TG");
-  const rawCurrency = countryInfo?.currency || "FCFA";
-  const currency = ["XOF", "XAF", "FCFA"].includes(rawCurrency) ? "FCFA" : rawCurrency;
+  const countKeys: TeamStatsKey[] = ["level1Count", "level2Count", "level3Count"];
+  const levelCounts = countKeys.map((key) => finiteValue(stats?.[key]));
+  const teamCount =
+    levelCounts.every((count) => count !== null)
+      ? levelCounts.reduce<number>((total, count) => total + (count ?? 0), 0)
+      : null;
+  const totalCommission = finiteValue(stats?.totalCommission);
 
-  const levels: TeamLevel[] = [1, 2, 3];
-  const levelStats = {
-    1: {
-      count: stats?.level1Count ?? 0,
-      commission: stats?.level1Commission ?? 0,
-      recharge: stats?.level1RechargeAmount ?? 0,
-    },
-    2: {
-      count: stats?.level2Count ?? 0,
-      commission: stats?.level2Commission ?? 0,
-      recharge: stats?.level2RechargeAmount ?? 0,
-    },
-    3: {
-      count: stats?.level3Count ?? 0,
-      commission: stats?.level3Commission ?? 0,
-      recharge: stats?.level3RechargeAmount ?? 0,
-    },
-  } satisfies Record<TeamLevel, { count: number; commission: number; recharge: number }>;
-  const levelRates = levels.map((level) =>
-    formatRate(settings?.[`level${level}Commission`]),
-  );
-  const teamSize =
-    (stats?.level1Count ?? 0) +
-    (stats?.level2Count ?? 0) +
-    (stats?.level3Count ?? 0);
-  const formatMoney = (value: number) => `${formatAmount(value, true)} ${currency}`;
+  const copyInvitationLink = async () => {
+    if (!invitationLink) return;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(invitationLink);
+      } else {
+        throw new Error("Clipboard indisponible");
+      }
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+      toast({
+        title: "Lien copié",
+        description: "Votre lien d’invitation est prêt à être partagé.",
+      });
+    } catch {
+      try {
+        const field = document.createElement("textarea");
+        field.value = invitationLink;
+        field.setAttribute("readonly", "");
+        field.style.position = "fixed";
+        field.style.opacity = "0";
+        document.body.appendChild(field);
+        field.select();
+        const succeeded = document.execCommand("copy");
+        field.remove();
+        if (!succeeded) throw new Error("Copie impossible");
+        setCopied(true);
+        window.setTimeout(() => setCopied(false), 1600);
+        toast({
+          title: "Lien copié",
+          description: "Votre lien d’invitation est prêt à être partagé.",
+        });
+      } catch {
+        toast({
+          title: "Copie impossible",
+          description: "Sélectionnez le lien affiché pour le copier manuellement.",
+          variant: "destructive",
+        });
+      }
+    }
+  };
+
+  const rates = [1, 2, 3].map((level) => {
+    const rate = finiteValue(settings?.[`level${level}Commission`]);
+    return rate === null
+      ? `N${level} : taux configuré`
+      : `N${level} : ${new Intl.NumberFormat("fr-FR", {
+          maximumFractionDigits: 2,
+        }).format(rate)} %`;
+  });
 
   return (
     <main className="team-page">
       <div className="team-page-shell">
-        <section className="team-hero" aria-labelledby="team-page-title">
-          <div className="team-hero-decoration" aria-hidden="true" />
-          <h1 className="team-hero-title" id="team-page-title">Mon équipe</h1>
-          <div className="team-hero-panels">
-            <div className="team-people-card">
-              <strong>{formatWholeNumber(teamSize)}</strong>
-              <span>Personnes</span>
+        <section className="team-summary" aria-labelledby="team-title">
+          <div className="team-summary-inset">
+            <h1 className="team-visually-hidden" id="team-title">Mon équipe</h1>
+            <div className="team-stat">
+              {statsLoading ? (
+                <span className="team-stat-value team-skeleton" aria-label="Chargement" />
+              ) : (
+                <strong className="team-stat-value" data-testid="team-member-count">
+                  {formatCount(teamCount)}
+                </strong>
+              )}
+              <span className="team-stat-label">Taille de l&apos;équipe</span>
             </div>
-            <div className="team-hero-summaries">
-              <div className="team-summary-card">
-                <strong>{formatMoney(stats?.totalCommission ?? 0)}</strong>
-                <span>Revenus totaux</span>
-              </div>
-              <div className="team-summary-card">
-                <strong>{formatMoney(stats?.teamRechargeAmount ?? 0)}</strong>
-                <span>Recharge</span>
-              </div>
+            <span className="team-stat-divider" aria-hidden="true" />
+            <div className="team-stat">
+              {statsLoading ? (
+                <span className="team-stat-value team-skeleton" aria-label="Chargement" />
+              ) : (
+                <strong className="team-stat-value" data-testid="team-total-commission">
+                  {formatMoney(totalCommission)}
+                </strong>
+              )}
+              <span className="team-stat-label">Revenu total</span>
             </div>
           </div>
         </section>
 
-        <section className="team-levels" aria-labelledby="team-levels-title">
-          <h2 className="team-section-title" id="team-levels-title">Taille de l’équipe</h2>
-          <div className="team-level-list">
-            {levels.map((level) => {
-              const current = levelStats[level];
-              return (
-                <button
-                  key={level}
-                  type="button"
-                  className="team-level-card"
-                  onClick={() => navigate(`/team-details?level=${level}`)}
-                  aria-label={`Voir les détails du niveau ${level}`}
-                  data-testid={`team-level-card-${level}`}
-                >
-                  <span className="team-level-card-header">
-                    <img
-                      src={`/scotgold-team/level-${level}.png`}
-                      alt=""
-                      aria-hidden="true"
-                    />
-                    <span className="team-level-name">Niveau {level}</span>
-                    <span className="team-level-rate">
-                      {formatRate(settings?.[`level${level}Commission`])}
-                    </span>
-                  </span>
-                  <span className="team-level-card-body">
-                    <span className="team-level-metric">
-                      <strong>{formatWholeNumber(current.count)}</strong>
-                      <span>Personnes</span>
-                    </span>
-                    <span className="team-level-metric">
-                      <strong>{formatMoney(current.recharge)}</strong>
-                      <span>Recharge</span>
-                    </span>
-                    <span className="team-level-metric">
-                      <strong>{formatMoney(current.commission)}</strong>
-                      <span>Revenus</span>
-                    </span>
-                  </span>
-                </button>
-              );
-            })}
+        {statsError && (
+          <div className="team-data-error" role="alert">
+            <p>Les résultats de votre équipe ne sont pas disponibles pour le moment.</p>
+            <button type="button" onClick={() => void refetchStats()}>
+              Réessayer
+            </button>
           </div>
+        )}
+
+        {settingsError && (
+          <p className="team-settings-note" role="status">
+            Les taux par niveau ne peuvent pas être affichés actuellement.
+          </p>
+        )}
+
+        <section className="team-referral" aria-labelledby="team-referral-title">
+          <div className="team-referral-copy">
+            <h2 id="team-referral-title">Code d&apos;invitation de compte</h2>
+            <strong className="team-referral-code">
+              {referralCode || "Code indisponible"}
+            </strong>
+          </div>
+          <button
+            className="team-copy-button"
+            type="button"
+            onClick={() => void copyInvitationLink()}
+            disabled={!invitationLink}
+            aria-label={copied ? "Lien copié" : "Copier le lien d’invitation"}
+          >
+            {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+            <span>{copied ? "Lien copié" : "Copier le lien"}</span>
+          </button>
         </section>
 
         <section className="team-guide" aria-labelledby="team-guide-title">
-          <h2 className="team-section-title" id="team-guide-title">
-            Créez rapidement votre équipe
+          <h2 id="team-guide-title">
+            Faites la promotion de votre ferme pour un revenu supplémentaire :
           </h2>
-          <article className="team-guide-card">
-            <h3>Pourquoi créer une équipe&nbsp;?</h3>
-            <p>
-              Taux de commission de l’équipe : ({levelRates.join(" · ")})
-            </p>
-            <p>
-              Invitez vos amis à rejoindre votre équipe grâce à votre lien exclusif&nbsp;!
-            </p>
-            <p>Méthodes de partage :</p>
-            <p>
-              1. Copiez votre lien exclusif et envoyez-le à vos amis pour qu’ils rejoignent
-              votre équipe. Vous recevez une commission sur leur premier achat payé d’un
-              produit à gains quotidiens, selon leur niveau.
-            </p>
-            <p>
-              2. Partagez votre lien dans vos groupes WhatsApp, Instagram, X, Facebook ou
-              ailleurs. Les commissions sont calculées selon les conditions du programme.
-            </p>
-            <p>Par exemple :</p>
-            <p>
-              Si un membre de niveau 1 effectue un premier achat payé d’un produit à gains quotidiens
-              de 4 000&nbsp;FCFA, la commission est calculée au taux du niveau 1 affiché
-              ci-dessus.
-            </p>
-          </article>
+          <ol>
+            <li>
+              Copiez votre lien d&apos;invitation et partagez-le avec vos proches. Ils
+              pourront l&apos;utiliser lors de la création de leur compte.
+            </li>
+            <li>
+              Une inscription seule ne donne pas droit à un tour de roulette. Les tours
+              sont accordés lorsqu&apos;un filleul réalise un achat admissible, ou par
+              attribution d&apos;un administrateur.
+            </li>
+            <li>
+              La commission est versée uniquement sur le premier achat payé d&apos;un
+              produit stable par votre filleul. Le taux appliqué dépend du niveau et
+              des paramètres en vigueur.
+            </li>
+            <li>
+              Les taux affichés pour les niveaux de votre équipe sont configurables :
+              {` ${rates.join(" · ")}.`}
+            </li>
+            <li>
+              Les achats suivants ne génèrent pas de commission de parrainage. Aucun
+              revenu journalier récurrent n&apos;est promis par ce programme.
+            </li>
+            <li>
+              Consultez les résultats réels de votre équipe dans le résumé ci-dessus.
+              Les commissions dépendent des achats éligibles et des taux configurés.
+            </li>
+          </ol>
         </section>
-
-        {(statsError || settingsError) && (
-          <p className="team-page-error" role="status">
-            Certaines données de l’équipe ne sont pas disponibles pour le moment.
-          </p>
-        )}
       </div>
     </main>
   );

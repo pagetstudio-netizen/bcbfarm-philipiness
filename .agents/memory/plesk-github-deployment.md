@@ -9,4 +9,4 @@ The user configures required secret values themselves through the Secrets panel.
 
 **Why:** Plesk does not automatically see the Replit workspace build, and missing configuration causes deployment errors. The user will configure secret values themselves and explicitly asked not to be asked for them.
 
-**How to apply:** Keep `dist` tracked for Plesk pulls, use `/dist/public` as the document root relative to the application root, use `dist/index.cjs` as the startup file, and use configured secret values such as `SUPABASE_DATABASE_URL` and `SESSION_SECRET` without displaying or requesting their contents.
+**How to apply:** Keep `dist` tracked for Plesk pulls, use `/dist/public` as the document root relative to the application root, use `dist/index.cjs` as the startup file, and verify Plesk's own database and session-secret configuration without displaying or requesting secret contents.

@@ -7,6 +7,7 @@ Scotgold Resources Ltd. est une société d’exploration et d’exploitation au
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
+Complete already-open work directly when its requirements are clear. Do not create additional project tasks or ask follow-up questions for requirements already provided.
 
 ## System Architecture
 
@@ -65,9 +66,9 @@ Preferred communication style: Simple, everyday language.
 ## External Dependencies
 
 ### Database
-- **Application database**: Supabase PostgreSQL via `SUPABASE_DATABASE_URL`, the sole database used by both Replit and Plesk deployments.
-- Plesk has its own runtime environment, so configure the same Supabase connection there; it does not use a separate production database.
-- Do not run the legacy Supabase migration script that truncates destination tables.
+- **Application database for now**: Replit-managed PostgreSQL via `DATABASE_URL`.
+- No Supabase database is configured for this project. Do not assume one exists or run legacy Supabase migration scripts; connect Supabase only if the user requests it later.
+- Plesk has a separate runtime environment. Confirm its database connection separately; do not assume it automatically shares Replit's development database.
 - **Drizzle ORM**: Type-safe database queries and schema management
 
 ### Frontend Libraries
@@ -86,13 +87,13 @@ Preferred communication style: Simple, everyday language.
 - **TypeScript**: Type checking across full stack
 
 ### Environment Variables Required
-- `SUPABASE_DATABASE_URL`: PostgreSQL connection to the sole application database; configure it in each runtime environment
+- `DATABASE_URL`: Replit-managed PostgreSQL connection in the Replit runtime; Plesk needs its own configured database connection when deployed
 - `SESSION_SECRET`: Secret for session encryption (required)
 
 ## Running on Replit
 
 ### Prerequisites
-- Keep `SUPABASE_DATABASE_URL` configured in Replit and Plesk; both deployments use the same Supabase database.
+- Use Replit's provisioned PostgreSQL through `DATABASE_URL`; do not require `SUPABASE_DATABASE_URL`.
 - `SESSION_SECRET` is configured as a Replit Secret.
 
 ### First-time setup
@@ -102,7 +103,7 @@ npm run db:push      # apply schema to a fresh development database; review any 
 npm run dev          # start the development server on port 5000
 ```
 
-The Supabase database is initialized with the application schema and seeds countries, tasks, payment channels, and platform settings only when empty. Product offers are managed in the database and admin panel; startup must not seed or overwrite their names or terms. Plesk has a separate runtime environment but uses the same Supabase database.
+The Replit database is initialized with the application schema and seeds countries, tasks, payment channels, and platform settings only when empty. Product offers are managed in the database and admin panel; startup must not seed or overwrite their names or terms. Plesk has a separate runtime environment and its database connection must be configured independently.
 
 ### Checks
 ```bash

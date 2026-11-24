@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { getCountryByCode } from "@/lib/countries";
 import {
   FORTUNE_WHEEL_PRIZES,
   getFortuneWheelLossRotationDegrees,
   getFortuneWheelRotationDegrees,
 } from "@shared/fortune-wheel";
-import CheckinGameVisual from "./checkin-game-visual";
+import CheckinGamePanel from "./checkin-game-panel";
 
 interface FortuneWheelStatus {
   availableSpins: number;
@@ -140,10 +141,15 @@ export default function CheckinPage() {
     (statusQuery.isError
       ? "Impossible de vérifier vos tours gratuits pour le moment."
       : null);
+  const currency = getCountryByCode(user.country)?.currency || "XOF";
+  const currencyLabel = /^(XOF|XAF|FCFA)$/i.test(currency) ? "FCFA" : currency;
+  const accountBalance = Number(user.balance);
 
   return (
-    <CheckinGameVisual
+    <CheckinGamePanel
       labels={[...FORTUNE_WHEEL_PRIZES]}
+      accountBalance={Number.isFinite(accountBalance) ? accountBalance : 0}
+      currencyLabel={currencyLabel}
       wheelRotationDegrees={wheelRotationDegrees}
       isSpinning={isSpinning}
       isClaiming={claimMutation.isPending || statusQuery.isLoading}

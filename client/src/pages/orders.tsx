@@ -1,157 +1,179 @@
-import { useState } from "react";
+import { useMemo } from "react";
 import { useAuth } from "@/lib/auth";
 import { useQuery } from "@tanstack/react-query";
-import { Skeleton } from "@/components/ui/skeleton";
-import { getScotgoldProductDisplayName, getScotgoldProductImage } from "@/lib/john-deere-assets";
+import { ArrowLeft, Loader2 } from "lucide-react";
+import { useLocation } from "wouter";
+import type { Product } from "@shared/schema";
 import EmptyState from "@/components/empty-state";
+import { getCountryByCode } from "@/lib/countries";
+import "./orders.css";
+
+interface PurchasedProduct {
+  id: number;
+  productId: number;
+  purchasedAt: string;
+  daysRemaining: number;
+  totalEarned: string | number;
+  totalReturn?: string | number;
+  status: "active" | "completed" | string;
+  product: Product | null;
+}
+
+function amount(value: string | number | null | undefined) {
+  const number = Number(value);
+  return Math.round(Number.isFinite(number) ? number : 0).toLocaleString("fr-FR");
+}
+
+function purchaseDate(value: string | null | undefined) {
+  if (!value) return "Date indisponible";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Date indisponible";
+
+  return new Intl.DateTimeFormat("fr-FR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  }).format(date).replaceAll("/", "-");
+}
+
+function hoursSince(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return 0;
+  return Math.max(0, Math.floor((Date.now() - date.getTime()) / 3_600_000));
+}
+
+function PurchasedProductCard({ item, currencyLabel }: { item: PurchasedProduct; currencyLabel: string }) {
+  const product = item.product;
+  const name = product?.name?.trim() || "Produit acheté";
+  const cycleDays = Math.max(0, Number(product?.cycleDays) || 0);
+  const daysRemaining = Math.max(0, Number(item.daysRemaining) || 0);
+  const daysCompleted = Math.min(cycleDays, Math.max(0, cycleDays - daysRemaining));
+  const dailyEarnings = product?.dailyEarnings ?? 0;
+  const totalReturn = item.totalReturn ?? product?.totalReturn ?? 0;
+  const purchasePrice = product?.price ?? 0;
+  const totalEarned = item.totalEarned ?? 0;
+  const isActive = item.status === "active";
+  const imageUrl = product?.imageUrl?.trim() || "/bcb-farm-logo.png";
+
+  return (
+    <article className="orders-product-card" data-testid={`order-card-${item.id}`}>
+      <div className="orders-product-main">
+        <time className="orders-purchase-date" dateTime={item.purchasedAt}>
+          {purchaseDate(item.purchasedAt)}
+        </time>
+
+        <div className="orders-metrics" aria-label="Détails financiers du produit">
+          <div className="orders-metric">
+            <strong>{amount(dailyEarnings)} <small>{currencyLabel}</small></strong>
+            <span>Gain quotidien</span>
+          </div>
+          <div className="orders-metric">
+            <strong>{amount(totalReturn)} <small>{currencyLabel}</small></strong>
+            <span>Gain total prévu</span>
+          </div>
+          <div className="orders-metric">
+            <strong>{amount(purchasePrice)} <small>{currencyLabel}</small></strong>
+            <span>Prix d’achat</span>
+          </div>
+        </div>
+
+        <div className="orders-product-details">
+          <div className="orders-product-image">
+            <img
+              src={imageUrl}
+              alt={name}
+              loading="lazy"
+              onError={(event) => {
+                event.currentTarget.onerror = null;
+                event.currentTarget.src = "/bcb-farm-logo.png";
+              }}
+            />
+          </div>
+          <div className="orders-product-copy">
+            <h2>{name}</h2>
+            <p className={`orders-status ${isActive ? "is-active" : "is-completed"}`}>
+              {isActive ? `En cours depuis ${amount(hoursSince(item.purchasedAt))} heures` : "Cycle terminé"}
+            </p>
+          </div>
+          <span className={`orders-status-badge ${isActive ? "is-active" : "is-completed"}`}>
+            {isActive ? "En cours" : "Terminé"}
+          </span>
+        </div>
+      </div>
+
+      <footer className="orders-product-footer">
+        <span>Durée : {daysCompleted} / {cycleDays} jours</span>
+        <span>Gains cumulés : {amount(totalEarned)} {currencyLabel}</span>
+      </footer>
+    </article>
+  );
+}
 
 export default function OrdersPage() {
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState<"active" | "completed">("active");
-
-  const { data: userProducts, isLoading } = useQuery<any[]>({
+  const [, navigate] = useLocation();
+  const {
+    data: userProducts,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery<PurchasedProduct[]>({
     queryKey: ["/api/user/products"],
   });
 
+  const purchases = useMemo(
+    () => [...(userProducts ?? [])].sort(
+      (first, second) => new Date(second.purchasedAt).getTime() - new Date(first.purchasedAt).getTime(),
+    ),
+    [userProducts],
+  );
+
   if (!user) return null;
-
-  const getProductImage = (
-    imageUrl: string | null | undefined,
-    productId: number,
-    productName?: string | null,
-  ) => getScotgoldProductImage(imageUrl, productId, productName);
-
-  const filteredProducts = userProducts?.filter((up: any) => 
-    activeTab === "active" ? up.status === "active" : up.status !== "active"
-  ) || [];
+  const currency = getCountryByCode(user.country)?.currency || "XOF";
+  const currencyLabel = /^(XOF|XAF|FCFA)$/i.test(currency) ? "FCFA" : currency;
 
   return (
-    <div className="flex flex-col min-h-full bg-white">
-      <header className="px-4 py-3 border-b">
-        <h1 className="text-lg font-semibold text-gray-800 text-center">Mes commandes</h1>
-      </header>
+    <main className="orders-page">
+      <div className="orders-screen">
+        <header className="orders-header">
+          <button
+            type="button"
+            className="orders-back"
+            onClick={() => navigate("/")}
+            aria-label="Retour à l’accueil"
+          >
+            <ArrowLeft aria-hidden="true" />
+            <span>Retour</span>
+          </button>
+          <h1>Mes produits</h1>
+          <span aria-hidden="true" />
+        </header>
 
-      <div className="flex border-b">
-        <button
-          onClick={() => setActiveTab("active")}
-          className={`flex-1 flex items-center justify-center gap-2 py-3 text-sm font-medium transition-colors ${
-            activeTab === "active"
-              ? "text-[#2196F3] border-b-2 border-[#2196F3]"
-              : "text-gray-500"
-          }`}
-          data-testid="orders-tab-active"
-        >
-          <span className="w-2 h-2 rounded-full bg-[#2196F3]"></span>
-          En cours
-        </button>
-        <button
-          onClick={() => setActiveTab("completed")}
-          className={`flex-1 flex items-center justify-center gap-2 py-3 text-sm font-medium transition-colors ${
-            activeTab === "completed"
-              ? "text-gray-700 border-b-2 border-gray-500"
-              : "text-gray-500"
-          }`}
-          data-testid="orders-tab-completed"
-        >
-          <span className="text-gray-400">&#10003;</span>
-          Termine
-        </button>
+        <section className="orders-product-list" aria-label="Produits achetés">
+          {isLoading ? (
+            <div className="orders-loading" role="status" aria-label="Chargement des produits achetés">
+              <Loader2 className="h-8 w-8 animate-spin" />
+              <span>Chargement de vos produits…</span>
+            </div>
+          ) : isError ? (
+            <div className="orders-error" role="alert">
+              <p>Impossible de charger vos produits achetés.</p>
+              <button type="button" onClick={() => void refetch()}>Réessayer</button>
+            </div>
+          ) : purchases.length ? (
+            purchases.map((item) => (
+              <PurchasedProductCard key={item.id} item={item} currencyLabel={currencyLabel} />
+            ))
+          ) : (
+            <EmptyState className="orders-empty">
+              <p>Vous n’avez pas encore acheté de produit.</p>
+            </EmptyState>
+          )}
+        </section>
       </div>
-
-      <div className="bg-orange-50 p-3 mx-4 mt-3 rounded-lg">
-        <p className="text-xs text-orange-700 leading-relaxed">
-          Les gains sont crédités toutes les 24 heures. Les gains des produits d’activité sont versés à l’échéance.
-        </p>
-        <p className="text-xs text-orange-700 leading-relaxed mt-1">
-          Vous pouvez acheter plusieurs machines pour augmenter vos revenus.
-        </p>
-      </div>
-
-      <div className="flex-1 overflow-y-auto pb-20 px-4 pt-4">
-        {isLoading ? (
-          <div className="space-y-4">
-            {Array(3).fill(0).map((_, i) => (
-              <Skeleton key={i} className="h-32 w-full rounded-xl" />
-            ))}
-          </div>
-        ) : filteredProducts.length > 0 ? (
-          <div className="space-y-4">
-            {filteredProducts.map((up: any, index: number) => {
-              const totalEarned = Number(up.totalEarned || 0);
-              const productName = getScotgoldProductDisplayName(
-                up.productId || index + 1,
-                up.product?.purchaseProductName ?? up.product?.name,
-              );
-              const purchaseDateTime = up.purchasedAt ? new Date(up.purchasedAt) : null;
-              const purchaseDate = purchaseDateTime ? purchaseDateTime.toLocaleDateString('fr-FR') : '-';
-              const purchaseTime = purchaseDateTime ? purchaseDateTime.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '-';
-              
-              return (
-                <div 
-                  key={up.id} 
-                  className="bg-white rounded-xl p-4 shadow-sm border"
-                  data-testid={`order-card-${up.id}`}
-                >
-                  <div className="flex items-start gap-4">
-                    <div className="w-24 h-24 flex-shrink-0">
-                      <img 
-                        src={getProductImage(up.product?.imageUrl, up.productId || index + 1, up.product?.name)}
-                        alt={productName}
-                        className="w-full h-full object-cover rounded-lg"
-                      />
-                    </div>
-
-                    <div className="flex-1 min-w-0">
-                      <div className="flex justify-between items-start mb-2">
-                        <p className="text-red-500 font-bold text-sm">
-                          {productName}
-                        </p>
-                        <span className={`px-2 py-0.5 text-[11px] font-semibold rounded ${
-                          up.status === 'active' 
-                            ? 'bg-green-100 text-green-600' 
-                            : 'bg-gray-100 text-gray-600'
-                        }`}>
-                          {up.status === 'active' ? 'Actif' : 'Termine'}
-                        </span>
-                      </div>
-                      
-                      <div className="space-y-0.5 text-[12px]">
-                        <p className="text-gray-600">
-                          Prix : <span className="text-orange-500 font-medium">{up.product?.price?.toLocaleString() || 0} Fcfa</span>
-                        </p>
-                        <p className="text-gray-600">
-                          Gain/jour (calcul) : <span className="text-green-500 font-medium">{up.product?.dailyEarnings?.toLocaleString() || 0} Fcfa</span>
-                        </p>
-                        <p className="text-gray-600">
-                          Duree : <span className="text-orange-500 font-medium">{up.product?.cycleDays || 0} Jours</span>
-                        </p>
-                        <p className="text-gray-600">
-                          Jours restants : <span className="text-[#2196F3] font-medium">{up.daysRemaining || 0}</span>
-                        </p>
-                        <p className="text-gray-600">
-                          {up.status === "active"
-                            ? up.product?.productType === "stable"
-                              ? "Gains crédités / cumulés"
-                              : "Gains accumulés (versés à l’échéance)"
-                            : "Gains versés"} :{" "}
-                          <span className="text-green-600 font-bold">{totalEarned.toLocaleString()} Fcfa</span>
-                        </p>
-                        <p className="text-gray-600">
-                          Date : <span className="text-gray-700 font-medium">{purchaseDate}</span> a <span className="text-gray-700 font-medium">{purchaseTime}</span>
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-           <EmptyState className="text-center py-10 flex flex-col items-center gap-2">
-            <p className="text-gray-500 font-medium">Aucun contenu pour le moment !</p>
-           </EmptyState>
-        )}
-      </div>
-    </div>
+    </main>
   );
 }

@@ -1,15 +1,14 @@
 - [WestPay Integration](westpay-integration.md) — Redirect-based deposit flow + HMAC webhook; per-country API keys for withdrawals; secrets only (never in code/DB).
 - [SendavaPay integration](sendavapay-integration.md) — Payin deposit flow: backend creates+initiates, user phone auto-used, OTP/redirect handled, webhook HMAC verified.
 - [Imported database setup](imported-database-setup.md) — Preserve an existing Replit session table when applying a first-run Drizzle schema.
-- [Database hosting choice](database-hosting-choice.md) — Supabase is the only application database for both Replit and Plesk.
-- [Platform setting source](platform-setting-source.md) — Keep business settings in Supabase; global withdrawal suspension requires a stored admin message and server enforcement.
+- [Platform setting source](platform-setting-source.md) — Keep business settings in the active application database; global withdrawal suspension requires a stored admin message and server enforcement.
 - [Startup database safety](startup-database-safety.md) — Never drop tables or columns from startup seeding; gate destructive maintenance scripts behind explicit review.
 - [Plesk GitHub deployment](plesk-github-deployment.md) — Plesk pulls dist; the user manages secret values and must not be asked to share them.
 - [Login privacy](login-privacy.md) — Do not persist passwords or phone numbers in browser storage; privacy scans classify remembered phone numbers as sensitive.
 - [Brand theme isolation](brand-theme-isolation.md) — Apply Scotgold branding throughout the app except `/robotpay`; preserve RobotPay’s original theme.
 - [Dashboard language and catalog](dashboard-language-and-catalog.md) — Keep French UI, page-name-only titles, English meta descriptions, and the five French tabs.
 - [Company profile and contract](company-profile-and-contract.md) — Use the referral code for the member number and make only the exact profile-page edits requested.
-- [Chad availability copy](chad-availability-copy.md) — Welcome popup should say the platform is available in Chad; do not change country support settings.
+- [Chad availability copy](chad-availability-copy.md) — Welcome popup should say the platform is available in Chad; keep country and operator availability database-managed.
 - [WhatsApp popup content](whatsapp-brand-icon.md) — Text or image overrides change only the popup body; restoring defaults must preserve the WhatsApp button and destination.
 - [Home transaction showcase](home-transaction-showcase.md) — Keep the scrolling homepage transaction sample visibly fictional, English, FCFA-only, and isolated from live account data.
 - [Scotgold product artwork](robot-product-art.md) — Use the authorized Scotgold logo and gold imagery for the brand and customer-facing product offers.
@@ -28,7 +27,7 @@
 - [Screenshot artwork extraction](screenshot-artwork-extraction.md) — Crop distinctive artwork from original captures, isolate its silhouette, and animate surrounding layers separately.
 - [Fortune wheel artwork](fortune-wheel-artwork.md) — Use the real wheel artwork from the user’s reference instead of CSS-drawn coin or GO graphics.
 - [Fortune wheel turns](fortune-wheel-spins.md) — Turns come from qualifying referred-user stable purchases or admin grants; prizes credit the deposit balance, not check-in.
-- [Daily check-in bonus](daily-checkin-bonus.md) — The presence button awards 50 FCFA once per day; keep it separate from wheel turns and product earnings.
+- [Daily check-in bonus](daily-checkin-bonus.md) — The presence button awards the database-configured amount once per day; keep it separate from wheel turns and product earnings.
 - [Withdrawal account editing](withdrawal-account-editing.md) — Each user has one editable primary withdrawal account; keep operators sourced from Admin-configured countries.
 - [Activity product launch clocks](activity-product-launch-clocks.md) — TG, BF, and CI share local time; BJ, CM, and NE launch one hour ahead.
 - [Activity product purchase rules](activity-product-purchase-rules.md) — Require a paid stable purchase and cap activity price at the highest single stable purchase; enforce stock and launch limits.
@@ -39,7 +38,7 @@
 - [Product payout policy](product-payout-policy.md) — Keep 24-hour payout wording clear and avoid the user-facing “stable” label; preserve payout limits.
 - [Unified balance](balance-separation.md) — Keep one spendable total; exclude unqualified signup bonuses only from the admin platform-balance statistic.
 - [Authentication viewport](authentication-viewport.md) — Keep auth screens fixed; preserve Admin-configured countries, the shared selector, supplied icons, and server-verified login/signup codes.
-- [Product catalog source](product-catalog-source.md) — Product names and financial terms come from the database; startup must not restore hardcoded catalog values.
+- [Product catalog source](product-catalog-source.md) — The database owns product terms; only bootstrap a catalog once when the user explicitly requests it.
 - [Product purchase confirmation](product-purchase-confirmation.md) — Product-buy confirmations use the compact white NON/OUI dialog; leave unrelated white dialogs unchanged.
 - [Product per-user limit](product-per-user-limit.md) — Optional one-purchase-per-user cap; unrestricted while off and show “Stock épuisé” only after a customer reaches it.
 - [Admin audit visibility](admin-audit-visibility.md) — Super admins need a restricted journal showing non-super-admin actions, actor identity, and account details.
@@ -48,3 +47,5 @@
 - [Weekly team bonus](weekly-team-bonus.md) — Admin-triggered bonus uses paid product purchases by direct referrals, from the last confirmed payout.
 - [Payment finalization security](payment-finalization-security.md) — Bind payment actions to the owner and finalize deposit or withdrawal state and balance effects atomically.
 - [Manual deposit references](manual-deposit-reference-notifications.md) — Number-based manual deposits require a transaction reference, no screenshot, and notify the configured Telegram group.
+- [Bottom navigation scope](bottom-navigation-scope.md) — Preserve the existing five tabs, labels, and icons; change only requested destinations or behavior.
+- [Existing task workflow](existing-task-workflow.md) — Complete clearly specified open work directly; do not create extra project tasks or repeat answered questions.
