@@ -91,9 +91,13 @@ export default function TeamPage() {
         field.style.position = "fixed";
         field.style.opacity = "0";
         document.body.appendChild(field);
-        field.select();
-        const succeeded = document.execCommand("copy");
-        field.remove();
+        let succeeded = false;
+        try {
+          field.select();
+          succeeded = document.execCommand("copy");
+        } finally {
+          field.remove();
+        }
         if (!succeeded) throw new Error("Copie impossible");
         setCopied(true);
         window.setTimeout(() => setCopied(false), 1600);
@@ -194,9 +198,11 @@ export default function TeamPage() {
               pourront l&apos;utiliser lors de la création de leur compte.
             </li>
             <li>
-              Une inscription seule ne donne pas droit à un tour de roulette. Les tours
-              sont accordés lorsqu&apos;un filleul réalise un achat admissible, ou par
-              attribution d&apos;un administrateur.
+              Un achat payé d&apos;un produit stable, hors produit attribué par un
+              administrateur, donne un tour à l&apos;acheteur. Son parrain en reçoit un
+              uniquement lors de son premier achat payé d&apos;un produit stable. Les
+              produits gratuits et les produits d&apos;activité ne donnent pas de tour;
+              un administrateur peut aussi en attribuer.
             </li>
             <li>
               La commission est versée uniquement sur le premier achat payé d&apos;un
