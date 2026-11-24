@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Check, Copy } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { useToast } from "@/hooks/use-toast";
 import { buildReferralLink } from "@/lib/referral-link";
@@ -115,14 +114,14 @@ export default function TeamPage() {
     }
   };
 
-  const rates = [1, 2, 3].map((level) => {
-    const rate = finiteValue(settings?.[`level${level}Commission`]);
-    return rate === null
-      ? `N${level} : taux configuré`
-      : `N${level} : ${new Intl.NumberFormat("fr-FR", {
-          maximumFractionDigits: 2,
-        }).format(rate)} %`;
-  });
+  const depositCommissionRate = settings
+    ? finiteValue(settings.depositCommissionLevel1 ?? "5")
+    : null;
+  const formattedDepositCommissionRate =
+    depositCommissionRate === null
+      ? null
+      : new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 })
+          .format(depositCommissionRate);
 
   return (
     <main className="team-page">
@@ -165,7 +164,7 @@ export default function TeamPage() {
 
         {settingsError && (
           <p className="team-settings-note" role="status">
-            Les taux par niveau ne peuvent pas être affichés actuellement.
+            Le taux de commission sur les dépôts ne peut pas être affiché actuellement.
           </p>
         )}
 
@@ -183,43 +182,40 @@ export default function TeamPage() {
             disabled={!invitationLink}
             aria-label={copied ? "Lien copié" : "Copier le lien d’invitation"}
           >
-            {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
             <span>{copied ? "Lien copié" : "Copier le lien"}</span>
           </button>
         </section>
 
         <section className="team-guide" aria-labelledby="team-guide-title">
           <h2 id="team-guide-title">
-            Faites la promotion de votre ferme pour un revenu supplémentaire :
+            Gagnez un revenu supplémentaire en faisant la promotion de votre ferme :
           </h2>
           <ol>
             <li>
-              Copiez votre lien d&apos;invitation et partagez-le avec vos proches. Ils
-              pourront l&apos;utiliser lors de la création de leur compte.
+              Copiez votre lien de parrainage et partagez-le avec vos amis ; ils
+              deviendront vos filleuls.
             </li>
             <li>
-              Un achat payé d&apos;un produit stable, hors produit attribué par un
-              administrateur, donne un tour à l&apos;acheteur. Son parrain en reçoit un
-              uniquement lors de son premier achat payé d&apos;un produit stable. Les
-              produits gratuits et les produits d&apos;activité ne donnent pas de tour;
-              un administrateur peut aussi en attribuer.
+              Pour chaque filleul qui ouvre un compte AnuFarm, vous recevrez une
+              chance de gagner au tirage au sort.
             </li>
             <li>
-              La commission est versée uniquement sur le premier achat payé d&apos;un
-              produit stable par votre filleul. Le taux appliqué dépend du niveau et
-              des paramètres en vigueur.
+              Vous recevrez une prime supplémentaire de 500 à 30 000 francs
+              lorsqu’une personne que vous aurez parrainée investira dans des
+              produits avicoles.
             </li>
             <li>
-              Les taux affichés pour les niveaux de votre équipe sont configurables :
-              {` ${rates.join(" · ")}.`}
+              {formattedDepositCommissionRate === null
+                ? "La commission sur les dépôts suit le taux configuré."
+                : `Vous recevrez également une commission de ${formattedDepositCommissionRate} % sur les dépôts.`}
             </li>
             <li>
-              Les achats suivants ne génèrent pas de commission de parrainage. Aucun
-              revenu journalier récurrent n&apos;est promis par ce programme.
+              Dès maintenant, vous recevrez un bonus quotidien de 2 %.
             </li>
             <li>
-              Consultez les résultats réels de votre équipe dans le résumé ci-dessus.
-              Les commissions dépendent des achats éligibles et des taux configurés.
+              Par la suite, vous continuerez à percevoir des commissions et des
+              dividendes tant que vos clients continueront d&apos;investir dans des
+              produits.
             </li>
           </ol>
         </section>

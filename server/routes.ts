@@ -685,6 +685,7 @@ const PUBLIC_SETTING_KEYS = new Set([
   "disableSundayWithdrawals",
   "maxWithdrawalsPerDay", "withdrawalStartHour", "withdrawalEndHour",
   "level1Commission", "level2Commission", "level3Commission",
+  "depositCommissionLevel1",
   "sendavapayEnabled", "sendavapayChannelName",
   "westpayEnabled", "westpayChannelName", "westpayCountries",
   "ppayprosPayinEnabled", "ppayprosPayinCountries", "ppayprosPayoutEnabled",

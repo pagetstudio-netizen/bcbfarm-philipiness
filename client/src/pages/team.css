@@ -131,7 +131,6 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  gap: 7px;
   padding: 7px 15px;
   border: 0;
   border-radius: 999px;
@@ -146,12 +145,6 @@
   white-space: nowrap;
   transition: transform 150ms ease, filter 150ms ease;
   -webkit-tap-highlight-color: transparent;
-}
-
-.team-copy-button svg {
-  width: 16px;
-  height: 16px;
-  stroke-width: 2.2;
 }
 
 .team-copy-button:hover:not(:disabled) {
