@@ -3,6 +3,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { getCountryByCode } from "@/lib/countries";
+import { buildReferralLink } from "@/lib/referral-link";
 import {
   FORTUNE_WHEEL_PRIZES,
   getFortuneWheelLossRotationDegrees,
@@ -144,12 +145,16 @@ export default function CheckinPage() {
   const currency = getCountryByCode(user.country)?.currency || "XOF";
   const currencyLabel = /^(XOF|XAF|FCFA)$/i.test(currency) ? "FCFA" : currency;
   const accountBalance = Number(user.balance);
+  const invitationLink = user.referralCode
+    ? buildReferralLink(window.location.origin, user.referralCode)
+    : "";
 
   return (
     <CheckinGamePanel
       labels={[...FORTUNE_WHEEL_PRIZES]}
       accountBalance={Number.isFinite(accountBalance) ? accountBalance : 0}
       currencyLabel={currencyLabel}
+      invitationLink={invitationLink}
       wheelRotationDegrees={wheelRotationDegrees}
       isSpinning={isSpinning}
       isClaiming={claimMutation.isPending || statusQuery.isLoading}

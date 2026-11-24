@@ -1,11 +1,18 @@
 import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import "./checkin-game-panel.css";
 
 interface CheckinGamePanelProps {
   labels: number[];
   accountBalance: number;
   currencyLabel: string;
+  invitationLink: string;
   wheelRotationDegrees: number;
   isSpinning: boolean;
   isClaiming: boolean;
@@ -21,12 +28,12 @@ interface CheckinGamePanelProps {
 }
 
 const DEMO_ACTIVITY = [
-  { id: 1, amount: 100 },
-  { id: 2, amount: 200 },
-  { id: 3, amount: 300 },
-  { id: 4, amount: 100 },
-  { id: 5, amount: 500 },
-  { id: 6, amount: 200 },
+  { id: 1, phone: "+228****214583", amount: 100 },
+  { id: 2, phone: "+228****630742", amount: 200 },
+  { id: 3, phone: "+228****481926", amount: 300 },
+  { id: 4, phone: "+228****597314", amount: 100 },
+  { id: 5, phone: "+228****162805", amount: null },
+  { id: 6, phone: "+228****735491", amount: 200 },
 ];
 
 const WHEEL_COLORS = ["#f6d45c", "#fffdf5"];
@@ -45,6 +52,7 @@ export default function CheckinGamePanel({
   labels,
   accountBalance,
   currencyLabel,
+  invitationLink,
   wheelRotationDegrees,
   isSpinning,
   isClaiming,
@@ -59,6 +67,9 @@ export default function CheckinGamePanel({
   onPlay,
 }: CheckinGamePanelProps) {
   const [isRulesOpen, setIsRulesOpen] = useState(false);
+  const [isInvitationOpen, setIsInvitationOpen] = useState(false);
+  const [isInvitationCopied, setIsInvitationCopied] = useState(false);
+  const [invitationCopyError, setInvitationCopyError] = useState(false);
   const sliceAngle = labels.length ? 360 / labels.length : 360;
   const wheelBackground = labels.length
     ? `conic-gradient(from 0deg, ${labels
@@ -96,17 +107,50 @@ export default function CheckinGamePanel({
       ? "result"
       : isNoSpinsModalOpen
         ? "no-spins"
-        : isRulesOpen
-          ? "rules"
-          : null;
+        : null;
   const dismissDialog = () => {
     if (dialogKind === "result") {
       onDismissResult();
-    } else if (dialogKind === "no-spins") {
-      onDismissNoSpins();
     } else {
-      setIsRulesOpen(false);
+      onDismissNoSpins();
     }
+  };
+
+  const copyInvitationLink = async () => {
+    if (!invitationLink) {
+      setInvitationCopyError(true);
+      return;
+    }
+
+    setInvitationCopyError(false);
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("Clipboard indisponible");
+      await navigator.clipboard.writeText(invitationLink);
+    } catch {
+      try {
+        const field = document.createElement("textarea");
+        field.value = invitationLink;
+        field.setAttribute("readonly", "");
+        field.setAttribute("aria-hidden", "true");
+        field.style.position = "fixed";
+        field.style.left = "-9999px";
+        field.style.opacity = "0";
+        document.body.appendChild(field);
+        let copied = false;
+        try {
+          field.select();
+          copied = document.execCommand("copy");
+        } finally {
+          field.remove();
+        }
+        if (!copied) throw new Error("Copie impossible");
+      } catch {
+        setInvitationCopyError(true);
+        return;
+      }
+    }
+
+    setIsInvitationCopied(true);
   };
 
   useEffect(() => {
@@ -198,13 +242,10 @@ export default function CheckinGamePanel({
             >
               <img
                 className="wheel-game-go-art"
-                src="/fortune-wheel/reference-go-button.png"
+                src="/fortune-wheel/user-go-icon.png"
                 alt=""
                 aria-hidden="true"
               />
-              <span className="wheel-game-go-center" aria-hidden="true" />
-              <span>JOUER</span>
-              <small>À LA ROUE</small>
             </button>
           </div>
 
@@ -236,8 +277,13 @@ export default function CheckinGamePanel({
             <button
               className="wheel-game-plus"
               type="button"
-              onClick={() => setIsRulesOpen(true)}
-              aria-label="Voir comment obtenir des tours"
+              onClick={() => {
+                setIsInvitationCopied(false);
+                setInvitationCopyError(false);
+                setIsInvitationOpen(true);
+              }}
+              aria-label="Copier le lien d’invitation"
+              aria-haspopup="dialog"
             >
               +
             </button>
@@ -246,15 +292,14 @@ export default function CheckinGamePanel({
           <section className="wheel-game-history" aria-labelledby="wheel-game-history-title">
             <header>
               <h2 id="wheel-game-history-title">Tirages récents</h2>
-              <span>EXEMPLES FICTIFS</span>
+              <span>Simulation</span>
             </header>
-            <p className="wheel-game-demo-note">Démonstration uniquement — aucun gain réel n’est affiché.</p>
             <div className="wheel-game-history-window">
               <div className="wheel-game-history-track">
                 {DEMO_ACTIVITY.map((entry) => (
                   <div className="wheel-game-history-row" key={`first-${entry.id}`}>
-                    <span>Joueur fictif {String(entry.id).padStart(2, "0")}</span>
-                    <strong>+ {formatAmount(entry.amount)} {currencyLabel}</strong>
+                    <span>{entry.phone}</span>
+                    <strong>{entry.amount === null ? "+ Merci" : `+ ${formatAmount(entry.amount)} ${currencyLabel}`}</strong>
                   </div>
                 ))}
                 {DEMO_ACTIVITY.map((entry) => (
@@ -263,8 +308,8 @@ export default function CheckinGamePanel({
                     key={`repeat-${entry.id}`}
                     aria-hidden="true"
                   >
-                    <span>Joueur fictif {String(entry.id).padStart(2, "0")}</span>
-                    <strong>+ {formatAmount(entry.amount)} {currencyLabel}</strong>
+                    <span>{entry.phone}</span>
+                    <strong>{entry.amount === null ? "+ Merci" : `+ ${formatAmount(entry.amount)} ${currencyLabel}`}</strong>
                   </div>
                 ))}
               </div>
@@ -328,6 +373,59 @@ export default function CheckinGamePanel({
           </section>
         </div>
       )}
+
+      <Dialog
+        open={isRulesOpen}
+        onOpenChange={setIsRulesOpen}
+      >
+        <DialogContent className="wheel-game-rules-dialog">
+          <DialogTitle className="sr-only">Règles du jeu</DialogTitle>
+          <DialogDescription className="wheel-game-rules-copy">
+            Chaque investissement réussi vous donne droit à une participation au tirage au sort. Si vous parvenez à inviter un utilisateur à s’inscrire, vous gagnez un tour de roue chanceux.
+          </DialogDescription>
+          <div className="wheel-game-rules-footer">
+            <button type="button" onClick={() => setIsRulesOpen(false)} autoFocus>
+              OK
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={isInvitationOpen}
+        onOpenChange={(open) => {
+          setIsInvitationOpen(open);
+          if (!open) {
+            setIsInvitationCopied(false);
+            setInvitationCopyError(false);
+          }
+        }}
+      >
+        <DialogContent className="wheel-game-invitation-dialog">
+          <DialogTitle className="sr-only">Inviter un ami</DialogTitle>
+          <DialogDescription className="wheel-game-invitation-copy">
+            Invitez un ami à s’inscrire pour lui faire découvrir BCB Farm et obtenir des tours selon les règles du jeu.
+          </DialogDescription>
+          <button
+            className="wheel-game-invitation-copy-button"
+            type="button"
+            onClick={() => void copyInvitationLink()}
+            disabled={!invitationLink}
+          >
+            {isInvitationCopied ? "Lien copié" : "Copier le lien d’invitation"}
+          </button>
+          {isInvitationCopied && (
+            <p className="wheel-game-invitation-status" role="status">
+              Votre lien est prêt à être partagé.
+            </p>
+          )}
+          {invitationCopyError && (
+            <p className="wheel-game-invitation-status is-error" role="alert">
+              La copie a échoué. Réessayez depuis la page Partage.
+            </p>
+          )}
+        </DialogContent>
+      </Dialog>
     </main>
   );
 }
