@@ -17,6 +17,34 @@ type HomeProduct = Omit<Product, "purchaseLimitPerUser"> & {
   canPurchaseThisLaunch?: boolean;
 };
 
+const HOME_PRODUCT_IMAGES: Record<number, string> = {
+  1: "/bcb-farm-home/products/vip-1.jpeg",
+  2: "/bcb-farm-home/products/vip-2.jpeg",
+  3: "/bcb-farm-home/products/vip-3.jpeg",
+  4: "/bcb-farm-home/products/vip-4.jpeg",
+  5: "/bcb-farm-home/products/vip-5.jpeg",
+  6: "/bcb-farm-home/products/vip-6.jpeg",
+  7: "/bcb-farm-home/products/vip-7.jpeg",
+  8: "/bcb-farm-home/products/vip-8.jpeg",
+};
+
+const HOME_VIP_ICONS: Record<number, string> = {
+  0: "/bcb-farm-home/icons/vip-0.png",
+  1: "/bcb-farm-home/icons/vip-1.png",
+  2: "/bcb-farm-home/icons/vip-2.png",
+  3: "/bcb-farm-home/icons/vip-3.png",
+  4: "/bcb-farm-home/icons/vip-4.png",
+  5: "/bcb-farm-home/icons/vip-5.png",
+  6: "/bcb-farm-home/icons/vip-6.png",
+  7: "/bcb-farm-home/icons/vip-7.png",
+  8: "/bcb-farm-home/icons/vip-8.png",
+};
+
+function getVipLevel(name: string | null | undefined) {
+  const match = name?.match(/\bVIP\s*(\d+)\b/i);
+  return match ? Number(match[1]) : null;
+}
+
 function formatMoney(value: number | string | null | undefined, currency: string) {
   const amount = Number(value ?? 0);
   return `${Math.round(Number.isFinite(amount) ? amount : 0).toLocaleString("fr-FR")} ${currency}`;
@@ -81,6 +109,10 @@ export default function HomeProductCatalog() {
       ) : (
         <div className="bcb-product-list">
           {products.map((product) => {
+            const vipLevel = getVipLevel(product.name);
+            const productImage = (vipLevel !== null && HOME_PRODUCT_IMAGES[vipLevel])
+              || product.imageUrl?.trim()
+              || "/bcb-farm-home/banner-poultry.jpg";
             const stockFull = !product.isFree
               && isProductStockFull(product.stockLimit, product.stockCount || 0);
             const purchaseLimitReached = product.purchaseLimitReached === true;
@@ -94,18 +126,29 @@ export default function HomeProductCatalog() {
             return (
               <article className="bcb-product-card" key={product.id} data-testid={`home-product-${product.id}`}>
                 <header className="bcb-product-card-heading">
-                  <span className="bcb-product-tag">{product.name || "Produit"}</span>
+                  <span className="bcb-product-tag">
+                    {vipLevel !== null && HOME_VIP_ICONS[vipLevel] ? (
+                      <img
+                        className="bcb-product-vip-icon"
+                        src={HOME_VIP_ICONS[vipLevel]}
+                        alt={product.name || `VIP ${vipLevel}`}
+                        title={product.name || `VIP ${vipLevel}`}
+                      />
+                    ) : (
+                      product.name || "Produit"
+                    )}
+                  </span>
                   {unavailable && !product.isFree ? (
                     <span className="bcb-stock-badge bcb-stock-badge--empty">Stock épuisé</span>
                   ) : (
-                    <span className="bcb-stock-badge">{product.isFree ? "Gratuit" : "Disponible"}</span>
+                    <span className="bcb-stock-badge">{product.isFree ? "Gratuit" : "Abierto"}</span>
                   )}
                 </header>
 
                 <div className="bcb-product-card-main">
                   <div className="bcb-product-image">
                     <img
-                      src={product.imageUrl?.trim() || "/bcb-farm-home/banner-poultry.jpg"}
+                      src={productImage}
                       alt={product.name || "Produit BCB Farm"}
                       loading="lazy"
                       onError={(event) => {
