@@ -29,6 +29,17 @@ const HOME_PRODUCT_IMAGES: Record<number, string> = {
   8: "/bcb-farm-home/products/vip-8.jpeg",
 };
 
+const VIP_PRODUCT_DISPLAY_NAMES: Record<number, string> = {
+  1: "Revenu des œufs (A)",
+  2: "Revenu des œufs (B)",
+  3: "Revenu des œufs (C)",
+  4: "Revenu des œufs (D)",
+  5: "Revenu des œufs (E)",
+  6: "Revenu des œufs (F)",
+  7: "Revenu des œufs (G)",
+  8: "Revenu des œufs (H)",
+};
+
 function getVipLevel(name: string | null | undefined) {
   const match = name?.match(/\bVIP\s*(\d+)\b/i);
   const level = match ? Number(match[1]) : null;
@@ -37,7 +48,7 @@ function getVipLevel(name: string | null | undefined) {
 
 function formatAmount(value: number | string | null | undefined) {
   const amount = Number(value ?? 0);
-  return Math.round(Number.isFinite(amount) ? amount : 0).toLocaleString("es-ES");
+  return Math.round(Number.isFinite(amount) ? amount : 0).toLocaleString("fr-FR");
 }
 
 function formatMoney(value: number | string | null | undefined, currency: string) {
@@ -104,6 +115,7 @@ export default function HomeProductCatalog() {
         <div className="bcb-product-list">
           {products.map((product, productIndex) => {
             const vipLevel = getVipLevel(product.name) ?? productIndex + 1;
+            const productDisplayName = VIP_PRODUCT_DISPLAY_NAMES[vipLevel] || product.name || `VIP${vipLevel}`;
             const productImage = (vipLevel !== null && HOME_PRODUCT_IMAGES[vipLevel])
               || product.imageUrl?.trim()
               || "/bcb-farm-home/banner-poultry.jpg";
@@ -124,7 +136,7 @@ export default function HomeProductCatalog() {
                     <Gem aria-hidden="true" />
                     <span>VIP{vipLevel}</span>
                   </span>
-                  <span className="bcb-product-name">LABA</span>
+                  <span className="bcb-product-name">{productDisplayName}</span>
                   <span className="bcb-stock-badge">Abierto</span>
                 </header>
 
@@ -132,7 +144,7 @@ export default function HomeProductCatalog() {
                   <div className="bcb-product-image">
                     <img
                       src={productImage}
-                      alt={`Producto LABA VIP${vipLevel}`}
+                      alt={`${productDisplayName} VIP${vipLevel}`}
                       loading="lazy"
                       onError={(event) => {
                         event.currentTarget.onerror = null;
@@ -142,11 +154,11 @@ export default function HomeProductCatalog() {
                   </div>
                   <div className="bcb-product-details">
                     <div className="bcb-product-cycle">
-                      <span>Ciclo</span>
-                      <strong>{Number(product.cycleDays) || 0} días</strong>
+                      <span>Cycle</span>
+                      <strong>{Number(product.cycleDays) || 0} jours</strong>
                     </div>
                     <div className="bcb-product-revenue bcb-product-revenue--daily">
-                      <span>Ingreso diario</span>
+                      <span>Revenu quotidien</span>
                       {product.isFree ? (
                         <strong>Gratis</strong>
                       ) : (
@@ -157,7 +169,7 @@ export default function HomeProductCatalog() {
                       )}
                     </div>
                     <div className="bcb-product-revenue bcb-product-revenue--total">
-                      <span>Ingreso total</span>
+                      <span>Revenu total</span>
                       {product.isFree ? (
                         <strong>—</strong>
                       ) : (
@@ -181,11 +193,11 @@ export default function HomeProductCatalog() {
                   data-testid={`home-product-buy-${product.id}`}
                 >
                   {product.isFree
-                    ? product.canClaimFree ? "Reclamar" : "Ya reclamado"
+                    ? product.canClaimFree ? "Réclamer" : "Déjà réclamé"
                     : stockFull || purchaseLimitReached
-                    ? "No disponible"
+                    ? "Indisponible"
                     : launchAlreadyPurchased
-                      ? "Ya invertido"
+                      ? "Déjà acheté"
                       : `Invertir · ${formatMoney(product.price, currency)}`}
                 </button>
               </article>

@@ -196,7 +196,7 @@ export default function TeamPage() {
               deviendront vos filleuls.
             </li>
             <li>
-              Pour chaque filleul qui ouvre un compte AnuFarm, vous recevrez une
+              Pour chaque filleul qui ouvre un compte BCBFarm, vous recevrez une
               chance de gagner au tirage au sort.
             </li>
             <li>

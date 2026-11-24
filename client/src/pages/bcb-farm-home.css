@@ -143,14 +143,14 @@
 
 .bcb-product-list {
   display: grid;
-  gap: 20px;
+  gap: 14px;
 }
 
 .bcb-product-card {
   overflow: hidden;
   border: 1px solid #e7ece7;
   border-radius: 20px;
-  padding: 16px;
+  padding: 12px;
   background: #fff;
   box-shadow: 0 3px 12px rgba(26, 63, 41, .07);
 }
@@ -161,7 +161,7 @@
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 6px;
-  margin-bottom: 12px;
+  margin-bottom: 9px;
 }
 
 .bcb-product-vip-badge {
@@ -187,10 +187,14 @@
 }
 
 .bcb-product-name {
+  min-width: 0;
+  max-width: 100%;
   justify-self: center;
+  overflow: hidden;
   color: #151515;
-  font-size: 19px;
+  font-size: clamp(15px, 4.3vw, 19px);
   font-weight: 700;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -208,7 +212,7 @@
 
 .bcb-product-card-main {
   display: grid;
-  grid-template-columns: clamp(90px, 30vw, 130px) minmax(0, 1fr);
+  grid-template-columns: clamp(115px, 29vw, 124px) minmax(0, 1fr);
   gap: 8px;
   align-items: stretch;
 }
@@ -305,8 +309,8 @@
 
 .bcb-product-buy {
   width: 100%;
-  min-height: 62px;
-  margin-top: 12px;
+  min-height: 58px;
+  margin-top: 8px;
   border: 0;
   border-radius: 35px;
   background: #20aa60;
@@ -323,7 +327,7 @@
 .bcb-product-buy:disabled { background: #b9c5bc; cursor: not-allowed; }
 
 .bcb-product-skeleton {
-  min-height: 250px;
+  min-height: 240px;
   border-radius: 20px;
   background: linear-gradient(90deg, #e8ece8 25%, #f2f5f2 50%, #e8ece8 75%);
   background-size: 200% 100%;
@@ -380,7 +384,7 @@
 @media (max-width: 360px) {
   .bcb-home-screen { padding-right: 9px; padding-left: 9px; }
   .bcb-home-carousel { border-radius: 11px; }
-  .bcb-product-card-main { grid-template-columns: clamp(86px, 30vw, 108px) minmax(0, 1fr); gap: 6px; }
+  .bcb-product-card-main { grid-template-columns: 115px minmax(0, 1fr); gap: 6px; }
   .bcb-product-details { gap: 6px 4px; }
   .bcb-product-cycle > span,
   .bcb-product-revenue > span:first-child { font-size: 10px; }
