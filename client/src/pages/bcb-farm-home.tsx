@@ -90,7 +90,7 @@ export default function BcbFarmHomePage() {
   const runShortcut = (action: typeof shortcuts[number]["action"]) => {
     switch (action) {
       case "news":
-        window.dispatchEvent(new Event("home-tab-clicked"));
+        navigate("/news");
         break;
       case "payment":
         navigate("/deposit");

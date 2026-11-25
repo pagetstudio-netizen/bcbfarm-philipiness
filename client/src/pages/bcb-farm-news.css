@@ -1,0 +1,253 @@
+.bcb-news-page {
+  width: 100%;
+  max-width: 512px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  background: #fff;
+  color: #151515;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.bcb-news-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: grid;
+  min-height: 62px;
+  grid-template-columns: 48px minmax(0, 1fr) 48px;
+  align-items: center;
+  border-bottom: 1px solid rgba(0, 0, 0, .08);
+  background: #15975a;
+  color: #fff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, .12);
+}
+
+.bcb-news-header h1 {
+  overflow: hidden;
+  margin: 0;
+  font-size: clamp(16px, 4.6vw, 20px);
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bcb-news-back {
+  display: grid;
+  width: 48px;
+  height: 62px;
+  place-items: center;
+  border: 0;
+  padding: 0 0 4px;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 38px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.bcb-news-header-spacer {
+  width: 48px;
+  height: 1px;
+}
+
+.bcb-news-feed {
+  display: grid;
+  gap: 12px;
+  padding: 22px 12px calc(96px + env(safe-area-inset-bottom, 0px));
+}
+
+.bcb-news-card {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  border: 0;
+  border-radius: 15px;
+  padding: 0;
+  background: #f2f6fc;
+  color: #171717;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  box-shadow: 0 1px 3px rgba(17, 46, 30, .06);
+}
+
+.bcb-news-card-image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2.6 / 1;
+  object-fit: cover;
+  object-position: center;
+}
+
+.bcb-news-card-title {
+  display: block;
+  padding: 5px 6px 2px;
+  font-size: clamp(17px, 4.65vw, 20px);
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.bcb-news-card-views {
+  display: block;
+  padding: 8px 8px 11px;
+  color: #687078;
+  font-size: 13px;
+  line-height: 1.2;
+  text-align: right;
+}
+
+.bcb-news-article {
+  padding: 12px 0 28px;
+}
+
+.bcb-news-article-cover {
+  position: relative;
+  overflow: hidden;
+  margin: 0 12px 20px;
+  border-radius: 3px;
+  background: #eef0f2;
+}
+
+.bcb-news-article-cover img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2.43 / 1;
+  object-fit: cover;
+  object-position: center;
+}
+
+.bcb-news-article-cover figcaption {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  border-left: 4px solid #d91f26;
+  padding: 7px 10px;
+  background: rgba(0, 0, 0, .96);
+  color: #fff;
+  font-size: clamp(16px, 4.4vw, 19px);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.bcb-news-article-cover--us-egypt figcaption {
+  position: relative;
+  border: 0;
+  padding: 9px 12px;
+  background: #dedede;
+  color: #171717;
+  font-weight: 600;
+  text-align: center;
+}
+
+.bcb-news-article-cover--vet-campaign {
+  overflow: visible;
+  margin-bottom: 10px;
+  background: transparent;
+}
+
+.bcb-news-article-cover--vet-campaign figcaption {
+  position: relative;
+  border: 0;
+  padding: 12px 0 0;
+  background: transparent;
+  color: #171717;
+  font-weight: 400;
+}
+
+.bcb-news-article-copy {
+  padding: 0 12px;
+  font-size: 18px;
+  line-height: 1.27;
+}
+
+.bcb-news-article-copy p {
+  margin: 0 0 20px;
+}
+
+.bcb-news-faq {
+  padding: 18px 12px 28px;
+}
+
+.bcb-news-faq-item {
+  margin: 0;
+}
+
+.bcb-news-faq-item h2 {
+  position: relative;
+  display: flex;
+  min-height: 54px;
+  align-items: center;
+  gap: 8px;
+  overflow: hidden;
+  margin: 0;
+  padding: 7px 10px;
+  background: #15975a;
+  color: #073c23;
+  font-size: clamp(16px, 4.4vw, 19px);
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.bcb-news-faq-item h2 img {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  object-fit: contain;
+  opacity: .2;
+}
+
+.bcb-news-faq-item h2 span {
+  position: relative;
+  z-index: 1;
+}
+
+.bcb-news-faq-answer {
+  padding: 12px 8px 18px;
+  background: #f2f6fc;
+  font-size: 18px;
+  line-height: 1.25;
+}
+
+.bcb-news-faq-answer h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.bcb-news-faq-answer p {
+  margin: 18px 0 0;
+  text-align: justify;
+}
+
+.bcb-news-not-found {
+  margin: 22px 12px;
+  font-size: 17px;
+}
+
+@media (max-width: 360px) {
+  .bcb-news-header {
+    min-height: 58px;
+    grid-template-columns: 42px minmax(0, 1fr) 42px;
+  }
+
+  .bcb-news-back,
+  .bcb-news-header-spacer {
+    width: 42px;
+  }
+
+  .bcb-news-back {
+    height: 58px;
+  }
+
+  .bcb-news-article-copy,
+  .bcb-news-faq-answer,
+  .bcb-news-faq-answer h3 {
+    font-size: 16px;
+  }
+}

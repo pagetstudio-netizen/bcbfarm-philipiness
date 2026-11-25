@@ -42,6 +42,7 @@ const DepositOrdersPage = lazy(() => import("@/pages/deposit-orders"));
 const SalaryBonusPage = lazy(() => import("@/pages/salary-bonus"));
 const ProductDetailsPage = lazy(() => import("@/pages/product-details"));
 const GiftCodePage = lazy(() => import("@/pages/gift-code"));
+const NewsPage = lazy(() => import("@/pages/bcb-farm-news"));
 const NotFound = lazy(() => import("@/pages/not-found"));
 
 function PageLoading() {
@@ -184,11 +185,14 @@ function AppNavigationShell() {
   ];
   const isAdminPanel = location === ADMIN_PATH || location.startsWith(`${ADMIN_PATH}/`);
   const currentPath = location.split(/[?#]/, 1)[0].replace(/\/+$/, "") || "/";
+  const isNewsDetail = currentPath.startsWith("/news/");
+  const isNewsRoute = currentPath === "/news" || isNewsDetail;
   const showNavigation =
     Boolean(user)
     && !isAdminPanel
     && !publicPaths.includes(location)
-    && !servicePaths.includes(location);
+    && !servicePaths.includes(location)
+    && !isNewsDetail;
   const floatingActionsExcludedPaths = new Set([
     "/login",
     "/register",
@@ -212,7 +216,11 @@ function AppNavigationShell() {
     "/account",
     "/banker",
   ]);
-  const showFloatingActions = Boolean(user) && !isAdminPanel && !floatingActionsExcludedPaths.has(currentPath);
+  const showFloatingActions =
+    Boolean(user)
+    && !isAdminPanel
+    && !isNewsRoute
+    && !floatingActionsExcludedPaths.has(currentPath);
 
   return (
     <div className="min-h-screen">
@@ -226,6 +234,20 @@ function AppNavigationShell() {
 function Router() {
   return (
     <Switch>
+      <Route path="/news/:slug">
+        <ProtectedRoute>
+          <AppLayout>
+            <NewsPage />
+          </AppLayout>
+        </ProtectedRoute>
+      </Route>
+      <Route path="/news">
+        <ProtectedRoute>
+          <AppLayout>
+            <NewsPage />
+          </AppLayout>
+        </ProtectedRoute>
+      </Route>
       <Route path="/login">
         <PublicRoute>
           <LoginPage />

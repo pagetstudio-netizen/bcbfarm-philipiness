@@ -43,6 +43,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/daily-bonus": "Récompenses",
   "/salary-bonus": "Bonus",
   "/banker": "Espace banquier",
+  "/news": "Nouvelles",
 };
 
 function normalizedPath(location: string) {
@@ -56,6 +57,10 @@ export function getPageMetadata(location: string): PageMetadata {
 
   if (!title && /^\/products\/[^/]+$/.test(pathname)) {
     title = "Détail du produit";
+  } else if (!title && pathname === "/news/faq") {
+    title = "Foire aux questions";
+  } else if (!title && /^\/news\/[^/]+$/.test(pathname)) {
+    title = "Nouvelles";
   } else if (!title && (pathname === ADMIN_PATH || pathname.startsWith(`${ADMIN_PATH}/`))) {
     title = "Administration";
   }
