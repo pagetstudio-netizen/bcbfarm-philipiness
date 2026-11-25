@@ -132,6 +132,10 @@
   object-fit: contain;
 }
 
+.bcb-home-shortcuts button[data-testid="home-shortcut-news"] .bcb-home-shortcut-icon img {
+  border-radius: 50%;
+}
+
 .bcb-catalog {
   padding: 0 0 20px;
 }

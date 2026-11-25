@@ -35,8 +35,8 @@ const banners = [
 ];
 
 const shortcuts = [
-  { label: "Nouvelles", icon: "/bcb-farm-icons/shortcut-1.png", action: "news" },
-  { label: "Paiement", icon: "/bcb-farm-icons/shortcut-2.png", action: "payment" },
+  { label: "Nouvelles", icon: "/bcb-farm-icons/news.png", action: "news" },
+  { label: "Paiement", icon: "/bcb-farm-icons/payment.png", action: "payment" },
   { label: "Tâches", icon: "/bcb-farm-icons/shortcut-3.png", action: "tasks" },
   { label: "Preuve", icon: "/bcb-farm-icons/shortcut-4.png", action: "proof" },
   { label: "App", icon: "/bcb-farm-icons/shortcut-5.png", action: "app" },
