@@ -14,6 +14,7 @@ import AdminSettings from "@/components/admin/settings";
 import AdminGiftCodes from "@/components/admin/gift-codes";
 import AdminCountries from "@/components/admin/countries";
 import AdminBlockedIps from "@/components/admin/blocked-ips";
+import AdminAnnouncements from "@/components/admin/announcements";
 
 export default function AdminPage() {
   const { user } = useAuth();
@@ -40,6 +41,7 @@ export default function AdminPage() {
               <TabsTrigger value="withdrawals" data-testid="tab-withdrawals">Retraits</TabsTrigger>
               <TabsTrigger value="users" data-testid="tab-users">Utilisateurs</TabsTrigger>
               <TabsTrigger value="products" data-testid="tab-products">Produits</TabsTrigger>
+              <TabsTrigger value="announcements" data-testid="tab-announcements">Annonces</TabsTrigger>
               <TabsTrigger value="payment-numbers" data-testid="tab-payment-numbers">Numéros</TabsTrigger>
               <TabsTrigger value="countries" data-testid="tab-countries">Pays</TabsTrigger>
               <TabsTrigger value="giftcodes" data-testid="tab-giftcodes">Codes Cadeaux</TabsTrigger>
@@ -68,6 +70,10 @@ export default function AdminPage() {
 
           <TabsContent value="products" className="mt-4">
             <AdminProducts />
+          </TabsContent>
+
+          <TabsContent value="announcements" className="mt-4">
+            <AdminAnnouncements />
           </TabsContent>
 
           <TabsContent value="payment-numbers" className="mt-4">

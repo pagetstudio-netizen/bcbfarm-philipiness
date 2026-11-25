@@ -35,6 +35,104 @@ export async function sendTelegramMessage(message: string): Promise<void> {
   }
 }
 
+export type DepositResubmissionNotification = {
+  depositId: number;
+  originalDepositId: number;
+  orderNumber: string;
+  originalOrderNumber: string;
+  originalStatus: string;
+  userId: number;
+  userName: string;
+  userPhone: string;
+  payerName?: string | null;
+  amount: number;
+  currency: string;
+  country: string;
+  paymentMethod: string;
+  recipientName?: string | null;
+  paymentDestination?: string | null;
+  payerPhone?: string | null;
+  reference?: string | null;
+  description: string;
+  submittedAt: Date | string;
+};
+
+function plainTelegramValue(value: unknown, maxLength: number): string {
+  const normalized = String(value ?? "—")
+    .replace(/[\r\n\t]+/g, " ")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+  return (normalized || "—").slice(0, maxLength);
+}
+
+export function buildDepositResubmissionNotification(
+  data: DepositResubmissionNotification,
+): string {
+  const submittedAt = new Date(data.submittedAt);
+  const timestamp = Number.isNaN(submittedAt.getTime())
+    ? "—"
+    : submittedAt.toISOString();
+  const description = String(data.description ?? "")
+    .replace(/\r\n?/g, "\n")
+    .slice(0, 350);
+
+  return [
+    "📥 Justificatif de dépôt à vérifier",
+    `Dépôt #${data.depositId} · ${data.orderNumber}`,
+    `Origine #${data.originalDepositId} · ${data.originalOrderNumber}`,
+    `État précédent : ${plainTelegramValue(data.originalStatus, 24)}`,
+    `Utilisateur #${data.userId} : ${plainTelegramValue(data.userName, 55)}`,
+    `Téléphone du compte : ${plainTelegramValue(data.userPhone, 25)}`,
+    data.payerName ? `Nom déclaré : ${plainTelegramValue(data.payerName, 45)}` : "",
+    `Montant : ${plainTelegramValue(data.amount, 20)} ${plainTelegramValue(data.currency, 10)}`,
+    `Pays : ${plainTelegramValue(data.country, 30)}`,
+    `Paiement : ${plainTelegramValue(data.paymentMethod, 35)}`,
+    data.recipientName ? `Bénéficiaire : ${plainTelegramValue(data.recipientName, 40)}` : "",
+    data.paymentDestination
+      ? `Destination : ${plainTelegramValue(data.paymentDestination, 35)}`
+      : "",
+    data.payerPhone
+      ? `Numéro déclaré : ${plainTelegramValue(data.payerPhone, 25)}`
+      : "",
+    data.reference
+      ? `Référence : ${plainTelegramValue(data.reference, 50)}`
+      : "",
+    "Capture de paiement jointe.",
+    `Description : ${description}`,
+    `Soumis le (UTC) : ${timestamp}`,
+  ].filter(Boolean).join("\n").slice(0, 1024);
+}
+
+export async function sendTelegramPhoto(
+  photoDataUrl: string,
+  caption: string,
+): Promise<void> {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  const chatId = process.env.TELEGRAM_CHAT_ID;
+  if (!token || !chatId) {
+    throw new Error("Le bot Telegram ou le groupe administrateur n'est pas configuré");
+  }
+
+  const match = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/.exec(photoDataUrl);
+  if (!match) throw new Error("Le justificatif image est invalide.");
+
+  const [, mimeType, encoded] = match;
+  const extension = mimeType === "image/jpeg" ? "jpg" : mimeType.slice("image/".length);
+  const form = new FormData();
+  form.set("chat_id", chatId);
+  form.set("caption", caption.slice(0, 1024));
+  form.set("photo", new Blob([Buffer.from(encoded, "base64")], { type: mimeType }), `justificatif.${extension}`);
+
+  const response = await fetch(`${TELEGRAM_API}/bot${token}/sendPhoto`, {
+    method: "POST",
+    body: form,
+  });
+  const result = await response.json().catch(() => null) as { ok?: boolean; description?: string } | null;
+  if (!response.ok || result?.ok === false) {
+    throw new Error(`Telegram sendPhoto HTTP ${response.status}${result?.description ? `: ${result.description}` : ""}`);
+  }
+}
+
 export function formatTelegramValue(value: unknown): string {
   return escapeHtml(value);
 }

@@ -5,6 +5,7 @@ import { Link } from "wouter";
 import { getCountryByCode } from "@/lib/countries";
 import { useViewportBackground } from "@/hooks/use-viewport-background";
 import { getTransactionOrderNumber } from "@shared/transaction-order-number";
+import { canResubmitDeposit } from "@shared/deposit-resubmission";
 import EmptyState from "@/components/empty-state";
 import "./transaction-history.css";
 
@@ -13,6 +14,7 @@ interface Deposit {
   amount: string | number;
   status: string;
   createdAt: string;
+  resubmissionSubmitted?: boolean;
 }
 
 function formatMoney(value: string | number, currency: string) {
@@ -39,17 +41,19 @@ function getStatus(status: string) {
     case "processing":
       return { label: "En cours", tone: "is-pending" };
     case "rejected":
+      return { label: "Refusé", tone: "is-failure" };
     case "failed":
+      return { label: "Échoué", tone: "is-failure" };
     case "canceled":
     case "cancelled":
-      return { label: "Refusé", tone: "is-failure" };
+      return { label: "Annulé", tone: "is-failure" };
     default:
       return { label: "En attente", tone: "is-pending" };
   }
 }
 
 export default function DepositHistoryPage() {
-  useViewportBackground("#000");
+  useViewportBackground("#f4f5f4");
   const { user } = useAuth();
   const countryInfo = user ? getCountryByCode(user.country) : null;
   const currency = countryInfo?.currency === "XOF" || countryInfo?.currency === "XAF"
@@ -66,19 +70,20 @@ export default function DepositHistoryPage() {
   });
 
   return (
-    <main className="transaction-history-page">
+    <main className="transaction-history-page deposit-history-page">
       <div className="transaction-history-shell">
         <header className="transaction-history-header">
           <Link href="/account" className="transaction-history-back" aria-label="Retour au compte" data-testid="button-back">
             <ChevronLeft aria-hidden="true" />
+            <span>Retour</span>
           </Link>
-          <h1>Relevé des dépôts</h1>
+          <h1>Historique des dépôts</h1>
         </header>
 
         <section className="transaction-history-list" aria-label="Historique des dépôts" aria-live="polite">
           {isLoading ? (
             Array.from({ length: 4 }, (_, index) => (
-              <div className="transaction-record-skeleton deposit-record-skeleton" key={index} aria-hidden="true" />
+              <div className="transaction-record-skeleton withdrawal-record-skeleton" key={index} aria-hidden="true" />
             ))
           ) : isError ? (
             <div className="transaction-history-error" role="alert">
@@ -96,25 +101,40 @@ export default function DepositHistoryPage() {
               return (
                 <article
                   key={deposit.id}
-                  className="deposit-record-card"
+                  className="withdrawal-record-card deposit-record-card"
                   data-testid={`deposit-item-${deposit.id}`}
                   data-order-number={orderNumber}
                 >
-                  <div className="deposit-record-heading">
-                    <span className="transaction-record-label">Montant</span>
-                    <strong className={`transaction-record-status ${status.tone}`}>{status.label}</strong>
+                  <div className="withdrawal-record-order">
+                    Numéro de commande : {orderNumber}
                   </div>
-                  <strong className="deposit-record-amount">{formatMoney(deposit.amount, currency)}</strong>
-                  <div className="deposit-record-details">
-                    <div className="deposit-record-detail">
-                      <span>Numéro de commande</span>
-                      <strong title={orderNumber}>{orderNumber}</strong>
+                  <div className="withdrawal-record-content">
+                    <div className="withdrawal-record-row">
+                      <span>Montant</span>
+                      <strong className="withdrawal-record-amount">{formatMoney(deposit.amount, currency)}</strong>
                     </div>
-                    <div className="deposit-record-detail">
+                    <div className="withdrawal-record-row">
+                      <span>État</span>
+                      <strong className={`transaction-record-status ${status.tone}`}>{status.label}</strong>
+                    </div>
+                    <div className="withdrawal-record-row">
                       <span>Date</span>
                       <time dateTime={deposit.createdAt}>{formatDateTime(deposit.createdAt)}</time>
                     </div>
                   </div>
+                  {canResubmitDeposit(deposit.status) && (
+                    deposit.resubmissionSubmitted ? (
+                      <div className="deposit-resubmission-published">Justificatif déjà envoyé</div>
+                    ) : (
+                      <Link
+                        href={`/deposit-proof/${deposit.id}`}
+                        className="deposit-resubmission-action"
+                        data-testid={`button-resubmit-deposit-${deposit.id}`}
+                      >
+                        Ajouter un justificatif de paiement
+                      </Link>
+                    )
+                  )}
                 </article>
               );
             })

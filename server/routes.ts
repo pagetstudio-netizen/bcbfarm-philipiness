@@ -1,9 +1,16 @@
 import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
-import { randomInt } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import session from "express-session";
 import { storage } from "./storage";
 import { validateHomePopupContent } from "./home-popup-content";
+import { validateWithdrawalProof } from "./withdrawal-proof-validation";
+import {
+  MAX_ANNOUNCEMENTS,
+  MAX_ANNOUNCEMENTS_STORAGE_LENGTH,
+  parseAnnouncementPosts,
+  validateAnnouncementDraft,
+} from "@shared/announcements";
 import { databaseUrl, pool } from "./db";
 import {
   canAccessBankerRoute,
@@ -11,6 +18,7 @@ import {
   hasAdminPinVerification,
 } from "./admin-access";
 import { registerSchema, loginSchema, depositSchema, walletSchema, phoneNumberSchema, type Deposit, type Product, type User, type Withdrawal } from "@shared/schema";
+import { getTransactionOrderNumber } from "@shared/transaction-order-number";
 import {
   changeUserPassword,
   isBcryptHash,
@@ -152,14 +160,17 @@ import {
 } from "./drimpay";
 import {
   buildManualDepositNotification,
+  buildDepositResubmissionNotification,
   formatTelegramValue,
   isTelegramConfigured,
   sendTelegramInpayError,
   sendTelegramMessage,
+  sendTelegramPhoto,
   sendTelegramPaymentError,
   sendTelegramSecurityAlert,
 } from "./telegram";
 import { requestWithdrawal } from "./withdrawal-request";
+import { validateDepositResubmission } from "./deposit-resubmission-validation";
 import { validateManualDepositProof } from "./manual-deposit-validation";
 import { normalizePaymentDestination } from "./payment-destination";
 import { registrationCaptchaService } from "./registration-captcha";
@@ -2075,10 +2086,101 @@ export async function registerRoutes(
     }
   });
 
+  app.post("/api/deposits/:id/resubmit-proof", requireAuth, async (req, res) => {
+    const depositId = Number(getRouteParam(req.params.id));
+    if (!Number.isSafeInteger(depositId) || depositId < 1) {
+      return res.status(400).json({ message: "Dépôt invalide." });
+    }
+
+    const validation = validateDepositResubmission(req.body);
+    if (!validation.valid) return res.status(400).json({ message: validation.message });
+
+    try {
+      const result = await storage.resubmitFailedDeposit(
+        req.session.userId!,
+        depositId,
+        validation.data.description,
+        validation.data.screenshot,
+      );
+      if (result.status === "not_found") {
+        return res.status(404).json({ message: "Dépôt introuvable." });
+      }
+      if (result.status === "not_eligible") {
+        return res.status(409).json({ message: "Ce dépôt ne peut pas être renvoyé." });
+      }
+      if (result.status === "already_submitted") {
+        return res.status(409).json({ message: "Un justificatif a déjà été envoyé pour ce dépôt." });
+      }
+
+      const user = await storage.getUser(req.session.userId!);
+      if (!user) return res.status(401).json({ message: "Non authentifié." });
+
+      let telegramNotificationSent = false;
+      if (!isTelegramConfigured()) {
+        console.warn("[telegram] deposit resubmission notification skipped: bot or group is not configured");
+      } else {
+        try {
+          const country = (await storage.getCountries()).find(
+            (item) => item.code.toUpperCase() === result.deposit.country.toUpperCase(),
+          );
+          const paymentNumber = result.source.paymentNumberId
+            ? await storage.getPaymentNumber(result.source.paymentNumberId)
+            : undefined;
+          const currency = country?.currency || "XOF";
+          const countryLabel = country
+            ? `${country.name} (${country.code})`
+            : result.deposit.country;
+          const caption = buildDepositResubmissionNotification({
+            depositId: result.deposit.id,
+            originalDepositId: result.source.id,
+            orderNumber: getTransactionOrderNumber("deposit", result.deposit.id),
+            originalOrderNumber: getTransactionOrderNumber("deposit", result.source.id),
+            originalStatus: result.source.status,
+            userId: user.id,
+            userName: user.fullName,
+            userPhone: user.phone,
+            payerName: result.source.accountName,
+            amount: result.deposit.amount,
+            currency,
+            country: countryLabel,
+            paymentMethod: result.source.paymentMethod,
+            recipientName: paymentNumber?.ownerName,
+            paymentDestination: paymentNumber?.paymentLink || paymentNumber?.phone || result.source.channelName,
+            payerPhone: result.source.accountNumber,
+            reference: result.source.reference,
+            description: validation.data.description,
+            submittedAt: result.deposit.createdAt,
+          });
+          await sendTelegramPhoto(validation.data.screenshot, caption);
+          telegramNotificationSent = true;
+        } catch (notificationError: any) {
+          console.error("[telegram] deposit resubmission notification failed:", notificationError?.message || notificationError);
+        }
+      }
+
+      return res.status(201).json({
+        depositId: result.deposit.id,
+        status: result.deposit.status,
+        telegramNotificationSent,
+      });
+    } catch (error: any) {
+      console.error("[deposit] resubmission failed:", error?.message || error);
+      return res.status(500).json({ message: "Impossible d’enregistrer le justificatif." });
+    }
+  });
+
   app.get("/api/deposits/history", requireAuth, async (req, res) => {
     try {
       const deposits = await storage.getUserDeposits(req.session.userId!);
-      res.json(deposits.map(sanitizeDepositForClient));
+      const resubmittedDepositIds = new Set(
+        deposits
+          .map((deposit) => deposit.resubmittedFromDepositId)
+          .filter((depositId): depositId is number => depositId !== null && depositId !== undefined),
+      );
+      res.json(deposits.map((deposit) => ({
+        ...sanitizeDepositForClient(deposit),
+        resubmissionSubmitted: resubmittedDepositIds.has(deposit.id),
+      })));
     } catch (error: any) {
       res.status(500).json({ message: error.message });
     }
@@ -3378,10 +3480,69 @@ export async function registerRoutes(
 
   app.get("/api/withdrawals/history", requireAuth, async (req, res) => {
     try {
-      const withdrawals = await storage.getUserWithdrawals(req.session.userId!);
-      res.json(withdrawals.map(sanitizeWithdrawalForClient));
+      const userId = req.session.userId!;
+      const [withdrawals, proofWithdrawalIds] = await Promise.all([
+        storage.getUserWithdrawals(userId),
+        storage.getUserWithdrawalProofIds(userId),
+      ]);
+      const proofSet = new Set(proofWithdrawalIds);
+      res.json(withdrawals.map((withdrawal) => ({
+        ...sanitizeWithdrawalForClient(withdrawal),
+        proofSubmitted: proofSet.has(withdrawal.id),
+      })));
     } catch (error: any) {
       res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.get("/api/withdrawal-proofs", requireAuth, async (req, res) => {
+    try {
+      res.setHeader("Cache-Control", "no-store");
+      const offset = Number(req.query.offset ?? 0);
+      if (!Number.isSafeInteger(offset) || offset < 0 || offset > 100_000) {
+        return res.status(400).json({ message: "Page de preuves invalide." });
+      }
+      const pageSize = 8;
+      const proofs = await storage.getPublishedWithdrawalProofs(pageSize, offset);
+      res.json({
+        items: proofs.slice(0, pageSize),
+        hasMore: proofs.length > pageSize,
+      });
+    } catch {
+      res.status(500).json({ message: "Impossible de charger les preuves." });
+    }
+  });
+
+  app.post("/api/withdrawals/:id/proof", requireAuth, async (req, res) => {
+    const withdrawalId = Number(getRouteParam(req.params.id));
+    if (!Number.isSafeInteger(withdrawalId) || withdrawalId <= 0) {
+      return res.status(400).json({ message: "Identifiant de retrait invalide." });
+    }
+
+    const validation = validateWithdrawalProof(req.body);
+    if (!validation.valid) return res.status(400).json({ message: validation.message });
+
+    try {
+      const proof = await storage.submitWithdrawalProof(
+        req.session.userId!,
+        withdrawalId,
+        validation.comment,
+        validation.screenshot,
+      );
+      res.status(201).json({ id: proof.id, comment: proof.comment });
+    } catch (error: any) {
+      const message = error instanceof Error ? error.message : "";
+      if (message === "Retrait introuvable.") return res.status(404).json({ message });
+      if (message === "Une preuve a déjà été publiée pour ce retrait.") {
+        return res.status(409).json({ message });
+      }
+      if (message === "La preuve est disponible uniquement pour un retrait validé.") {
+        return res.status(400).json({ message });
+      }
+      if (error?.code === "23505") {
+        return res.status(409).json({ message: "Une preuve a déjà été publiée pour ce retrait." });
+      }
+      res.status(500).json({ message: "Impossible de publier la preuve." });
     }
   });
 
@@ -3587,6 +3748,15 @@ export async function registerRoutes(
       res.json(transactions);
     } catch (error: any) {
       res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.get("/api/announcements", requireAuth, async (_req, res) => {
+    try {
+      const announcements = parseAnnouncementPosts(await storage.getSetting("accountAnnouncements"));
+      res.json(announcements);
+    } catch {
+      res.status(500).json({ message: "Impossible de charger les annonces." });
     }
   });
 
@@ -5149,6 +5319,94 @@ export async function registerRoutes(
       res.json({ success: true, ip });
     } catch (error: any) {
       res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.get("/api/admin/announcements", requireAdmin, async (_req, res) => {
+    try {
+      const announcements = parseAnnouncementPosts(await storage.getSetting("accountAnnouncements"));
+      res.json(announcements);
+    } catch {
+      res.status(500).json({ message: "Impossible de charger les annonces enregistrées." });
+    }
+  });
+
+  app.post("/api/admin/announcements", requireAdmin, async (req, res) => {
+    try {
+      const validation = validateAnnouncementDraft(req.body);
+      if (!validation.valid) return res.status(400).json({ message: validation.error });
+
+      const announcements = parseAnnouncementPosts(await storage.getSetting("accountAnnouncements"));
+      if (announcements.length >= MAX_ANNOUNCEMENTS) {
+        return res.status(400).json({ message: `La liste est limitée à ${MAX_ANNOUNCEMENTS} annonces. Supprimez-en une avant d’en publier une autre.` });
+      }
+
+      const now = new Date().toISOString();
+      const announcement = {
+        id: randomUUID(),
+        ...validation.draft,
+        createdAt: now,
+        updatedAt: now,
+      };
+      const nextAnnouncements = [announcement, ...announcements];
+      const serialized = JSON.stringify(nextAnnouncements);
+      if (serialized.length > MAX_ANNOUNCEMENTS_STORAGE_LENGTH) {
+        return res.status(400).json({ message: "Les images enregistrées occupent trop d’espace. Réduisez une image ou supprimez une ancienne annonce." });
+      }
+
+      await storage.setSetting("accountAnnouncements", serialized, req.session.userId);
+      await storage.logAdminAction(req.session.userId!, "create_announcement", null, `Annonce publiée (${announcement.id})`);
+      res.status(201).json(announcement);
+    } catch {
+      res.status(500).json({ message: "Impossible de publier l’annonce." });
+    }
+  });
+
+  app.put("/api/admin/announcements/:id", requireAdmin, async (req, res) => {
+    try {
+      const id = getRouteParam(req.params.id);
+      const validation = validateAnnouncementDraft(req.body);
+      if (!validation.valid) return res.status(400).json({ message: validation.error });
+
+      const announcements = parseAnnouncementPosts(await storage.getSetting("accountAnnouncements"));
+      const current = announcements.find((announcement) => announcement.id === id);
+      if (!current) return res.status(404).json({ message: "Cette annonce est introuvable." });
+
+      const updated = {
+        ...current,
+        ...validation.draft,
+        updatedAt: new Date().toISOString(),
+      };
+      const nextAnnouncements = announcements.map((announcement) =>
+        announcement.id === id ? updated : announcement,
+      );
+      const serialized = JSON.stringify(nextAnnouncements);
+      if (serialized.length > MAX_ANNOUNCEMENTS_STORAGE_LENGTH) {
+        return res.status(400).json({ message: "Les images enregistrées occupent trop d’espace. Réduisez une image ou supprimez une ancienne annonce." });
+      }
+
+      await storage.setSetting("accountAnnouncements", serialized, req.session.userId);
+      await storage.logAdminAction(req.session.userId!, "update_announcement", null, `Annonce modifiée (${id})`);
+      res.json(updated);
+    } catch {
+      res.status(500).json({ message: "Impossible d’enregistrer les modifications." });
+    }
+  });
+
+  app.delete("/api/admin/announcements/:id", requireAdmin, async (req, res) => {
+    try {
+      const id = getRouteParam(req.params.id);
+      const announcements = parseAnnouncementPosts(await storage.getSetting("accountAnnouncements"));
+      if (!announcements.some((announcement) => announcement.id === id)) {
+        return res.status(404).json({ message: "Cette annonce est introuvable." });
+      }
+
+      const nextAnnouncements = announcements.filter((announcement) => announcement.id !== id);
+      await storage.setSetting("accountAnnouncements", JSON.stringify(nextAnnouncements), req.session.userId);
+      await storage.logAdminAction(req.session.userId!, "delete_announcement", null, `Annonce supprimée (${id})`);
+      res.json({ success: true, id });
+    } catch {
+      res.status(500).json({ message: "Impossible de supprimer l’annonce." });
     }
   });
 

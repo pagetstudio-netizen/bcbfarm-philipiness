@@ -198,7 +198,7 @@ export default function LoginPage() {
                 type="tel"
                 inputMode="tel"
                 autoComplete="tel"
-                placeholder="Saisir votre numéro de téléphone"
+                placeholder="Numéro de téléphone"
                 aria-label="Numéro de téléphone"
                 aria-invalid={Boolean(form.formState.errors.phone)}
                 data-testid="input-phone"
@@ -217,7 +217,7 @@ export default function LoginPage() {
                 {...form.register("password")}
                 type="password"
                 autoComplete="current-password"
-                placeholder="Saisir votre mot de passe"
+                placeholder="Mot de passe"
                 aria-label="Mot de passe"
                 aria-invalid={Boolean(form.formState.errors.password)}
                 data-testid="input-password"

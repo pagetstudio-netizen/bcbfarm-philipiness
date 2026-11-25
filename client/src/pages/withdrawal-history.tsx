@@ -14,6 +14,7 @@ interface Withdrawal {
   netAmount?: string | number;
   status: string;
   createdAt: string;
+  proofSubmitted?: boolean;
 }
 
 function formatMoney(value: string | number, currency: string) {
@@ -25,11 +26,11 @@ function formatMoney(value: string | number, currency: string) {
   return `${formatted} ${currency}`;
 }
 
-function formatDate(value: string) {
+function formatDateTime(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "Date indisponible";
   const pad = (part: number) => String(part).padStart(2, "0");
-  return `${pad(date.getDate())}-${pad(date.getMonth() + 1)}-${date.getFullYear()}`;
+  return `${pad(date.getDate())}-${pad(date.getMonth() + 1)}-${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
 }
 
 function getStatus(status: string) {
@@ -50,7 +51,7 @@ function getStatus(status: string) {
 }
 
 export default function WithdrawalHistoryPage() {
-  useViewportBackground("#000");
+  useViewportBackground("#f4f5f4");
   const { user } = useAuth();
   const countryInfo = user ? getCountryByCode(user.country) : null;
   const currency = countryInfo?.currency === "XOF" || countryInfo?.currency === "XAF"
@@ -67,13 +68,14 @@ export default function WithdrawalHistoryPage() {
   });
 
   return (
-    <main className="transaction-history-page">
+    <main className="transaction-history-page withdrawal-history-page">
       <div className="transaction-history-shell">
         <header className="transaction-history-header">
           <Link href="/account" className="transaction-history-back" aria-label="Retour au compte" data-testid="button-back">
             <ChevronLeft aria-hidden="true" />
+            <span>Retour</span>
           </Link>
-          <h1>Relevé des retraits</h1>
+          <h1>Historique des retraits</h1>
         </header>
 
         <section className="transaction-history-list" aria-label="Historique des retraits" aria-live="polite">
@@ -94,7 +96,6 @@ export default function WithdrawalHistoryPage() {
             withdrawals.map((withdrawal) => {
               const status = getStatus(withdrawal.status);
               const orderNumber = getTransactionOrderNumber("withdrawal", withdrawal.id);
-              const receivedAmount = withdrawal.netAmount ?? withdrawal.amount;
               return (
                 <article
                   key={withdrawal.id}
@@ -102,21 +103,38 @@ export default function WithdrawalHistoryPage() {
                   data-testid={`withdrawal-item-${withdrawal.id}`}
                   data-order-number={orderNumber}
                 >
-                  <div className="withdrawal-record-heading">
-                    <div>
-                      <span className="transaction-record-label">Montant</span>
+                  <div className="withdrawal-record-order">
+                    Numéro de commande : {orderNumber}
+                  </div>
+                  <div className="withdrawal-record-content">
+                    <div className="withdrawal-record-row">
+                      <span>Montant</span>
                       <strong className="withdrawal-record-amount">{formatMoney(withdrawal.amount, currency)}</strong>
                     </div>
-                    <strong className={`transaction-record-status ${status.tone}`}>{status.label}</strong>
+                    <div className="withdrawal-record-row">
+                      <span>État</span>
+                      <strong className={`transaction-record-status ${status.tone}`}>{status.label}</strong>
+                    </div>
+                    <div className="withdrawal-record-row">
+                      <span>Date</span>
+                      <time dateTime={withdrawal.createdAt}>{formatDateTime(withdrawal.createdAt)}</time>
+                    </div>
                   </div>
-                  <div className="withdrawal-record-arrivals">
-                    <span>Montant reçu</span>
-                    <strong>{formatMoney(receivedAmount, currency)}</strong>
-                  </div>
-                  <div className="withdrawal-record-date">
-                    <span>Date</span>
-                    <time dateTime={withdrawal.createdAt}>{formatDate(withdrawal.createdAt)}</time>
-                  </div>
+                  {["approved", "completed"].includes(withdrawal.status.toLowerCase()) && (
+                    withdrawal.proofSubmitted ? (
+                      <div className="withdrawal-proof-published" data-testid={`withdrawal-proof-published-${withdrawal.id}`}>
+                        Preuve publiée
+                      </div>
+                    ) : (
+                      <Link
+                        href={`/withdrawal-proof/${withdrawal.id}`}
+                        className="withdrawal-proof-action"
+                        data-testid={`button-add-withdrawal-proof-${withdrawal.id}`}
+                      >
+                        Ajouter la preuve du retrait
+                      </Link>
+                    )
+                  )}
                 </article>
               );
             })

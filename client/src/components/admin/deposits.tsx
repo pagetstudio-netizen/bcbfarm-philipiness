@@ -130,6 +130,8 @@ export default function AdminDeposits() {
     ((d as any).drimpayOrderId && (d as any).drimpayOrderId.toLowerCase().includes(filter.toLowerCase())) ||
     (d.clapayTransactionId && d.clapayTransactionId.toLowerCase().includes(filter.toLowerCase())) ||
     ((d as any).channelName && (d as any).channelName.toLowerCase().includes(filter.toLowerCase())) ||
+    (d.resubmittedFromDepositId !== null && d.resubmittedFromDepositId !== undefined &&
+      getTransactionOrderNumber("deposit", d.resubmittedFromDepositId).includes(filter.toLowerCase())) ||
     getTransactionOrderNumber("deposit", d.id).includes(filter.toLowerCase()) ||
     String(d.id).includes(filter)
   ) || [];
@@ -213,6 +215,14 @@ export default function AdminDeposits() {
                       <p className="text-muted-foreground text-xs">Numéro de commande</p>
                       <p className="font-mono font-medium">{getTransactionOrderNumber("deposit", deposit.id)}</p>
                     </div>
+                    {deposit.resubmittedFromDepositId && (
+                      <div className="col-span-2 rounded-lg bg-amber-50 dark:bg-amber-950 p-2">
+                        <p className="text-muted-foreground text-xs">Justificatif envoyé après un dépôt échoué</p>
+                        <p className="font-mono text-sm font-medium">
+                          Dépôt d’origine : {getTransactionOrderNumber("deposit", deposit.resubmittedFromDepositId)}
+                        </p>
+                      </div>
+                    )}
                     <div>
                       <p className="text-muted-foreground text-xs">Montant</p>
                       <p className="font-bold text-lg text-primary">{deposit.amount.toLocaleString()} F</p>

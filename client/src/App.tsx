@@ -20,6 +20,7 @@ const InvestPage = lazy(() => import("@/pages/invest"));
 const OrdersPage = lazy(() => import("@/pages/orders"));
 const TeamPage = lazy(() => import("@/pages/team"));
 const AccountPage = lazy(() => import("@/pages/account"));
+const AnnouncementsPage = lazy(() => import("@/pages/announcements"));
 const AdminPage = lazy(() => import("@/pages/admin"));
 const AdminTeamPage = lazy(() => import("@/pages/admin-team"));
 const BankerPage = lazy(() => import("@/pages/banker"));
@@ -38,6 +39,9 @@ const TeamDetailsPage = lazy(() => import("@/pages/team-details"));
 const CheckinPage = lazy(() => import("@/pages/checkin"));
 const RewardsPage = lazy(() => import("@/pages/rewards"));
 const WithdrawalHistoryPage = lazy(() => import("@/pages/withdrawal-history"));
+const WithdrawalProofPage = lazy(() => import("@/pages/withdrawal-proof"));
+const DepositResubmissionPage = lazy(() => import("@/pages/deposit-resubmission"));
+const ProofPage = lazy(() => import("@/pages/proof"));
 const DepositOrdersPage = lazy(() => import("@/pages/deposit-orders"));
 const SalaryBonusPage = lazy(() => import("@/pages/salary-bonus"));
 const ProductDetailsPage = lazy(() => import("@/pages/product-details"));
@@ -176,10 +180,6 @@ function AppNavigationShell() {
     "/withdrawal",
     "/change-password",
     "/wallet",
-    "/history",
-    "/deposit-history",
-    "/deposits-history",
-    "/withdrawal-history",
     "/about",
     "/banker",
   ];
@@ -206,6 +206,7 @@ function AppNavigationShell() {
     "/deposit-history",
     "/deposits-history",
     "/withdrawal-history",
+    "/proof",
     "/deposit-orders",
     "/orders",
     "/service",
@@ -220,6 +221,8 @@ function AppNavigationShell() {
     Boolean(user)
     && !isAdminPanel
     && !isNewsRoute
+    && !currentPath.startsWith("/withdrawal-proof/")
+    && !currentPath.startsWith("/deposit-proof/")
     && !floatingActionsExcludedPaths.has(currentPath);
 
   return (
@@ -327,6 +330,13 @@ function Router() {
           </AppLayout>
         </ProtectedRoute>
       </Route>
+      <Route path="/announcements">
+        <ProtectedRoute>
+          <AppLayout>
+            <AnnouncementsPage />
+          </AppLayout>
+        </ProtectedRoute>
+      </Route>
       <Route path="/deposit">
         <ProtectedRoute>
           <DepositPage />
@@ -360,6 +370,21 @@ function Router() {
       <Route path="/withdrawal-history">
         <ProtectedRoute>
           <WithdrawalHistoryPage />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/withdrawal-proof/:withdrawalId">
+        <ProtectedRoute>
+          <WithdrawalProofPage />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/deposit-proof/:depositId">
+        <ProtectedRoute>
+          <DepositResubmissionPage />
+        </ProtectedRoute>
+      </Route>
+      <Route path="/proof">
+        <ProtectedRoute>
+          <ProofPage />
         </ProtectedRoute>
       </Route>
       <Route path="/deposit-orders">

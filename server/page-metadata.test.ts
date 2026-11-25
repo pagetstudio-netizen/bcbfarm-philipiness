@@ -23,5 +23,5 @@ test("RobotPay keeps its previous page description", () => {
 test("metadata handles product details, admin routes, and query strings", () => {
   assert.equal(getPageMetadata("/products/12?from=home").title, "Détail du produit");
   assert.equal(getPageMetadata("/mgmt-1np5g23g12/users").title, "Administration");
-  assert.equal(getPageMetadata("/history?tab=deposits").title, "Mon relevé");
+  assert.equal(getPageMetadata("/history?tab=deposits").title, "Détails de l’actif");
 });

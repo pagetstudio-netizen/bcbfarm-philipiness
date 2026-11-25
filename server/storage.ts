@@ -1,9 +1,9 @@
 import { 
-  users, products, userProducts, deposits, withdrawals, withdrawalWallets,
+  users, products, userProducts, deposits, withdrawals, withdrawalProofs, withdrawalWallets,
   paymentChannels, paymentNumbers, stakingProducts, userStakings, referralCommissions, tasks, userTasks, transactions, platformSettings, securityRateLimits, adminAuditLog,
   giftCodes, giftCodeClaims, countries,
   type User, type Product, type UserProduct, type Deposit, type Withdrawal, type WithdrawalWallet,
-  type PaymentChannel, type PaymentNumber, type StakingProduct, type UserStaking, type ReferralCommission, type Task, type UserTask, type Transaction, type PlatformSetting,
+  type PaymentChannel, type PaymentNumber, type StakingProduct, type UserStaking, type ReferralCommission, type Task, type UserTask, type Transaction, type PlatformSetting, type WithdrawalProof,
   type GiftCode, type GiftCodeClaim, type Country
 } from "@shared/schema";
 import { db } from "./db";
@@ -21,6 +21,7 @@ import { isFirstPaidStableProductPurchase } from "./referral-commission-policy";
 import { getStablePurchaseSpinAwards } from "./fortune-wheel-policy";
 import { hasQualifyingActiveStableProduct } from "./withdrawal-product-eligibility";
 import { FORTUNE_WHEEL_DRAW_PRIZES } from "@shared/fortune-wheel";
+import { canResubmitDeposit } from "@shared/deposit-resubmission";
 import { getDailyCheckinBonus, getLocalDayStart } from "./daily-checkin-policy";
 import {
   calculateDepositBonusAmount,
@@ -224,6 +225,17 @@ export interface IStorage {
   ): Promise<Deposit | undefined>;
   getDeposits(status?: string): Promise<(Deposit & { user: User })[]>;
   getUserDeposits(userId: number): Promise<Deposit[]>;
+  resubmitFailedDeposit(
+    userId: number,
+    depositId: number,
+    description: string,
+    screenshot: string,
+  ): Promise<
+    | { status: "created"; source: Deposit; deposit: Deposit }
+    | { status: "not_found" }
+    | { status: "not_eligible" }
+    | { status: "already_submitted" }
+  >;
   updateDeposit(id: number, data: Partial<Deposit>): Promise<Deposit>;
   reopenSendavapayDepositForRetry(
     id: number,
@@ -238,6 +250,12 @@ export interface IStorage {
   reserveWithdrawal(userId: number, amount: number, data: Partial<Withdrawal>): Promise<Withdrawal | undefined>;
   getWithdrawals(status?: string): Promise<(Withdrawal & { user: User })[]>;
   getUserWithdrawals(userId: number): Promise<Withdrawal[]>;
+  getUserWithdrawalProofIds(userId: number): Promise<number[]>;
+  getPublishedWithdrawalProofs(
+    limit: number,
+    offset: number,
+  ): Promise<Pick<WithdrawalProof, "id" | "comment" | "screenshot">[]>;
+  submitWithdrawalProof(userId: number, withdrawalId: number, comment: string, screenshot: string): Promise<WithdrawalProof>;
   getWithdrawal(id: number): Promise<Withdrawal | undefined>;
   getWithdrawalByInpayOutTradeNo(reference: string): Promise<Withdrawal | undefined>;
   getWithdrawalByDrimPayReference(reference: string): Promise<Withdrawal | undefined>;
@@ -376,6 +394,7 @@ export class DatabaseStorage implements IStorage {
       await tx.delete(userProducts).where(eq(userProducts.userId, userId));
       await tx.delete(transactions).where(eq(transactions.userId, userId));
       await tx.delete(deposits).where(eq(deposits.userId, userId));
+      await tx.delete(withdrawalProofs).where(eq(withdrawalProofs.userId, userId));
       await tx.delete(withdrawals).where(eq(withdrawals.userId, userId));
       await tx.delete(withdrawalWallets).where(eq(withdrawalWallets.userId, userId));
       await tx.delete(adminAuditLog).where(or(
@@ -1521,6 +1540,12 @@ export class DatabaseStorage implements IStorage {
         currentDeposit.processedAt !== null;
       if (!currentIsOpen && !currentIsRejected) return undefined;
 
+      const [existingResubmission] = await tx.select({ id: deposits.id })
+        .from(deposits)
+        .where(eq(deposits.resubmittedFromDepositId, id))
+        .limit(1);
+      if (existingResubmission) return undefined;
+
       if (currentIsRejected) {
         const [priorCredit] = await tx.select({ id: transactions.id })
           .from(transactions)
@@ -1561,8 +1586,22 @@ export class DatabaseStorage implements IStorage {
         description: `${options.descriptionLabel || "Dépôt RobotPay"} #${deposit.id}`,
       });
 
+      let bonusEligibilityDate = deposit.createdAt;
+      let sourceDepositId = deposit.resubmittedFromDepositId;
+      while (sourceDepositId) {
+        const [sourceDeposit] = await tx.select({
+          createdAt: deposits.createdAt,
+          resubmittedFromDepositId: deposits.resubmittedFromDepositId,
+        }).from(deposits)
+          .where(eq(deposits.id, sourceDepositId))
+          .limit(1);
+        if (!sourceDeposit) break;
+        bonusEligibilityDate = sourceDeposit.createdAt;
+        sourceDepositId = sourceDeposit.resubmittedFromDepositId;
+      }
+
       const bonusAmount = options.bonusEnabled
-        && isDepositBonusEligible(deposit.createdAt, deposit.country, options.bonusDay)
+        && isDepositBonusEligible(bonusEligibilityDate, deposit.country, options.bonusDay)
         ? calculateDepositBonusAmount(deposit.amount, options.bonusPercent)
         : 0;
       if (bonusAmount > 0) {
@@ -1619,6 +1658,57 @@ export class DatabaseStorage implements IStorage {
 
   async getUserDeposits(userId: number): Promise<Deposit[]> {
     return await db.select().from(deposits).where(eq(deposits.userId, userId)).orderBy(desc(deposits.createdAt));
+  }
+
+  async resubmitFailedDeposit(
+    userId: number,
+    depositId: number,
+    description: string,
+    screenshot: string,
+  ): Promise<
+    | { status: "created"; source: Deposit; deposit: Deposit }
+    | { status: "not_found" }
+    | { status: "not_eligible" }
+    | { status: "already_submitted" }
+  > {
+    return db.transaction(async (tx) => {
+      const [source] = await tx.select().from(deposits)
+        .where(and(
+          eq(deposits.id, depositId),
+          eq(deposits.userId, userId),
+        ))
+        .for("update");
+      if (!source) return { status: "not_found" };
+
+      if (!canResubmitDeposit(source.status)) {
+        return { status: "not_eligible" };
+      }
+
+      const [existing] = await tx.select({ id: deposits.id })
+        .from(deposits)
+        .where(eq(deposits.resubmittedFromDepositId, source.id))
+        .limit(1);
+      if (existing) return { status: "already_submitted" };
+
+      const [deposit] = await tx.insert(deposits).values({
+        userId: source.userId,
+        amount: source.amount,
+        accountName: source.accountName,
+        accountNumber: source.accountNumber,
+        country: source.country,
+        paymentMethod: source.paymentMethod,
+        paymentChannelId: source.paymentChannelId,
+        paymentNumberId: source.paymentNumberId,
+        channelName: source.channelName,
+        screenshot,
+        paymentMessage: description,
+        reference: source.reference,
+        status: "pending",
+        resubmittedFromDepositId: source.id,
+      }).returning();
+
+      return { status: "created", source, deposit };
+    });
   }
 
   async updateDeposit(id: number, data: Partial<Deposit>): Promise<Deposit> {
@@ -1777,6 +1867,63 @@ export class DatabaseStorage implements IStorage {
 
   async getUserWithdrawals(userId: number): Promise<Withdrawal[]> {
     return await db.select().from(withdrawals).where(eq(withdrawals.userId, userId)).orderBy(desc(withdrawals.createdAt));
+  }
+
+  async getUserWithdrawalProofIds(userId: number): Promise<number[]> {
+    const proofs = await db.select({ withdrawalId: withdrawalProofs.withdrawalId })
+      .from(withdrawalProofs)
+      .where(eq(withdrawalProofs.userId, userId));
+    return proofs.map((proof) => proof.withdrawalId);
+  }
+
+  async getPublishedWithdrawalProofs(
+    limit: number,
+    offset: number,
+  ): Promise<Pick<WithdrawalProof, "id" | "comment" | "screenshot">[]> {
+    return db.select({
+      id: withdrawalProofs.id,
+      comment: withdrawalProofs.comment,
+      screenshot: withdrawalProofs.screenshot,
+    }).from(withdrawalProofs)
+      .orderBy(desc(withdrawalProofs.createdAt), desc(withdrawalProofs.id))
+      .limit(limit + 1)
+      .offset(offset);
+  }
+
+  async submitWithdrawalProof(
+    userId: number,
+    withdrawalId: number,
+    comment: string,
+    screenshot: string,
+  ): Promise<WithdrawalProof> {
+    return db.transaction(async (tx) => {
+      const [withdrawal] = await tx.select({
+        userId: withdrawals.userId,
+        status: withdrawals.status,
+      }).from(withdrawals)
+        .where(eq(withdrawals.id, withdrawalId))
+        .for("update");
+
+      if (!withdrawal || withdrawal.userId !== userId) {
+        throw new Error("Retrait introuvable.");
+      }
+      if (!["approved", "completed"].includes(withdrawal.status.toLowerCase())) {
+        throw new Error("La preuve est disponible uniquement pour un retrait validé.");
+      }
+
+      const [existingProof] = await tx.select({ id: withdrawalProofs.id })
+        .from(withdrawalProofs)
+        .where(eq(withdrawalProofs.withdrawalId, withdrawalId));
+      if (existingProof) throw new Error("Une preuve a déjà été publiée pour ce retrait.");
+
+      const [proof] = await tx.insert(withdrawalProofs).values({
+        userId,
+        withdrawalId,
+        comment,
+        screenshot,
+      }).returning();
+      return proof;
+    });
   }
 
   async getWithdrawal(id: number): Promise<Withdrawal | undefined> {

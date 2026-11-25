@@ -99,7 +99,7 @@ export default function BcbFarmHomePage() {
         navigate("/tasks");
         break;
       case "proof":
-        navigate("/history");
+        navigate("/proof");
         break;
       case "app":
         void handleInstall();

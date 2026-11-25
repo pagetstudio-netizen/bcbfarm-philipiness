@@ -1,5 +1,5 @@
 import { sql, relations } from "drizzle-orm";
-import { pgTable, text, varchar, integer, boolean, timestamp, decimal, serial } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, boolean, timestamp, decimal, serial, uniqueIndex, type AnyPgColumn } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -124,6 +124,8 @@ export const deposits = pgTable("deposits", {
   screenshot: text("screenshot"),
   paymentMessage: text("payment_message"),
   reference: text("reference"),
+  resubmittedFromDepositId: integer("resubmitted_from_deposit_id")
+    .references((): AnyPgColumn => deposits.id, { onDelete: "cascade" }),
   status: text("status").notNull().default("pending"),
   // Legacy identifiers retained for existing deposit records; no active provider flow uses them.
   soleaspayReference: text("soleaspay_reference"),
@@ -144,7 +146,9 @@ export const deposits = pgTable("deposits", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
   processedAt: timestamp("processed_at"),
   processedBy: integer("processed_by"),
-});
+}, (table) => [
+  uniqueIndex("deposits_resubmitted_from_deposit_unique").on(table.resubmittedFromDepositId),
+]);
 
 // Withdrawals
 export const withdrawals = pgTable("withdrawals", {
@@ -170,6 +174,19 @@ export const withdrawals = pgTable("withdrawals", {
   processedAt: timestamp("processed_at"),
   processedBy: integer("processed_by"),
 });
+
+export const withdrawalProofs = pgTable("withdrawal_proofs", {
+  id: serial("id").primaryKey(),
+  withdrawalId: integer("withdrawal_id").notNull().unique()
+    .references(() => withdrawals.id, { onDelete: "cascade" }),
+  userId: integer("user_id").notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  comment: text("comment").notNull(),
+  screenshot: text("screenshot").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+export type WithdrawalProof = typeof withdrawalProofs.$inferSelect;
+export type InsertWithdrawalProof = typeof withdrawalProofs.$inferInsert;
 
 // Payment channels (kept for withdrawal compatibility)
 export const paymentChannels = pgTable("payment_channels", {
@@ -325,6 +342,7 @@ export const usersRelations = relations(users, ({ many, one }) => ({
   products: many(userProducts),
   deposits: many(deposits),
   withdrawals: many(withdrawals),
+  withdrawalProofs: many(withdrawalProofs),
   wallets: many(withdrawalWallets),
   commissionsReceived: many(referralCommissions, { relationName: "receiver" }),
   commissionsGiven: many(referralCommissions, { relationName: "giver" }),
@@ -350,6 +368,12 @@ export const depositsRelations = relations(deposits, ({ one }) => ({
 
 export const withdrawalsRelations = relations(withdrawals, ({ one }) => ({
   user: one(users, { fields: [withdrawals.userId], references: [users.id] }),
+  proof: one(withdrawalProofs, { fields: [withdrawals.id], references: [withdrawalProofs.withdrawalId] }),
+}));
+
+export const withdrawalProofsRelations = relations(withdrawalProofs, ({ one }) => ({
+  user: one(users, { fields: [withdrawalProofs.userId], references: [users.id] }),
+  withdrawal: one(withdrawals, { fields: [withdrawalProofs.withdrawalId], references: [withdrawals.id] }),
 }));
 
 export const referralCommissionsRelations = relations(referralCommissions, ({ one }) => ({

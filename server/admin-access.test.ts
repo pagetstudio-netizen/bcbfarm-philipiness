@@ -31,6 +31,11 @@ test("non-super admins can manage the admin tabs except settings", () => {
   assert.equal(canNonSuperAdminAccessAdminRoute("PUT", "/api/admin/countries/2"), true);
   assert.equal(canNonSuperAdminAccessAdminRoute("POST", "/api/admin/gift-codes"), true);
   assert.equal(canNonSuperAdminAccessAdminRoute("DELETE", "/api/admin/blocked-ips/192.0.2.1"), true);
+  assert.equal(canNonSuperAdminAccessAdminRoute("GET", "/api/admin/announcements"), true);
+  assert.equal(canNonSuperAdminAccessAdminRoute("POST", "/api/admin/announcements"), true);
+  assert.equal(canNonSuperAdminAccessAdminRoute("PUT", "/api/admin/announcements/9a8b-7c6d"), true);
+  assert.equal(canNonSuperAdminAccessAdminRoute("DELETE", "/api/admin/announcements/9a8b-7c6d"), true);
+  assert.equal(canNonSuperAdminAccessAdminRoute("PATCH", "/api/admin/announcements/9a8b-7c6d"), false);
 
   assert.equal(canNonSuperAdminAccessAdminRoute("GET", "/api/admin/settings"), false);
   assert.equal(canNonSuperAdminAccessAdminRoute("POST", "/api/admin/settings"), false);

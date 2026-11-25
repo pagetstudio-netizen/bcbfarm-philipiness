@@ -7,7 +7,6 @@ import { ChevronLeft, Loader2 } from "lucide-react";
 import { Link } from "wouter";
 import EmptyState from "@/components/empty-state";
 import { getTransactionOrderNumber } from "@shared/transaction-order-number";
-import walletIcon from "@assets/home1_1793173083402.png";
 import incomeCoinIcon from "@assets/téléchargement_-_2026-10-27T120834.464_1793174535314.png";
 import transferIcon from "@assets/téléchargement_-_2026-10-27T120549.538_1793174535408.png";
 
@@ -156,9 +155,11 @@ const getTransactionTitle = (transaction: Transaction) => {
 function BalanceRecordRow({
   entry,
   currency,
+  currentBalance,
 }: {
   entry: BalanceRecord;
   currency: string;
+  currentBalance: string | number;
 }) {
   const formatMoney = (value: string | number) => {
     const number = Number(value || 0);
@@ -194,15 +195,21 @@ function BalanceRecordRow({
         <strong className="history-entry-title">{entry.title}</strong>
         <time className="history-entry-date">{dateLabel}</time>
       </div>
-      <strong className={`history-entry-amount is-${entry.direction}`}>
-        {sign}{formatMoney(amountValue)} {currency}
-      </strong>
+      <div className="history-entry-values">
+        <strong className={`history-entry-amount is-${entry.direction}`}>
+          {sign}{formatMoney(amountValue)} {currency}
+        </strong>
+        <span className="history-entry-balance">
+          <span>Solde actuel</span>
+          <strong>{formatMoney(currentBalance)} {currency}</strong>
+        </span>
+      </div>
     </article>
   );
 }
 
 export default function HistoryPage() {
-  useViewportBackground("#000");
+  useViewportBackground("#f4f5f4");
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<ActiveTab>("all");
   const { data: apiCountries = [] } = useQuery<ApiCountry[]>({
@@ -976,28 +983,240 @@ export default function HistoryPage() {
           color: #17130c !important;
           font-weight: 700 !important;
         }
+        .history-page {
+          overflow-x: clip;
+          background: #f4f5f4;
+          color: #171a18;
+          font-family: Inter, Arial, system-ui, sans-serif;
+        }
+        .history-screen {
+          width: min(100%, 512px);
+          overflow: visible;
+          background: #fff;
+        }
+        .history-screen::before {
+          display: none !important;
+        }
+        .history-header {
+          position: sticky;
+          top: 0;
+          z-index: 50;
+          height: 52px;
+          background: #15975a;
+          color: #fff;
+          box-shadow: 0 2px 5px rgba(0, 0, 0, .12);
+        }
+        .history-back {
+          left: 7px;
+          display: flex;
+          width: 88px;
+          align-items: center;
+          justify-content: flex-start;
+          gap: 2px;
+          color: #fff;
+          font-size: 15px;
+          text-decoration: none;
+          white-space: nowrap;
+        }
+        .history-back svg {
+          width: 23px;
+          height: 23px;
+          flex: 0 0 auto;
+        }
+        .history-title {
+          color: #fff;
+          font-size: clamp(17px, 4.4vw, 20px);
+          font-weight: 600;
+        }
+        .history-balance-card {
+          height: clamp(190px, 41.2vw, 211px);
+          margin: 32px 4% 18px;
+          border-radius: 20px;
+          padding: 25px 20px;
+          background: #15975a;
+          color: #fff;
+        }
+        .history-balance-grid {
+          display: flex;
+          width: 100%;
+          height: 100%;
+          align-items: stretch;
+          justify-content: center;
+          margin: 0;
+        }
+        .history-balance-item {
+          width: 100%;
+          align-items: stretch;
+          justify-content: flex-start;
+          gap: 15px;
+          text-align: left;
+        }
+        .history-balance-label {
+          display: block;
+          color: rgba(255, 255, 255, .86);
+          font-size: 16px;
+          text-align: left;
+        }
+        .history-balance-value {
+          display: flex;
+          width: 100%;
+          align-items: baseline;
+          justify-content: center;
+          color: #fff;
+          font-size: clamp(29px, 7vw, 36px);
+          text-align: center;
+        }
+        .history-tabs {
+          position: static;
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          min-height: 55px;
+          margin: 0;
+          padding: 0 4%;
+          border-bottom: 1px solid #e5ece7;
+          background: #fff;
+        }
+        .history-screen nav.history-tabs > button.history-tab {
+          height: 55px !important;
+          min-height: 55px !important;
+          border: 0 !important;
+          border-bottom: 3px solid transparent !important;
+          border-radius: 0 !important;
+          background: #fff !important;
+          color: #198552 !important;
+          font-size: clamp(14px, 3.8vw, 17px) !important;
+          font-weight: 600 !important;
+        }
+        .history-screen nav.history-tabs > button.history-tab.active {
+          border-bottom-color: #15975a !important;
+          background: #fff !important;
+          color: #15975a !important;
+          font-weight: 700 !important;
+        }
+        .history-tab:focus-visible,
+        .history-back:focus-visible {
+          outline: 2px solid #15975a;
+          outline-offset: 2px;
+        }
+        .history-content {
+          min-height: calc(100dvh - 300px);
+          padding: 12px 4% calc(92px + env(safe-area-inset-bottom, 0px));
+          background: #fff;
+        }
+        .history-list {
+          display: flex;
+          flex-direction: column;
+          gap: 0;
+        }
+        .history-entry {
+          display: grid;
+          min-height: 102px;
+          grid-template-columns: minmax(0, 1fr);
+          grid-template-rows: auto auto;
+          align-items: center;
+          gap: 8px;
+          overflow: hidden;
+          border: 0;
+          border-bottom: 1px solid #e8e8e8;
+          border-radius: 0;
+          padding: 18px 0 16px;
+          background: #fff;
+          box-shadow: none;
+        }
+        .history-entry-icon {
+          display: none;
+        }
+        .history-entry-copy {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) auto;
+          align-items: center;
+          gap: 10px;
+        }
+        .history-entry-title {
+          max-width: none;
+          color: #15975a;
+          font-size: clamp(16px, 4.2vw, 20px);
+          font-weight: 700;
+        }
+        .history-entry-date {
+          max-width: 100%;
+          color: #929a95;
+          font-size: clamp(11px, 3vw, 14px);
+          text-align: right;
+        }
+        .history-entry-amount {
+          justify-self: start;
+          color: #368b4b;
+          font-size: clamp(16px, 4vw, 20px);
+          font-weight: 700;
+        }
+        .history-entry-values {
+          display: flex;
+          align-items: baseline;
+          justify-content: space-between;
+          gap: 8px;
+          min-width: 0;
+        }
+        .history-entry-balance {
+          display: flex;
+          align-items: baseline;
+          gap: 5px;
+          color: #368b4b;
+          font-size: clamp(10px, 2.8vw, 14px);
+          white-space: nowrap;
+        }
+        .history-entry-balance strong {
+          font-weight: 700;
+        }
+        .history-entry-amount.is-negative {
+          color: #c5223d;
+        }
+        .history-entry-amount.is-neutral {
+          color: #78817a;
+        }
+        .history-empty {
+          min-height: 240px;
+          justify-content: center;
+          color: #929a95;
+          text-align: center;
+        }
+        .history-empty .shared-empty-state-image {
+          display: none;
+        }
+        .history-load-error {
+          color: #b32638;
+        }
+        .history-end-label {
+          margin: 40px 0 0;
+          color: #929a95;
+          font-size: 14px;
+          text-align: center;
+        }
+        @media (max-width: 370px) {
+          .history-title { font-size: 17px; }
+          .history-content { padding-right: 4%; padding-left: 4%; }
+          .history-entry { min-height: 96px; }
+          .history-entry-copy { gap: 6px; }
+          .history-entry-date { font-size: 10px; }
+        }
       `}</style>
 
       <div className="history-screen">
         <header className="history-header">
-          <Link href="/account">
-            <button className="history-back" data-testid="button-back" aria-label="Retour">
-              <ChevronLeft aria-hidden="true" />
-            </button>
+          <Link href="/account" className="history-back" data-testid="button-back" aria-label="Retour au compte">
+            <ChevronLeft aria-hidden="true" />
+            <span>Retour</span>
           </Link>
-          <h1 className="history-title">Mon relevé</h1>
+          <h1 className="history-title">Détails de l’actif</h1>
         </header>
 
         <section className="history-balance-card" aria-label="Solde du compte">
           <div className="history-balance-grid">
             <div className="history-balance-item">
+              <span className="history-balance-label">Solde actuel</span>
               <strong className="history-balance-value">
                 {formatAmount(user.balance || "0")} {currency}
               </strong>
-              <span className="history-balance-label">
-                <img src={walletIcon} alt="" aria-hidden="true" />
-                Solde actuel
-              </span>
             </div>
           </div>
         </section>
@@ -1031,11 +1250,19 @@ export default function HistoryPage() {
           ) : isError ? (
             <p className="history-load-error">Impossible de charger cet historique. Réessayez plus tard.</p>
           ) : visibleRecords.length > 0 ? (
-            <div className="history-list">
-              {visibleRecords.map((entry) => (
-                <BalanceRecordRow key={entry.id} entry={entry} currency={currency} />
-              ))}
-            </div>
+            <>
+              <div className="history-list">
+                {visibleRecords.map((entry) => (
+                  <BalanceRecordRow
+                    key={entry.id}
+                    entry={entry}
+                    currency={currency}
+                    currentBalance={user.balance || "0"}
+                  />
+                ))}
+              </div>
+              <p className="history-end-label">Aucune autre donnée</p>
+            </>
           ) : (
             <EmptyState className="history-empty">
               <span>Aucun relevé pour le moment.</span>

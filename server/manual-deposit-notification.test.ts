@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildManualDepositNotification } from "./telegram";
+import {
+  buildDepositResubmissionNotification,
+  buildManualDepositNotification,
+} from "./telegram";
 import { validateManualDepositProof } from "./manual-deposit-validation";
 
 test("RobotPay accepts a reference or message without a screenshot", () => {
@@ -49,4 +52,40 @@ test("manual deposit alert includes review details and safely escapes user text"
   assert.match(message, /Référence du paiement : <code>REF-&lt;123&gt;<\/code>/);
   assert.match(message, /Paiement reçu &lt;OK&gt;/);
   assert.match(message, /2026-10-08T08:00:00\.000Z/);
+});
+
+test("failed deposit resubmission alert contains the photo caption review details", () => {
+  const caption = buildDepositResubmissionNotification({
+    depositId: 43,
+    originalDepositId: 42,
+    orderNumber: "deqmsll-d-000043",
+    originalOrderNumber: "deqmsll-d-000042",
+    originalStatus: "rejected",
+    userId: 7,
+    userName: "Awa Farms",
+    userPhone: "+22890000000",
+    payerName: "Awa Farms",
+    amount: 5000,
+    currency: "XOF",
+    country: "Togo (TG)",
+    paymentMethod: "TMoney",
+    recipientName: "Compte marchand",
+    paymentDestination: "TMoney - +22892222222",
+    payerPhone: "+22891111111",
+    reference: "REF-42",
+    description: "J’ai payé depuis mon compte Mobile Money.",
+    submittedAt: "2026-10-08T08:00:00.000Z",
+  });
+
+  assert.match(caption, /Dépôt #43/);
+  assert.match(caption, /Origine #42/);
+  assert.match(caption, /Awa Farms/);
+  assert.match(caption, /État précédent : rejected/);
+  assert.match(caption, /5000 XOF/);
+  assert.match(caption, /TMoney/);
+  assert.match(caption, /Compte marchand/);
+  assert.match(caption, /Numéro déclaré : \+22891111111/);
+  assert.match(caption, /Capture de paiement jointe/);
+  assert.match(caption, /J’ai payé depuis mon compte Mobile Money/);
+  assert.ok(caption.length <= 1024);
 });

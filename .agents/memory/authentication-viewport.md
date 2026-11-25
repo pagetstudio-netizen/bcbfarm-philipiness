@@ -3,8 +3,8 @@ name: Authentication viewport
 description: Persistent layout and field-icon requirements for login and registration.
 ---
 
-The login, registration, and change-password pages must stay fixed to the viewport without page scrolling. Keep the Scotgold hero background and logo, and use the supplied phone, password, verification, and invitation icons. Show a clearly visible country-selector chevron before the dial code. The shared country-selection modal and the active country list configured by Admin must remain unchanged; never substitute fallback countries. Login and registration verification codes must be server-checked, single-use, session-bound, expiring, and rate-limited.
+The login and registration pages must stay fixed to the viewport without page scrolling and match the supplied Anu Farm references: use the existing login/register header artwork, the supplied phone, password, verification, and invitation icons, light input panels, green-to-teal primary buttons, and pink outlined account-switch buttons. Keep a visible country selector and dial code. The shared country-selection modal and the active country list configured by Admin must remain unchanged; never substitute fallback countries. Keep login and registration verification codes server-checked, single-use, session-bound, expiring, and rate-limited. Never persist passwords or phone numbers in browser storage.
 
-**Why:** The user requires the French auth pages to match the supplied references, preserve the existing branding and country modal, keep the pages fixed, make country selection obvious, and require verification codes on both login and registration.
+**Why:** The user supplied new Anu Farm login and registration references and asked for a fixed layout, existing field icons, and the platform’s green branding; earlier security and country-selector requirements still apply.
 
-**How to apply:** Keep all auth screens within the mobile viewport. Read active countries from the Admin-configured API, leave the shared selector untouched, and validate login and registration challenges on the server rather than trusting client-rendered text.
+**How to apply:** Match the two supplied authentication references without changing the active country source or shared selector. Keep the page and document fixed to the viewport, and retain server-side challenge validation.

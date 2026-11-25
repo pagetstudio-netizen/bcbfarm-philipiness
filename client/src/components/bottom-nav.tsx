@@ -53,6 +53,11 @@ export default function BottomNav() {
         {navItems.map(({ path, label, icon, activeIcon, testId, isGame }) => {
           const isActive = (location === "/team-details" && path === "/team") ||
             (location === "/gift-code" && path === "/account") ||
+            (location === "/announcements" && path === "/account") ||
+            ((location === "/withdrawal-history" || location.startsWith("/withdrawal-proof/")) && path === "/account") ||
+            ((location === "/deposit-history" || location === "/deposits-history" || location.startsWith("/deposit-proof/")) && path === "/account") ||
+            (location === "/history" && path === "/account") ||
+            (location === "/proof" && path === "/") ||
             (location.startsWith("/news") && path === "/") ||
             location === path ||
             (location === "/service" && path === "/account") ||

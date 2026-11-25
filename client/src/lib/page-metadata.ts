@@ -25,13 +25,17 @@ const PAGE_TITLES: Record<string, string> = {
   "/my-products": "Mes produits",
   "/checkin": "Roue de la fortune",
   "/account": "Mon compte",
+  "/announcements": "Annonce",
   "/deposit": "Dépôt",
   "/robotpay": "Paiement RobotPay",
   "/withdrawal": "Retrait",
   "/deposit-history": "Relevé des dépôts",
   "/deposits-history": "Relevé des dépôts",
-  "/history": "Mon relevé",
+  "/deposit-proof": "Ajouter un justificatif de dépôt",
+  "/history": "Détails de l’actif",
   "/withdrawal-history": "Relevé des retraits",
+  "/withdrawal-proof": "Ajouter une preuve de retrait",
+  "/proof": "Preuve",
   "/deposit-orders": "Ordres de dépôt",
   "/service": "Foire aux questions",
   "/wallet": "Compte de retrait",
@@ -61,6 +65,10 @@ export function getPageMetadata(location: string): PageMetadata {
     title = "Foire aux questions";
   } else if (!title && /^\/news\/[^/]+$/.test(pathname)) {
     title = "Nouvelles";
+  } else if (!title && /^\/withdrawal-proof\/[^/]+$/.test(pathname)) {
+    title = "Ajouter une preuve de retrait";
+  } else if (!title && /^\/deposit-proof\/[^/]+$/.test(pathname)) {
+    title = "Ajouter un justificatif de dépôt";
   } else if (!title && (pathname === ADMIN_PATH || pathname.startsWith(`${ADMIN_PATH}/`))) {
     title = "Administration";
   }

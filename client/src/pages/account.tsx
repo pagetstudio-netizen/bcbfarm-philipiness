@@ -141,7 +141,7 @@ export default function AccountPage() {
   };
 
   const accountActions: AccountAction[] = [
-    { label: "Informations", icon: "/account-icons/announcement.png", badge: "i", onSelect: () => showComingSoon("Les informations du compte") },
+    { label: "Annonce", icon: "/account-icons/announcement.png", onSelect: () => navigate("/announcements") },
     { label: "Informations personnelles", icon: "/account-icons/wallet.png", onSelect: () => showComingSoon("Les informations personnelles") },
     { label: "Relevé du solde", icon: "/account-icons/record.png", onSelect: () => navigate("/history") },
     { label: "Chasse au trésor", icon: "/account-icons/robot.png", onSelect: () => setShowGiftCodeModal(true) },

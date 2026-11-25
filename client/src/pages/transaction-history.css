@@ -359,3 +359,375 @@
     animation: none;
   }
 }
+
+.withdrawal-history-page {
+  min-height: 100dvh;
+  background: #f4f5f4;
+  color: #161a17;
+}
+
+.withdrawal-history-page .transaction-history-shell {
+  min-height: 100dvh;
+  background: #f4f5f4;
+}
+
+.withdrawal-history-page .transaction-history-header {
+  height: 52px;
+  background: #15975a;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, .12);
+}
+
+.withdrawal-history-page .transaction-history-header h1 {
+  max-width: calc(100% - 130px);
+  color: #fff;
+  font-size: clamp(17px, 4.4vw, 20px);
+  font-weight: 600;
+}
+
+.withdrawal-history-page .transaction-history-back {
+  left: 8px;
+  display: flex;
+  width: 86px;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 2px;
+  color: #fff;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.withdrawal-history-page .transaction-history-back svg {
+  width: 23px;
+  height: 23px;
+  flex: 0 0 auto;
+  stroke-width: 2;
+}
+
+.withdrawal-history-page .transaction-history-list {
+  gap: 17px;
+  padding: 23px 24px calc(92px + env(safe-area-inset-bottom, 0px));
+}
+
+.withdrawal-history-page .withdrawal-record-card {
+  min-height: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 17px;
+  padding: 0;
+  background: #fff;
+  box-shadow: 0 4px 13px rgba(29, 84, 50, .12);
+}
+
+.withdrawal-record-order {
+  display: flex;
+  min-height: 50px;
+  align-items: center;
+  padding: 10px 18px;
+  background: #15975a;
+  color: #fff;
+  font-size: clamp(15px, 4vw, 18px);
+  font-weight: 500;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.withdrawal-record-content {
+  display: grid;
+  gap: 10px;
+  padding: 17px 22px 16px;
+}
+
+.withdrawal-record-row {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(80px, .7fr) minmax(0, 1.3fr);
+  align-items: center;
+  gap: 8px;
+  color: #161a17;
+  font-size: clamp(15px, 4vw, 18px);
+  line-height: 1.35;
+}
+
+.withdrawal-record-row > :last-child {
+  min-width: 0;
+  justify-self: start;
+  overflow-wrap: anywhere;
+}
+
+.withdrawal-history-page .withdrawal-record-amount {
+  display: inline-block;
+  margin: 0;
+  color: #c5223d;
+  font-size: clamp(18px, 4.6vw, 22px);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.withdrawal-history-page .transaction-record-status {
+  min-height: 30px;
+  padding: 0 12px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.withdrawal-history-page .transaction-record-status.is-success {
+  background: #15975a;
+  color: #fff;
+}
+
+.withdrawal-history-page .transaction-record-status.is-pending {
+  background: #fff1d7;
+  color: #86570c;
+}
+
+.withdrawal-history-page .transaction-record-status.is-failure {
+  background: #ffe3e6;
+  color: #b32638;
+}
+
+.withdrawal-record-row time {
+  color: #161a17;
+  font-size: clamp(14px, 3.7vw, 17px);
+  white-space: nowrap;
+}
+
+.withdrawal-proof-action,
+.withdrawal-proof-published {
+  display: flex;
+  min-height: 50px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 0 0 17px 17px;
+  padding: 10px 16px;
+  background: #15975a;
+  color: #fff;
+  font-size: clamp(15px, 4vw, 18px);
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+}
+
+.withdrawal-proof-action:active {
+  background: #0f804b;
+}
+
+.withdrawal-proof-published {
+  background: #e7f4ec;
+  color: #117146;
+}
+
+.withdrawal-history-page .transaction-record-skeleton {
+  border: 0;
+  border-radius: 17px;
+  background: linear-gradient(100deg, #f0f3f0 25%, #e6ece6 45%, #f0f3f0 65%);
+  background-size: 220% 100%;
+}
+
+.withdrawal-history-page .transaction-history-empty {
+  min-height: 220px;
+  color: #728077;
+}
+
+.withdrawal-history-page .transaction-history-empty p {
+  color: #728077;
+}
+
+.withdrawal-history-page .transaction-history-error {
+  color: #414943;
+}
+
+.withdrawal-history-page .transaction-history-error button {
+  border-color: #15975a;
+  background: #15975a;
+  color: #fff;
+}
+
+.withdrawal-history-page :is(button, a):focus-visible {
+  outline: 2px solid #15975a;
+  outline-offset: 2px;
+}
+
+@media (max-width: 360px) {
+  .withdrawal-history-page .transaction-history-list {
+    padding-right: 14px;
+    padding-left: 14px;
+  }
+
+  .withdrawal-record-content {
+    padding-right: 15px;
+    padding-left: 15px;
+  }
+}
+
+.deposit-history-page {
+  min-height: 100dvh;
+  background: #f4f5f4;
+  color: #161a17;
+}
+
+.deposit-history-page .transaction-history-shell {
+  min-height: 100dvh;
+  background: #f4f5f4;
+}
+
+.deposit-history-page .transaction-history-header {
+  height: 52px;
+  background: #15975a;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, .12);
+}
+
+.deposit-history-page .transaction-history-header h1 {
+  max-width: calc(100% - 130px);
+  color: #fff;
+  font-size: clamp(17px, 4.4vw, 20px);
+  font-weight: 600;
+}
+
+.deposit-history-page .transaction-history-back {
+  left: 8px;
+  display: flex;
+  width: 86px;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 2px;
+  color: #fff;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.deposit-history-page .transaction-history-back svg {
+  width: 23px;
+  height: 23px;
+  flex: 0 0 auto;
+  stroke-width: 2;
+}
+
+.deposit-history-page .transaction-history-list {
+  gap: 17px;
+  padding: 23px 24px calc(92px + env(safe-area-inset-bottom, 0px));
+}
+
+.deposit-history-page .withdrawal-record-card {
+  min-height: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 17px;
+  padding: 0;
+  background: #fff;
+  box-shadow: 0 4px 13px rgba(29, 84, 50, .12);
+}
+
+.deposit-history-page .withdrawal-record-content {
+  display: grid;
+  gap: 10px;
+  padding: 17px 22px 16px;
+}
+
+.deposit-history-page .withdrawal-record-amount {
+  display: inline-block;
+  margin: 0;
+  color: #c5223d;
+  font-size: clamp(18px, 4.6vw, 22px);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.deposit-history-page .transaction-record-status {
+  min-height: 30px;
+  padding: 0 12px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.deposit-history-page .transaction-record-status.is-success {
+  background: #15975a;
+  color: #fff;
+}
+
+.deposit-history-page .transaction-record-status.is-pending {
+  background: #fff1d7;
+  color: #86570c;
+}
+
+.deposit-history-page .transaction-record-status.is-failure {
+  background: #ffe3e6;
+  color: #b32638;
+}
+
+.deposit-history-page .withdrawal-record-row time {
+  color: #161a17;
+  font-size: clamp(14px, 3.7vw, 17px);
+  white-space: nowrap;
+}
+
+.deposit-resubmission-action,
+.deposit-resubmission-published {
+  display: flex;
+  min-height: 50px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 0 0 17px 17px;
+  padding: 10px 16px;
+  background: #15975a;
+  color: #fff;
+  font-size: clamp(15px, 4vw, 18px);
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+}
+
+.deposit-resubmission-action:active {
+  background: #0f804b;
+}
+
+.deposit-resubmission-published {
+  background: #e7f4ec;
+  color: #117146;
+}
+
+.deposit-history-page .transaction-record-skeleton {
+  border: 0;
+  border-radius: 17px;
+  background: linear-gradient(100deg, #f0f3f0 25%, #e6ece6 45%, #f0f3f0 65%);
+  background-size: 220% 100%;
+}
+
+.deposit-history-page .transaction-history-empty {
+  min-height: 220px;
+  color: #728077;
+}
+
+.deposit-history-page .transaction-history-empty p {
+  color: #728077;
+}
+
+.deposit-history-page .transaction-history-error {
+  color: #414943;
+}
+
+.deposit-history-page .transaction-history-error button {
+  border-color: #15975a;
+  background: #15975a;
+  color: #fff;
+}
+
+.deposit-history-page :is(button, a):focus-visible {
+  outline: 2px solid #15975a;
+  outline-offset: 2px;
+}
+
+@media (max-width: 360px) {
+  .deposit-history-page .transaction-history-list {
+    padding-right: 14px;
+    padding-left: 14px;
+  }
+
+  .deposit-history-page .withdrawal-record-content {
+    padding-right: 15px;
+    padding-left: 15px;
+  }
+}

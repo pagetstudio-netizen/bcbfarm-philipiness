@@ -245,7 +245,7 @@ export default function RegisterPage() {
                 type="tel"
                 inputMode="tel"
                 autoComplete="tel"
-                placeholder={selectedCountry.toUpperCase() === "BJ" ? "01 00 00 00 00" : "Saisir votre numéro de téléphone"}
+                placeholder={selectedCountry.toUpperCase() === "BJ" ? "01 00 00 00 00" : "Numéro de téléphone"}
                 aria-label="Numéro de téléphone"
                 aria-invalid={Boolean(form.formState.errors.phone)}
                 data-testid="input-phone"
@@ -263,7 +263,7 @@ export default function RegisterPage() {
                 {...form.register("password")}
                 type="password"
                 autoComplete="new-password"
-                placeholder="Saisir votre mot de passe"
+                placeholder="Mot de passe"
                 aria-label="Mot de passe"
                 aria-invalid={Boolean(form.formState.errors.password)}
                 data-testid="input-password"
@@ -284,7 +284,7 @@ export default function RegisterPage() {
                 inputMode="numeric"
                 maxLength={4}
                 autoComplete="off"
-                placeholder="Saisir le code"
+                placeholder="Code de vérification"
                 aria-label="Code de vérification"
                 aria-invalid={Boolean(form.formState.errors.verificationCode)}
                 data-testid="input-verification-code"
@@ -323,7 +323,7 @@ export default function RegisterPage() {
             <div className="auth-field-input-row">
               <input
                 {...form.register("invitationCode")}
-                placeholder="Saisir le code d’invitation"
+                placeholder="Code d’invitation"
                 aria-label="Code d’invitation"
                 data-testid="input-invitation-code"
               />
@@ -337,7 +337,7 @@ export default function RegisterPage() {
         <p className="auth-switch-copy">
           <span>Déjà un compte ?</span>
           <button type="button" className="auth-switch-link" onClick={() => navigate("/login")} data-testid="link-login">
-            Connexion
+            J’ai un compte
           </button>
         </p>
       </form>
