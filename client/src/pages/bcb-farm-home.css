@@ -118,16 +118,11 @@
   width: clamp(44px, 12vw, 52px);
   height: clamp(44px, 12vw, 52px);
   place-items: center;
-  border: 1px solid #dbe9df;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 3px 9px rgba(22, 100, 59, .09);
-  transition: transform .16s ease, box-shadow .16s ease;
+  transition: transform .16s ease;
 }
 
 .bcb-home-shortcuts button:active .bcb-home-shortcut-icon {
   transform: scale(.95);
-  box-shadow: 0 1px 4px rgba(22, 100, 59, .12);
 }
 
 .bcb-home-shortcut-icon img {
