@@ -18,6 +18,7 @@ import { Loader2, Save, Link, Clock, Users, Zap, CalendarDays, Coins } from "luc
 import AdminAuditLog from "./audit-log";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { getWeeklyTeamBonusWeekday, type WeeklyTeamBonusDay } from "@shared/weekly-team-bonus";
+import { DEFAULT_HOME_POPUP_IMAGE_PATH } from "@shared/home-popup-content";
 
 const NETWORKS = [
   { value: "telegram", label: "Telegram" },
@@ -217,7 +218,7 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
       groupLabel: "Groupe de discussion",
       popupButtonLabel: "Rejoins le groupe WhatsApp",
       popupMessage: "",
-      popupImage: "",
+      popupImage: DEFAULT_HOME_POPUP_IMAGE_PATH,
       supportEnabled: true,
       support2Enabled: true,
       channelEnabled: true,
@@ -288,7 +289,7 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
         groupLabel: settings.groupLabel || "Groupe de discussion",
         popupButtonLabel: settings.popupButtonLabel || "Rejoins le groupe WhatsApp",
         popupMessage: settings.popupMessage || "",
-        popupImage: settings.popupImage || "",
+        popupImage: settings.popupImage ?? DEFAULT_HOME_POPUP_IMAGE_PATH,
         supportEnabled: settings.supportEnabled !== "false",
         support2Enabled: settings.support2Enabled !== "false",
         channelEnabled: settings.channelEnabled !== "false",
@@ -737,8 +738,7 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
               </CardHeader>
               <CardContent className="space-y-4">
                 <p className="text-sm text-muted-foreground">
-                  Modifiez le texte ou chargez une image contenant déjà votre texte. Ces réglages ne changent ni le bouton WhatsApp ni son lien.
-                  Si le champ texte et l’image sont tous deux renseignés, l’image est affichée.
+                  L’image facultative s’affiche au-dessus du texte et peut être remplacée ou supprimée. Ces réglages ne changent ni le bouton WhatsApp ni son lien.
                 </p>
                 <FormField control={form.control} name="popupMessage" render={({ field }) => (
                   <FormItem>
@@ -752,14 +752,14 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
                       />
                     </FormControl>
                     <FormDescription>
-                      {field.value.length}/3 000 caractères. Effacez le texte et supprimez l’image pour retrouver le contenu actuel par défaut.
+                      {field.value.length}/3 000 caractères. Effacez le champ pour rétablir le texte par défaut.
                     </FormDescription>
                     <FormMessage />
                   </FormItem>
                 )} />
                 <FormField control={form.control} name="popupImage" render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Image avec texte intégré (facultative)</FormLabel>
+                    <FormLabel>Image du popup (facultative)</FormLabel>
                     <FormControl>
                       <Input
                         type="file"
@@ -791,7 +791,7 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
                         }}
                       />
                     </FormControl>
-                    <FormDescription>Formats PNG, JPEG ou WebP, jusqu’à 2 Mo.</FormDescription>
+                    <FormDescription>Formats PNG, JPEG ou WebP, jusqu’à 2 Mo. Supprimez l’image pour afficher le popup sans photo.</FormDescription>
                     {field.value && (
                       <div className="space-y-2 rounded-lg border p-3">
                         <img
@@ -813,7 +813,7 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
                     variant="outline"
                     onClick={() => {
                       form.setValue("popupMessage", "", { shouldDirty: true, shouldValidate: true });
-                      form.setValue("popupImage", "", { shouldDirty: true, shouldValidate: true });
+                      form.setValue("popupImage", DEFAULT_HOME_POPUP_IMAGE_PATH, { shouldDirty: true, shouldValidate: true });
                       toast({
                         title: "Contenu par défaut rétabli",
                         description: "Le bouton WhatsApp et son lien n’ont pas été modifiés.",

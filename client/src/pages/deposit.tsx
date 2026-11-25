@@ -12,8 +12,9 @@ import { Link, useLocation } from "wouter";
 import type { ApiCountry } from "@/lib/countries";
 import type { PaymentNumber } from "@shared/schema";
 import { normalizePpayProsPhone, PPAYPROS_COUNTRY_CODES } from "@shared/phone";
-import walletIcon from "@assets/home1_1793173083402.png";
 import EmptyState from "@/components/empty-state";
+import BottomNav from "@/components/bottom-nav";
+import FloatingPageActions from "@/components/floating-page-actions";
 
 const TON_GREEN = "#367C2B";
 const TON_GREEN_DARK = "#25591C";
@@ -800,6 +801,7 @@ export default function DepositPage() {
 
   // ── STEP 1: Amount ─────────────────────────────────────────────────────────
   if (step === "amount") return (
+    <>
     <main className="recharge-reference min-h-screen bg-[#f7f6f3]">
       <style>{`
         .recharge-reference {
@@ -1788,6 +1790,298 @@ export default function DepositPage() {
             transition: none;
           }
         }
+
+        .recharge-reference {
+          min-height: 100vh;
+          overflow-x: hidden;
+          background: #fff;
+          color: #242424;
+          font-family: Inter, Arial, sans-serif;
+        }
+        .recharge-reference .recharge-screen {
+          width: 100%;
+          max-width: 512px;
+          min-height: 100vh;
+          padding: 0 0 calc(96px + env(safe-area-inset-bottom, 0px));
+          overflow-x: hidden;
+          background: #fff;
+        }
+        .recharge-reference .recharge-screen::before {
+          display: none;
+        }
+        .recharge-reference .recharge-topbar {
+          height: 48px;
+          justify-content: center;
+          background: #15975a;
+          color: #fff;
+        }
+        .recharge-reference .recharge-back {
+          top: 0;
+          left: 12px;
+          display: flex;
+          width: auto;
+          height: 100%;
+          align-items: center;
+          gap: 2px;
+          color: #fff;
+        }
+        .recharge-reference .recharge-back svg {
+          width: 21px;
+          height: 21px;
+          stroke-width: 2;
+        }
+        .recharge-reference .recharge-back-label {
+          color: #fff;
+          font-size: 14px;
+          font-weight: 400;
+        }
+        .recharge-reference .recharge-page-title {
+          color: #fff;
+          font-family: Inter, Arial, sans-serif;
+          font-size: 20px;
+          font-weight: 500;
+        }
+        .recharge-reference .balance-card {
+          min-height: 124px;
+          align-items: flex-start;
+          justify-content: center;
+          gap: 10px;
+          margin: 28px 18px 20px;
+          border: 0;
+          border-radius: 20px;
+          padding: 18px 20px;
+          background: #15975a;
+          color: #fff;
+        }
+        .recharge-reference .balance-card .balance-label {
+          color: rgba(255, 255, 255, .92);
+          font-size: 16px;
+          line-height: 1.2;
+        }
+        .recharge-reference .balance-card .balance-value {
+          margin: 0;
+          color: #fff;
+          font-size: clamp(25px, 6vw, 32px);
+          font-weight: 700;
+          line-height: 1.1;
+        }
+        .recharge-reference .amount-panel {
+          margin: 0 18px;
+          border: 0;
+          border-radius: 0;
+          padding: 0;
+          background: transparent;
+          color: #242424;
+        }
+        .recharge-reference .amount-heading {
+          display: none;
+        }
+        .recharge-reference .amount-input {
+          height: 55px;
+          margin-top: 0;
+          border: 1px solid #9ab99f;
+          border-radius: 11px;
+          background: #fff;
+        }
+        .recharge-reference .amount-input input {
+          padding: 0 13px;
+          color: #343434;
+          font-family: Inter, Arial, sans-serif;
+          font-size: 22px;
+          font-weight: 400;
+        }
+        .recharge-reference .currency-prefix {
+          display: none;
+        }
+        .recharge-reference .preset-grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 16px 14px;
+          margin-top: 18px;
+        }
+        .recharge-reference .preset {
+          height: 50px;
+          border: 1px solid #aaa;
+          border-radius: 7px;
+          padding: 0 4px;
+          background: #fff;
+          color: #858585;
+          font-family: Inter, Arial, sans-serif;
+          font-size: clamp(13px, 3.6vw, 16px);
+          font-weight: 400;
+          white-space: nowrap;
+        }
+        .recharge-reference .preset.active {
+          border-color: #15975a;
+          background: #15975a;
+          color: #fff;
+          box-shadow: none;
+          font-weight: 600;
+        }
+        .recharge-reference .country-panel {
+          margin: 20px 0 0;
+          padding: 0;
+          background: transparent;
+        }
+        .recharge-reference .country-select-button {
+          min-height: 54px;
+          gap: 10px;
+          border: 1px solid #15975a;
+          border-radius: 8px;
+          padding: 7px 12px;
+          background: #fff;
+          color: #3c3c3c;
+        }
+        .recharge-reference .country-select-button:hover {
+          border-color: #117944;
+          background: #f7fbf8;
+        }
+        .recharge-reference .country-select-icon {
+          width: 20px;
+          height: 20px;
+          color: #15975a;
+          stroke-width: 1.9;
+        }
+        .recharge-reference .country-select-copy {
+          flex-direction: row;
+          align-items: center;
+          gap: 6px;
+        }
+        .recharge-reference .country-label {
+          margin: 0;
+          color: #454545;
+          font-family: Inter, Arial, sans-serif;
+          font-size: 14px;
+          font-weight: 400;
+          line-height: 1.2;
+          white-space: nowrap;
+        }
+        .recharge-reference .country-selected-value {
+          min-width: 0;
+          color: #252525;
+          font-family: Inter, Arial, sans-serif;
+          font-size: 14px;
+          font-weight: 600;
+        }
+        .recharge-reference .country-select-chevron {
+          width: 19px;
+          height: 19px;
+          color: #15975a;
+        }
+        .recharge-reference .continue {
+          height: 58px;
+          margin: 10px 0 0;
+          border: 0;
+          border-radius: 9px;
+          background: #15975a;
+          color: #fff;
+          font-family: Inter, Arial, sans-serif;
+          font-size: 19px;
+          font-weight: 600;
+          box-shadow: none;
+        }
+        .recharge-reference .continue:hover:not(:disabled) {
+          filter: brightness(.96);
+        }
+        .recharge-reference .continue:disabled {
+          opacity: .55;
+        }
+        .recharge-reference .instructions {
+          margin: 34px 0 0;
+          padding: 0;
+          background: transparent;
+          color: #8b8b8b;
+        }
+        .recharge-reference .instruction {
+          margin: 0 0 12px;
+          color: #8b8b8b;
+          font-family: Inter, Arial, sans-serif;
+          font-size: 15px;
+          line-height: 1.3;
+        }
+        .recharge-reference .instruction-number {
+          color: inherit;
+          font-weight: 400;
+        }
+        .recharge-reference .instruction strong {
+          color: #15975a;
+          font-weight: 600;
+        }
+        .recharge-reference :is(button, input):focus-visible {
+          outline: 2px solid #15975a;
+          outline-offset: 2px;
+        }
+        .deposit-country-overlay {
+          background: rgba(0, 0, 0, .5);
+          backdrop-filter: blur(2px);
+        }
+        .deposit-country-dialog {
+          width: min(90vw, 360px);
+          max-height: calc(100dvh - 32px);
+          border: 1px solid #dce7df;
+          border-radius: 16px;
+          padding: 12px;
+          background: #fff;
+          box-shadow: 0 20px 50px rgba(20, 57, 34, .2);
+          color: #252525;
+          transform: none;
+        }
+        .deposit-country-dialog-header {
+          min-height: 42px;
+          padding: 0 2px 8px;
+        }
+        .deposit-country-dialog-header h2 {
+          color: #252525;
+          font-size: 17px;
+        }
+        .deposit-country-close {
+          border-color: #dce7df;
+          background: #f5faf6;
+          color: #15975a;
+        }
+        .deposit-country-close:hover {
+          background: #eaf5ee;
+        }
+        .deposit-country-option {
+          border-color: #e0e8e2;
+          border-radius: 10px;
+          background: #fff;
+          color: #303030;
+        }
+        .deposit-country-option:hover {
+          background: #f5faf6;
+        }
+        .deposit-country-option.is-selected {
+          border-color: #15975a;
+          background: #15975a;
+          color: #fff;
+        }
+        .deposit-country-currency {
+          font-size: 13px;
+        }
+        .deposit-country-empty {
+          color: #737373;
+        }
+        .deposit-country-option:focus-visible,
+        .deposit-country-close:focus-visible {
+          outline-color: #15975a;
+        }
+        @media (max-width: 380px) {
+          .recharge-reference .balance-card {
+            margin-right: 14px;
+            margin-left: 14px;
+          }
+          .recharge-reference .amount-panel {
+            margin-right: 14px;
+            margin-left: 14px;
+          }
+          .recharge-reference .preset-grid {
+            gap: 14px 8px;
+          }
+          .recharge-reference .preset {
+            height: 46px;
+            font-size: 12px;
+          }
+        }
       `}</style>
 
       <div className="recharge-screen">
@@ -1800,20 +2094,18 @@ export default function DepositPage() {
             data-testid="button-back-deposit"
           >
             <ChevronLeft className="h-6 w-6" aria-hidden="true" />
+            <span className="recharge-back-label">Retour</span>
           </button>
-          <h1 className="recharge-page-title">Recharger</h1>
+          <h1 className="recharge-page-title">Paiement</h1>
         </header>
-        <section className="balance-card" aria-label="Actifs totaux">
+        <section className="balance-card" aria-label="Solde actuel">
+          <span className="balance-label">Solde actuel</span>
           <strong className="balance-value">
             {Number.parseFloat(user.balance || "0").toLocaleString("fr-FR", {
               minimumFractionDigits: 2,
               maximumFractionDigits: 2,
             })} {currency}
           </strong>
-          <span className="balance-label">
-            <img src={walletIcon} alt="" aria-hidden="true" />
-            Actifs totaux
-          </span>
         </section>
 
         <section className="amount-panel" aria-label="Montant de recharge">
@@ -1821,6 +2113,18 @@ export default function DepositPage() {
             <span>Montant de la recharge</span>
             <span className="amount-heading-balance">Actifs totaux</span>
           </div>
+          <label className="amount-input">
+            <span className="currency-prefix">{currency}</span>
+            <input
+              type="number"
+              inputMode="numeric"
+              value={amount}
+              onChange={(event) => setAmount(event.target.value ? Number(event.target.value) : "")}
+              placeholder="Saisir un autre montant"
+              aria-label="Montant de recharge"
+            />
+          </label>
+
           <div className="preset-grid">
             {depositPresetAmounts.map((preset) => (
               <button
@@ -1835,18 +2139,6 @@ export default function DepositPage() {
             ))}
           </div>
 
-          <label className="amount-input">
-            <span className="currency-prefix">{currency}</span>
-            <input
-              type="number"
-              inputMode="numeric"
-              value={amount}
-              onChange={(event) => setAmount(event.target.value ? Number(event.target.value) : "")}
-              placeholder="Saisir un autre montant"
-              aria-label="Montant de recharge"
-            />
-          </label>
-
           <section className="country-panel" aria-label="Pays du paiement">
             <button
               ref={countryPickerTriggerRef}
@@ -1860,7 +2152,7 @@ export default function DepositPage() {
             >
               <Globe2 aria-hidden="true" className="country-select-icon" />
               <span className="country-select-copy">
-                <span className="country-label">Pays du paiement</span>
+                <span className="country-label">Pays du paiement :</span>
                 <span className="country-selected-value">
                   {selectedDepositCountry
                     ? `${selectedDepositCountry.name} · ${selectedDepositCountry.currency}`
@@ -1879,7 +2171,7 @@ export default function DepositPage() {
           >
             {(inpayInitiateMutation.isPending || wpInitiateMutation.isPending || ppayprosInitiateMutation.isPending)
               ? <><Loader2 aria-hidden="true" className="continue-loader" /> Chargement…</>
-              : "Recharger maintenant"}
+              : "Paiement"}
           </button>
 
           <section className="instructions" aria-label="Instructions de recharge">
@@ -1961,6 +2253,9 @@ export default function DepositPage() {
         document.body,
       )}
     </main>
+    <BottomNav />
+    <FloatingPageActions showGift={false} />
+    </>
   );
 
   // ── Compatibility redirect for old in-app navigation ──────────────────────

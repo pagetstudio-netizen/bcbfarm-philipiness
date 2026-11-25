@@ -1,4 +1,5 @@
 import { useLocation } from "wouter";
+import { ChevronLeft } from "lucide-react";
 import { newsArticles, newsFaq, newsFeed } from "@/data/bcb-farm-news";
 import "./bcb-farm-news.css";
 
@@ -19,7 +20,7 @@ function NewsHeader({
         onClick={onBack}
         aria-label={isList ? "Retour à l’accueil" : "Retour aux nouvelles"}
       >
-        &lt;
+        <ChevronLeft aria-hidden="true" size={25} strokeWidth={2.5} />
       </button>
       <h1>{title}</h1>
       <span className="bcb-news-header-spacer" aria-hidden="true" />

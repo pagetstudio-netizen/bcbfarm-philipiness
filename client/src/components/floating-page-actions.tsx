@@ -1,7 +1,7 @@
 import { useLocation } from "wouter";
 import "./floating-page-actions.css";
 
-export default function FloatingPageActions() {
+export default function FloatingPageActions({ showGift = true }: { showGift?: boolean }) {
   const [, navigate] = useLocation();
 
   return (
@@ -18,15 +18,17 @@ export default function FloatingPageActions() {
       >
         <img src="/floating-whatsapp.png" alt="" aria-hidden="true" />
       </button>
-      <button
-        className="floating-page-action floating-page-action--gift"
-        type="button"
-        aria-label="Ouvrir le jeu"
-        title="Jeu"
-        onClick={() => navigate("/checkin")}
-      >
-        <img src="/floating-gift.png" alt="" aria-hidden="true" />
-      </button>
+      {showGift && (
+        <button
+          className="floating-page-action floating-page-action--gift"
+          type="button"
+          aria-label="Ouvrir le jeu"
+          title="Jeu"
+          onClick={() => navigate("/checkin")}
+        >
+          <img src="/floating-gift.png" alt="" aria-hidden="true" />
+        </button>
+      )}
     </aside>
   );
 }

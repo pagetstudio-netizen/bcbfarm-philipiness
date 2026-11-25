@@ -1,3 +1,5 @@
+import { DEFAULT_HOME_POPUP_IMAGE_PATH } from "@shared/home-popup-content";
+
 export const MAX_HOME_POPUP_MESSAGE_LENGTH = 3000;
 export const MAX_HOME_POPUP_IMAGE_DATA_LENGTH = 3_000_000;
 
@@ -17,6 +19,7 @@ export function validateHomePopupContent(
   }
   if (
     rawImage &&
+    rawImage !== DEFAULT_HOME_POPUP_IMAGE_PATH &&
     !/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(rawImage)
   ) {
     return { valid: false, error: "L’image doit être au format PNG, JPEG ou WebP." };

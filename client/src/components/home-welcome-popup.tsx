@@ -131,9 +131,14 @@ export default function HomeWelcomePopup() {
               </DialogPrimitive.Description>
 
               <div className="home-welcome-details" aria-live="polite">
-                {settings?.popupImage ? (
-                  <img className="home-welcome-custom-image" src={settings.popupImage} alt="Contenu personnalisé du popup" />
-                ) : settings?.popupMessage?.trim() ? (
+                {settings?.popupImage?.trim() && (
+                  <img
+                    className="home-welcome-custom-image"
+                    src={settings.popupImage}
+                    alt="Image du popup"
+                  />
+                )}
+                {settings?.popupMessage?.trim() ? (
                   <p className="home-welcome-custom-message">{settings.popupMessage}</p>
                 ) : (
                   <>
@@ -180,6 +185,7 @@ export default function HomeWelcomePopup() {
                     <img src="/whatsapp.svg" alt="" />
                   </span>
                   <span className="home-welcome-telegram-label">{joinLabel}</span>
+                  <span className="home-welcome-tap-hand" aria-hidden="true">👈</span>
                 </a>
               ) : (
                 <button
@@ -192,6 +198,7 @@ export default function HomeWelcomePopup() {
                     <img src="/whatsapp.svg" alt="" />
                   </span>
                   <span className="home-welcome-telegram-label">{joinLabel}</span>
+                  <span className="home-welcome-tap-hand" aria-hidden="true">👈</span>
                 </button>
               )}
 
