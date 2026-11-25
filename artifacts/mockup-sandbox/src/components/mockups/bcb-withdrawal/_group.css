@@ -1,0 +1,496 @@
+/* Scoped copy of the final BCB Farm withdrawal and wallet-form styles. */
+.bcb-withdrawal,
+.bcb-withdrawal *,
+.bcb-wallet-form,
+.bcb-wallet-form * {
+  box-sizing: border-box;
+}
+
+.bcb-withdrawal {
+  min-height: 100dvh;
+  overflow-x: clip;
+  background: #fff;
+  color: #333;
+  font-family: Roboto, Arial, sans-serif;
+}
+
+.bcb-withdrawal .withdraw-screen {
+  position: relative;
+  isolation: isolate;
+  width: min(100%, 512px);
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 0 0 100px;
+  overflow: visible;
+  background: #fff;
+}
+
+.bcb-withdrawal .withdraw-header {
+  position: sticky;
+  z-index: 35;
+  top: 0;
+  display: flex;
+  height: 53px;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0 10px;
+  background: linear-gradient(105deg, #087a38 0%, #20b4a5 100%);
+}
+
+.bcb-withdrawal .withdraw-back {
+  position: absolute;
+  left: 8px;
+  display: inline-flex;
+  width: 82px;
+  max-width: 82px;
+  height: 100%;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0;
+  color: #fff;
+  font: 400 15px/1 Roboto, Arial, sans-serif;
+  text-decoration: none;
+}
+
+.bcb-withdrawal .withdraw-back svg {
+  width: 25px;
+  height: 25px;
+  stroke-width: 1.8;
+}
+
+.bcb-withdrawal .withdraw-page-title {
+  position: static;
+  max-width: calc(100% - 120px);
+  margin: 0;
+  color: #fff;
+  font: 500 21px/1.2 Roboto, Arial, sans-serif;
+  transform: none;
+}
+
+.bcb-withdrawal .withdraw-balance-card {
+  display: flex;
+  min-height: 128px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+  margin: 12px 20px 0;
+  border: 0;
+  border-radius: 18px;
+  padding: 18px 21px;
+  background: linear-gradient(105deg, #087a38 0%, #20b4a5 100%);
+  box-shadow: none;
+  color: #fff;
+}
+
+.bcb-withdrawal .withdraw-balance-label {
+  order: 0;
+  color: rgba(255, 255, 255, 0.9);
+  font: 400 16px/1.2 Roboto, Arial, sans-serif;
+}
+
+.bcb-withdrawal .withdraw-balance-value {
+  order: 1;
+  color: #fff;
+  font: 700 36px/1.1 Roboto, Arial, sans-serif;
+  white-space: nowrap;
+}
+
+.bcb-withdrawal .amount-panel {
+  width: auto;
+  min-height: 0;
+  margin: 0 20px;
+  border: 0;
+  border-radius: 0;
+  padding: 20px 0 0;
+  background: transparent;
+  color: #333;
+}
+
+.bcb-withdrawal .withdraw-amount-heading,
+.bcb-withdrawal .amount-details {
+  display: none !important;
+}
+
+.bcb-withdrawal .amount-field {
+  display: flex;
+  width: 100%;
+  height: 78px;
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+  border: 1px solid #ed8e99;
+  border-radius: 12px;
+  padding: 0 42px;
+  background: #fff;
+  box-shadow: none;
+}
+
+.bcb-withdrawal .amount-field input {
+  order: 2;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #333;
+  font: 400 23px/1.2 Roboto, Arial, sans-serif;
+}
+
+.bcb-withdrawal .amount-field input::placeholder {
+  color: #777;
+  font-weight: 400;
+  opacity: 1;
+}
+
+.bcb-withdrawal .amount-currency {
+  order: 1;
+  flex: 0 0 auto;
+  padding: 0;
+  color: #ff5364;
+  font: 700 22px/1 Roboto, Arial, sans-serif;
+}
+
+.bcb-withdrawal .withdraw-account-button {
+  display: flex;
+  width: 100%;
+  min-height: 0;
+  flex-direction: column;
+  gap: 10px;
+  margin: 10px 0 0;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #333;
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+}
+
+.bcb-withdrawal .withdraw-account-button:hover {
+  transform: none;
+  background: transparent;
+  box-shadow: none;
+}
+
+.bcb-withdrawal .withdraw-account-entry {
+  display: flex;
+  min-height: 55px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid #ed8e99;
+  border-radius: 10px;
+  padding: 0 12px;
+  background: #fff;
+  font: 400 16px/1.2 Roboto, Arial, sans-serif;
+}
+
+.bcb-withdrawal .withdraw-account-entry-label {
+  color: #999;
+  white-space: nowrap;
+}
+
+.bcb-withdrawal .withdraw-account-entry-value {
+  min-width: 0;
+  overflow: hidden;
+  color: #60a85b;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bcb-withdrawal .submit {
+  display: flex;
+  width: 100%;
+  min-height: 62px;
+  height: 62px;
+  align-items: center;
+  justify-content: center;
+  margin: 10px 0 0;
+  border: 0;
+  border-radius: 13px;
+  background: #ff5364;
+  box-shadow: none;
+  color: #fff;
+  font: 500 19px/1 Roboto, Arial, sans-serif;
+}
+
+.bcb-withdrawal .submit:hover:not(:disabled) {
+  filter: brightness(1.04);
+  background: #ff5364;
+}
+
+.bcb-withdrawal .instructions {
+  min-height: 0;
+  margin: 24px 0 0;
+  border: 0;
+  border-radius: 0;
+  padding: 12px 0;
+  background: transparent;
+  color: #999;
+}
+
+.bcb-withdrawal .instructions-list {
+  margin: 0;
+  padding-left: 20px;
+  color: #999;
+}
+
+.bcb-withdrawal .instructions-list li {
+  margin: 0 0 14px;
+  color: #999;
+  font: 400 15px/1.45 Roboto, Arial, sans-serif;
+}
+
+.bcb-withdrawal .instructions-list li::marker,
+.bcb-withdrawal .instructions-list strong {
+  color: #999;
+}
+
+.bcb-withdrawal :is(button, input, a):focus-visible {
+  outline: 2px solid #17845b;
+  outline-offset: 2px;
+}
+
+@media (max-width: 380px) {
+  .bcb-withdrawal .amount-panel,
+  .bcb-withdrawal .withdraw-balance-card {
+    margin-right: 16px;
+    margin-left: 16px;
+  }
+
+  .bcb-withdrawal .amount-field {
+    padding-right: 24px;
+    padding-left: 24px;
+  }
+}
+
+.bcb-wallet-form {
+  min-height: 100dvh;
+  overflow-x: hidden;
+  background: #f7f7f7;
+  color: #333;
+  font-family: Roboto, Arial, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.bcb-wallet-form .wallet-form-shell {
+  width: min(100%, 512px);
+  min-height: 100dvh;
+  margin: 0 auto;
+  overflow: visible;
+  background: #f7f7f7;
+}
+
+.bcb-wallet-form .wallet-form-shell::before {
+  display: none;
+}
+
+.bcb-wallet-form .wallet-form-header {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  height: 54px;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(105deg, #087a38 0%, #20b4a5 100%);
+}
+
+.bcb-wallet-form .wallet-form-header h1 {
+  max-width: calc(100% - 88px);
+  margin: 0;
+  color: #fff;
+  font: 500 20px/1.2 Roboto, Arial, sans-serif;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.bcb-wallet-form .wallet-form-back {
+  position: absolute;
+  top: 0;
+  left: 8px;
+  display: inline-flex;
+  width: auto;
+  min-width: 74px;
+  height: 54px;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 1px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: #fff;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.bcb-wallet-form .wallet-form-back svg {
+  width: 24px;
+  height: 24px;
+}
+
+.bcb-wallet-form .wallet-form-content {
+  position: relative;
+  z-index: 1;
+  margin: 14px 14px 28px;
+  border-radius: 17px;
+  padding: 32px 30px;
+  background: #fff;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
+}
+
+.bcb-wallet-form .wallet-form-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.bcb-wallet-form .wallet-form-field {
+  position: relative;
+  min-width: 0;
+}
+
+.bcb-wallet-form .wallet-form-field > label {
+  display: block;
+  margin: 0 0 10px;
+  color: #858585;
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 22px;
+}
+
+.bcb-wallet-form .wallet-form-field > input,
+.bcb-wallet-form .wallet-form-select {
+  display: flex;
+  width: 100%;
+  height: 60px;
+  align-items: center;
+  border: 1px solid #dedede;
+  border-radius: 12px;
+  padding: 0 16px;
+  background: #fff;
+  color: #333;
+  font: 400 17px/1.2 Roboto, Arial, sans-serif;
+  text-align: left;
+}
+
+.bcb-wallet-form .wallet-form-field > input::placeholder,
+.bcb-wallet-form .wallet-form-select:not(.has-value) {
+  color: #909090;
+  opacity: 1;
+}
+
+.bcb-wallet-form .wallet-form-field > input:focus,
+.bcb-wallet-form .wallet-form-select:focus-visible {
+  border-color: #168c50;
+  outline: none;
+  background: #fff;
+}
+
+.bcb-wallet-form .wallet-form-select {
+  justify-content: space-between;
+  cursor: pointer;
+}
+
+.bcb-wallet-form .wallet-form-select svg {
+  width: 21px;
+  height: 21px;
+  flex: none;
+  color: #d1d1d1;
+  stroke-width: 2;
+}
+
+.bcb-wallet-form .wallet-form-select.has-value {
+  color: #333;
+}
+
+.bcb-wallet-form .wallet-operator-field {
+  z-index: 2;
+}
+
+.bcb-wallet-form .wallet-operator-options {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 4px);
+  left: -2px;
+  width: calc(100% + 4px);
+  max-height: min(45dvh, 260px);
+  overflow-y: auto;
+  border: 1px solid #e5e5e5;
+  border-radius: 8px;
+  padding: 5px 12px;
+  background: #fff;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.12);
+}
+
+.bcb-wallet-form .wallet-operator-option {
+  display: flex;
+  width: 100%;
+  min-height: 47px;
+  align-items: center;
+  border: 0;
+  border-bottom: 1px solid #e7e7e7;
+  padding: 0 1px;
+  background: transparent;
+  color: #333;
+  font: 400 18px/1.25 Roboto, Arial, sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+
+.bcb-wallet-form .wallet-operator-option:last-child {
+  border-bottom: 0;
+}
+
+.bcb-wallet-form .wallet-operator-option:hover,
+.bcb-wallet-form .wallet-operator-option.is-selected {
+  color: #168c50;
+}
+
+.bcb-wallet-form .wallet-operator-option:focus-visible {
+  outline: 2px solid #168c50;
+  outline-offset: -2px;
+}
+
+.bcb-wallet-form .wallet-form-submit {
+  display: flex;
+  width: 100%;
+  min-height: 53px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 28px;
+  border: 0;
+  border-radius: 10px;
+  padding: 0 18px;
+  background: #ff5364;
+  box-shadow: none;
+  color: #fff;
+  font: 400 18px/1 Roboto, Arial, sans-serif;
+  cursor: pointer;
+}
+
+.bcb-wallet-form .wallet-form-submit:hover:not(:disabled) {
+  filter: brightness(1.04);
+  background: #ff5364;
+}
+
+.bcb-wallet-form :is(button, input):focus-visible {
+  outline: 2px solid #17845b;
+  outline-offset: 2px;
+}
+
+@media (max-width: 380px) {
+  .bcb-wallet-form .wallet-form-content {
+    margin-right: 10px;
+    margin-left: 10px;
+    padding: 26px 20px;
+  }
+}
