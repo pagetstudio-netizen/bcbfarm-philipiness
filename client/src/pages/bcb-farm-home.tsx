@@ -130,9 +130,6 @@ export default function BcbFarmHomePage() {
                   loading={index === 0 ? "eager" : "lazy"}
                   draggable={false}
                 />
-                <span className="bcb-home-banner-brand" aria-hidden="true">
-                  <img src="/bcb-farm-logo.png" alt="" />
-                </span>
               </figure>
             ))}
           </div>

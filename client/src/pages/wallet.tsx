@@ -191,14 +191,15 @@ export default function WalletPage() {
               data-testid="button-back-form"
             >
               <ChevronLeft aria-hidden="true" />
+              <span>Retour</span>
             </button>
-            <h1>Compte de retrait lié</h1>
+            <h1>Compte de retrait</h1>
           </header>
 
           <form className="wallet-form-content" onSubmit={handleSubmit}>
             <div className="wallet-form-fields">
               <div className="wallet-form-field">
-                <label htmlFor="wallet-account-name">Nom réel</label>
+                  <label htmlFor="wallet-account-name">Votre nom</label>
                 <input
                   {...form.register("accountName")}
                   id="wallet-account-name"
@@ -212,7 +213,7 @@ export default function WalletPage() {
               </div>
 
               <div className="wallet-form-field wallet-operator-field" ref={operatorPickerRef}>
-                <label id="wallet-operator-label">Opérateur</label>
+                 <label id="wallet-operator-label">Nom banque</label>
                 <button
                   type="button"
                   ref={operatorTriggerRef}
@@ -259,7 +260,7 @@ export default function WalletPage() {
               </div>
 
               <div className="wallet-form-field">
-                <label htmlFor="wallet-account-number">Compte bancaire</label>
+                  <label htmlFor="wallet-account-number">Numéro de compte</label>
                 <input
                   {...form.register("accountNumber")}
                   id="wallet-account-number"
@@ -275,15 +276,6 @@ export default function WalletPage() {
               </div>
             </div>
 
-            <section className="wallet-form-reminders" aria-labelledby="wallet-reminders-title">
-              <h2 id="wallet-reminders-title">Rappels importants :</h2>
-              <ol>
-                <li>Vérifiez les informations de votre compte avant de le lier pour éviter tout problème lors du retrait.</li>
-                <li>Après la liaison du compte, vérifiez à nouveau ses coordonnées pour éviter un échec de retrait.</li>
-                <li>En cas d’erreur pendant la procédure, contactez le service client BCB Farm pour obtenir de l’aide.</li>
-              </ol>
-            </section>
-
             <button
               type="submit"
               disabled={addMutation.isPending}
@@ -295,10 +287,8 @@ export default function WalletPage() {
                   <Loader2 aria-hidden="true" />
                   Enregistrement…
                 </span>
-              ) : primaryWallet ? (
-                "Enregistrer"
               ) : (
-                "Ajouter"
+                "Confirmer"
               )}
             </button>
           </form>
@@ -314,7 +304,7 @@ export default function WalletPage() {
       {/* Header */}
       <div
         className="flex items-center px-4 py-4"
-        style={{ background: "linear-gradient(112deg, #55c9e5 0%, #3174d1 100%)" }}
+        style={{ background: "linear-gradient(105deg, #087a38 0%, #20b4a5 100%)" }}
       >
         <Link href={backLink}>
           <button className="w-9 h-9 flex items-center justify-center rounded-full bg-white/20" data-testid="button-back">
@@ -331,7 +321,7 @@ export default function WalletPage() {
       <div className="flex-1 px-4 pt-4 pb-28 space-y-3">
         {isLoading ? (
           <div className="flex justify-center py-12">
-            <Loader2 className="w-6 h-6 animate-spin text-[#3174d1]" />
+          <Loader2 className="w-6 h-6 animate-spin text-[#17845B]" />
           </div>
         ) : wallets && wallets.length > 0 ? (
           wallets.map((wallet) => (
@@ -340,7 +330,7 @@ export default function WalletPage() {
               onClick={() => selectMode && handleSelectWallet(wallet)}
               className={`bg-white rounded-2xl shadow-sm p-4 flex items-center gap-3 ${
                 selectMode ? "cursor-pointer active:opacity-80" : ""
-              } ${wallet.isDefault ? "border-l-4 border-[#3174d1]" : ""}`}
+              } ${wallet.isDefault ? "border-l-4 border-[#17845B]" : ""}`}
               data-testid={`wallet-card-${wallet.id}`}
             >
               {/* Icon */}
@@ -355,8 +345,8 @@ export default function WalletPage() {
                 <p className="text-xs text-gray-400 mt-0.5">{wallet.accountNumber}</p>
                 {wallet.isDefault && (
                   <div className="flex items-center gap-1 mt-1">
-                    <Shield className="w-3 h-3 text-[#3174d1]" />
-                    <span className="text-xs text-[#3174d1] font-medium">Par défaut</span>
+                    <Shield className="w-3 h-3 text-[#17845B]" />
+                    <span className="text-xs text-[#17845B] font-medium">Par défaut</span>
                   </div>
                 )}
               </div>
@@ -380,7 +370,7 @@ export default function WalletPage() {
                     className="p-2"
                     data-testid={`button-delete-wallet-${wallet.id}`}
                   >
-                    <Trash2 className="w-4 h-4 text-[#3174d1]" />
+                      <Trash2 className="w-4 h-4 text-[#17845B]" />
                   </button>
                 </div>
               )}

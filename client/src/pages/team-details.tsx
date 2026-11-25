@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import EmptyState from "@/components/empty-state";
-import { ChevronLeft, Menu, UserRound } from "lucide-react";
+import { ChevronLeft, Menu } from "lucide-react";
 import { useLocation } from "wouter";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/lib/auth";
@@ -16,6 +16,7 @@ interface TeamMember {
   country: string;
   createdAt: string;
   totalInvested: number;
+  directReferralCount: number;
 }
 
 interface TeamDetails {
@@ -37,16 +38,6 @@ function maskPhone(phone: string): string {
   return phone.length <= 4 ? phone : `******${phone.slice(-4)}`;
 }
 
-function formatMemberDate(dateString: string): string {
-  const date = new Date(dateString);
-  const day = String(date.getDate()).padStart(2, "0");
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const year = date.getFullYear();
-  const hours = String(date.getHours()).padStart(2, "0");
-  const minutes = String(date.getMinutes()).padStart(2, "0");
-  return `${day}/${month}/${year} ${hours}:${minutes}`;
-}
-
 function formatToday(): string {
   const date = new Date();
   const day = String(date.getDate()).padStart(2, "0");
@@ -64,6 +55,9 @@ function formatAmount(value: number): string {
 export default function TeamDetailsPage() {
   const [, navigate] = useLocation();
   const { user } = useAuth();
+  const returnToAccount =
+    new URLSearchParams(window.location.search).get("from") === "account";
+  const returnPath = returnToAccount ? "/my-team" : "/team";
   const requestedLevel = Number(new URLSearchParams(window.location.search).get("level"));
   const activeLevel: TeamLevel = requestedLevel === 2 || requestedLevel === 3 ? requestedLevel : 1;
 
@@ -105,9 +99,9 @@ export default function TeamDetailsPage() {
         <button
           type="button"
           className="team-details-back"
-          onClick={() => navigate("/team")}
+          onClick={() => navigate(returnPath)}
           data-testid="button-back-team"
-          aria-label="Retour à la page Partager"
+          aria-label={returnToAccount ? "Retour à Mon équipe" : "Retour à la page Partager"}
         >
           <ChevronLeft aria-hidden="true" />
           <span>Retour</span>
@@ -158,16 +152,18 @@ export default function TeamDetailsPage() {
                 className="team-details-member"
                 data-testid={`team-member-${member.id}`}
               >
-                <span className="team-details-member-avatar" aria-hidden="true">
-                  <UserRound />
-                </span>
-                <span className="team-details-member-copy">
-                  <strong>Compte : {maskPhone(member.phone)}</strong>
-                  <small>Date : {formatMemberDate(member.createdAt)}</small>
-                </span>
-                <strong className="team-details-member-amount">
-                  {Number(member.totalInvested).toLocaleString("fr-FR")} {currency}
-                </strong>
+                <div className="team-details-member-top">
+                  <strong className="team-details-member-phone">{maskPhone(member.phone)}</strong>
+                  <span className="team-details-member-caption">Montant investi</span>
+                </div>
+                <div className="team-details-member-bottom">
+                  <span className="team-details-member-size">
+                    Taille de l’équipe : {member.directReferralCount.toLocaleString("fr-FR")}
+                  </span>
+                  <strong className="team-details-member-amount">
+                    {Number(member.totalInvested).toLocaleString("fr-FR")} {currency}
+                  </strong>
+                </div>
               </article>
             ))}
           </div>

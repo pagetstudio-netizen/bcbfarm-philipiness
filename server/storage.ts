@@ -31,6 +31,7 @@ import { eq, and, asc, desc, sql, gte, lte, or, isNull, inArray, lt, ne, ilike }
 import { alias } from "drizzle-orm/pg-core";
 import { hashAdminPin, hashPassword } from "./password-utils";
 import { validateUserDeletion } from "./user-deletion-policy";
+import { buildDirectReferralCounts } from "./team-details-referrals";
 import {
   createWeeklyTeamBonusSnapshot,
   isWeeklyTeamBonusDay,
@@ -300,6 +301,8 @@ export interface IStorage {
   // Tasks
   getTasks(): Promise<Task[]>;
   getTasksWithStatus(userId: number): Promise<(Task & { isCompleted: boolean; canClaim: boolean; currentInvites: number })[]>;
+  updateInvitationTask(id: number, data: Pick<Task, "description" | "requiredInvites" | "reward">): Promise<Task | undefined>;
+  archiveInvitationTask(id: number): Promise<Task | undefined>;
   claimTask(userId: number, taskId: number): Promise<void>;
   
   // Transactions
@@ -2363,6 +2366,14 @@ export class DatabaseStorage implements IStorage {
     const level1 = await this.getReferrals(userId, 1);
     const level2 = await this.getReferrals(userId, 2);
     const level3 = await this.getReferrals(userId, 3);
+    const teamMembers = [...level1, ...level2, ...level3];
+    const teamReferralCodes = Array.from(new Set(teamMembers.map((member) => member.referralCode)));
+    const directReferralRows = teamReferralCodes.length > 0
+      ? await db.select({ referredBy: users.referredBy })
+          .from(users)
+          .where(inArray(users.referredBy, teamReferralCodes))
+      : [];
+    const directReferralCounts = buildDirectReferralCounts(teamReferralCodes, directReferralRows);
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);
     const startOfTomorrow = new Date(startOfToday);
@@ -2398,6 +2409,7 @@ export class DatabaseStorage implements IStorage {
         hasDeposited: user.hasDeposited,
         createdAt: user.createdAt,
         totalInvested,
+        directReferralCount: directReferralCounts.get(user.referralCode) ?? 0,
         products: userProductsList,
       };
     };
@@ -2426,6 +2438,37 @@ export class DatabaseStorage implements IStorage {
   async getTasks(): Promise<Task[]> {
     const activeTasks = await db.select().from(tasks).where(eq(tasks.isActive, true)).orderBy(tasks.sortOrder);
     return activeTasks.filter(task => task.name.startsWith(INVITATION_TASK_KEY_PREFIX));
+  }
+
+  async updateInvitationTask(
+    id: number,
+    data: Pick<Task, "description" | "requiredInvites" | "reward">,
+  ): Promise<Task | undefined> {
+    const [existing] = await db.select({
+      name: tasks.name,
+      isActive: tasks.isActive,
+    }).from(tasks).where(eq(tasks.id, id)).limit(1);
+    if (!existing?.isActive || !existing.name.startsWith(INVITATION_TASK_KEY_PREFIX)) return undefined;
+
+    const [updated] = await db.update(tasks)
+      .set(data)
+      .where(and(eq(tasks.id, id), eq(tasks.isActive, true)))
+      .returning();
+    return updated;
+  }
+
+  async archiveInvitationTask(id: number): Promise<Task | undefined> {
+    const [existing] = await db.select({
+      name: tasks.name,
+      isActive: tasks.isActive,
+    }).from(tasks).where(eq(tasks.id, id)).limit(1);
+    if (!existing?.isActive || !existing.name.startsWith(INVITATION_TASK_KEY_PREFIX)) return undefined;
+
+    const [archived] = await db.update(tasks)
+      .set({ isActive: false })
+      .where(and(eq(tasks.id, id), eq(tasks.isActive, true)))
+      .returning();
+    return archived;
   }
 
   async getTasksWithStatus(userId: number): Promise<(Task & { isCompleted: boolean; canClaim: boolean; currentInvites: number })[]> {

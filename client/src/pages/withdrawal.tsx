@@ -11,7 +11,6 @@ import {
   isWithinWithdrawalHours as isWithinWithdrawalHoursForTimezone,
   SUNDAY_WITHDRAWAL_BLOCK_MESSAGE,
 } from "@shared/withdrawal-hours";
-import walletIcon from "@assets/home1_1793173083402.png";
 
 interface WalletData {
   id: number;
@@ -162,6 +161,12 @@ export default function WithdrawalPage() {
   });
 
   const handleSubmit = () => {
+    if (!selectedWallet) {
+      navigate(wallets.length > 0
+        ? "/wallet?from=withdrawal"
+        : "/wallet?from=withdrawal&mode=form");
+      return;
+    }
     if (withdrawalSettings?.disableAllWithdrawals) {
       toast({
         title: "Retraits suspendus",
@@ -184,10 +189,6 @@ export default function WithdrawalPage() {
     }
     if (!amount || amount < minWithdrawal) {
       toast({ title: "Montant invalide", description: `Le montant minimum est de ${minWithdrawal} ${displayCurrency}`, variant: "destructive" });
-      return;
-    }
-    if (!selectedWallet) {
-      toast({ title: "Compte requis", description: "Veuillez sélectionner un compte bancaire", variant: "destructive" });
       return;
     }
     withdrawMutation.mutate({ amount: Number(amount), walletId: selectedWallet.id });
@@ -1425,6 +1426,228 @@ export default function WithdrawalPage() {
             transition: none;
           }
         }
+        .withdraw-reference {
+          min-height: 100dvh;
+          overflow-x: clip;
+          background: #fff;
+          color: #333;
+          font-family: Roboto, Arial, sans-serif;
+        }
+        .withdraw-reference .withdraw-screen {
+          width: min(100%, 512px);
+          min-height: 100dvh;
+          margin: 0 auto;
+          padding: 0 0 100px;
+          overflow: visible;
+          background: #fff;
+        }
+        .withdraw-reference .withdraw-header {
+          position: sticky;
+          z-index: 35;
+          top: 0;
+          display: flex;
+          height: 53px;
+          align-items: center;
+          justify-content: center;
+          margin: 0;
+          padding: 0 10px;
+          background: linear-gradient(105deg, #087a38 0%, #20b4a5 100%);
+        }
+        .withdraw-reference .withdraw-back {
+          position: absolute;
+          left: 8px;
+          display: inline-flex;
+          width: 82px;
+          max-width: 82px;
+          height: 100%;
+          align-items: center;
+          justify-content: flex-start;
+          gap: 0;
+          color: #fff;
+          font: 400 15px/1 Roboto, Arial, sans-serif;
+        }
+        .withdraw-reference .withdraw-back svg {
+          width: 25px;
+          height: 25px;
+          stroke-width: 1.8;
+        }
+        .withdraw-reference .withdraw-page-title {
+          position: static;
+          max-width: calc(100% - 120px);
+          color: #fff;
+          font: 500 21px/1.2 Roboto, Arial, sans-serif;
+          transform: none;
+        }
+        .withdraw-reference .withdraw-balance-card {
+          display: flex;
+          min-height: 128px;
+          flex-direction: column;
+          align-items: flex-start;
+          justify-content: center;
+          gap: 8px;
+          margin: 12px 20px 0;
+          border: 0;
+          border-radius: 18px;
+          padding: 18px 21px;
+          background: linear-gradient(105deg, #087a38 0%, #20b4a5 100%);
+          box-shadow: none;
+          color: #fff;
+        }
+        .withdraw-reference .withdraw-balance-label {
+          order: 0;
+          color: rgba(255, 255, 255, 0.9);
+          font: 400 16px/1.2 Roboto, Arial, sans-serif;
+        }
+        .withdraw-reference .withdraw-balance-label img {
+          display: none;
+        }
+        .withdraw-reference .withdraw-balance-value {
+          order: 1;
+          color: #fff;
+          font: 700 36px/1.1 Roboto, Arial, sans-serif;
+        }
+        .withdraw-reference .amount-panel {
+          width: auto;
+          min-height: 0;
+          margin: 0 20px;
+          border: 0;
+          border-radius: 0;
+          padding: 20px 0 0;
+          background: transparent;
+          color: #333;
+        }
+        .withdraw-reference .withdraw-amount-heading,
+        .withdraw-reference .amount-details {
+          display: none !important;
+        }
+        .withdraw-reference .amount-field {
+          display: flex;
+          height: 78px;
+          align-items: center;
+          gap: 14px;
+          margin: 0;
+          border: 1px solid #ed8e99;
+          border-radius: 12px;
+          padding: 0 42px;
+          background: #fff;
+          box-shadow: none;
+        }
+        .withdraw-reference .amount-field input {
+          order: 2;
+          flex: 1;
+          min-width: 0;
+          color: #333;
+          font: 400 23px/1.2 Roboto, Arial, sans-serif;
+        }
+        .withdraw-reference .amount-field input::placeholder {
+          color: #777;
+          font-weight: 400;
+        }
+        .withdraw-reference .amount-currency {
+          order: 1;
+          color: #ff5364;
+          font: 700 22px/1 Roboto, Arial, sans-serif;
+        }
+        .withdraw-reference .withdraw-account-button {
+          display: flex;
+          width: 100%;
+          min-height: 0;
+          flex-direction: column;
+          gap: 10px;
+          margin: 10px 0 0;
+          border: 0;
+          border-radius: 0;
+          padding: 0;
+          background: transparent;
+          box-shadow: none;
+          color: #333;
+          text-align: left;
+          white-space: normal;
+        }
+        .withdraw-reference .withdraw-account-button:hover {
+          transform: none;
+          background: transparent;
+          box-shadow: none;
+        }
+        .withdraw-reference .withdraw-account-entry {
+          display: flex;
+          min-height: 55px;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          border: 1px solid #ed8e99;
+          border-radius: 10px;
+          padding: 0 12px;
+          background: #fff;
+          font: 400 16px/1.2 Roboto, Arial, sans-serif;
+        }
+        .withdraw-reference .withdraw-account-entry-label {
+          color: #999;
+          white-space: nowrap;
+        }
+        .withdraw-reference .withdraw-account-entry-value {
+          min-width: 0;
+          overflow: hidden;
+          color: #60a85b;
+          text-align: left;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        .withdraw-reference .submit {
+          width: 100%;
+          min-height: 62px;
+          height: 62px;
+          margin: 10px 0 0;
+          border: 0;
+          border-radius: 13px;
+          background: #ff5364;
+          box-shadow: none;
+          color: #fff;
+          font: 500 19px/1 Roboto, Arial, sans-serif;
+        }
+        .withdraw-reference .submit:hover:not(:disabled) {
+          filter: brightness(1.04);
+          background: #ff5364;
+        }
+        .withdraw-reference .instructions {
+          min-height: 0;
+          margin: 24px 0 0;
+          border: 0;
+          border-radius: 0;
+          padding: 12px 0;
+          background: transparent;
+          color: #999;
+        }
+        .withdraw-reference .instructions-list {
+          padding-left: 20px;
+          color: #999;
+        }
+        .withdraw-reference .instructions-list li {
+          margin-bottom: 14px;
+          color: #999;
+          font: 400 15px/1.45 Roboto, Arial, sans-serif;
+        }
+        .withdraw-reference .instructions-list li::marker,
+        .withdraw-reference .instructions-list strong {
+          color: #999;
+        }
+        .withdraw-reference :is(button, input, a):focus-visible {
+          outline-color: #17845b;
+        }
+        @media (max-width: 380px) {
+          .withdraw-reference .amount-panel {
+            margin-right: 16px;
+            margin-left: 16px;
+          }
+          .withdraw-reference .withdraw-balance-card {
+            margin-right: 16px;
+            margin-left: 16px;
+          }
+          .withdraw-reference .amount-field {
+            padding-right: 24px;
+            padding-left: 24px;
+          }
+        }
       `}</style>
 
       <div className="withdraw-screen">
@@ -1436,18 +1659,18 @@ export default function WithdrawalPage() {
             aria-label="Retour"
           >
             <ChevronLeft aria-hidden="true" />
+            <span>Retour</span>
           </Link>
           <h1 className="withdraw-page-title">Retrait</h1>
         </header>
 
-        <section className="withdraw-balance-card" aria-label="Actifs totaux">
+        <section className="withdraw-balance-card" aria-label="Solde actuel">
+          <span className="withdraw-balance-label">
+            Solde actuel
+          </span>
           <strong className="withdraw-balance-value" data-testid="text-balance">
             {formatWithdrawalAmount(balance)} {displayCurrency}
           </strong>
-          <span className="withdraw-balance-label">
-            <img src={walletIcon} alt="" aria-hidden="true" />
-            Actifs totaux
-          </span>
         </section>
 
         <section className="amount-panel" aria-label="Faire un retrait">
@@ -1456,20 +1679,8 @@ export default function WithdrawalPage() {
             <span>Actifs totaux</span>
           </div>
 
-          <button
-            type="button"
-            onClick={() => navigate("/wallet")}
-            className="withdraw-account-button"
-            data-testid="button-select-wallet"
-            aria-label={selectedWallet
-              ? `Modifier le compte de retrait ${selectedWallet.accountName}, ${selectedWallet.accountNumber}`
-              : "Ajouter un compte de retrait"}
-          >
-            {selectedWallet?.accountNumber || "Ajouter un compte de retrait"}
-          </button>
-
           <label className="amount-field">
-            <span className="amount-currency">{displayCurrency}</span>
+            <span className="amount-currency">{displayCurrency === "FCFA" ? "F" : displayCurrency}</span>
             <input
               type="number"
               inputMode="numeric"
@@ -1481,6 +1692,37 @@ export default function WithdrawalPage() {
               aria-label="Montant de retrait"
             />
           </label>
+
+          <button
+            type="button"
+            onClick={() => navigate(wallets.length > 0
+              ? "/wallet?from=withdrawal"
+              : "/wallet?from=withdrawal&mode=form")}
+            className="withdraw-account-button"
+            data-testid="button-select-wallet"
+            aria-label={selectedWallet
+              ? `Modifier le compte de retrait ${selectedWallet.accountName}, ${selectedWallet.accountNumber}`
+              : "Ajouter un compte de retrait"}
+          >
+            {selectedWallet ? (
+              <>
+                <span className="withdraw-account-entry">
+                  <span className="withdraw-account-entry-label">Nom du compte :</span>
+                  <span className="withdraw-account-entry-value">{selectedWallet.accountName}</span>
+                </span>
+                <span className="withdraw-account-entry">
+                  <span className="withdraw-account-entry-label">Numéro :</span>
+                  <span className="withdraw-account-entry-value">{selectedWallet.accountNumber}</span>
+                </span>
+              </>
+            ) : (
+              <span className="withdraw-account-entry">
+                <span className="withdraw-account-entry-label">Compte de retrait :</span>
+                <span className="withdraw-account-entry-value">Sélectionner</span>
+              </span>
+            )}
+          </button>
+
           <div className="amount-details" aria-live="polite">
             <span>Taxe de retrait : {formatWithdrawalAmount(withdrawalFeeAmount)} {displayCurrency}</span>
             <span>Montant reçu : {formatWithdrawalAmount(amountAfterFees)} {displayCurrency}</span>
@@ -1495,7 +1737,7 @@ export default function WithdrawalPage() {
           >
             {withdrawMutation.isPending
               ? <Loader2 className="h-5 w-5 animate-spin" />
-              : "Retrait immédiat"}
+              : "Retraits"}
           </button>
 
           <section className="instructions" aria-label="Instructions de retrait">

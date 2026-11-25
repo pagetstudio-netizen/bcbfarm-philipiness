@@ -15,11 +15,13 @@ import { applyPageMetadata } from "@/lib/page-metadata";
 const LoginPage = lazy(() => import("@/pages/login"));
 const RegisterPage = lazy(() => import("@/pages/register"));
 const HomePage = lazy(() => import("@/pages/bcb-farm-home"));
-const TasksPage = lazy(() => import("@/pages/tasks"));
+const TaskMissionsPage = lazy(() => import("@/pages/task-missions"));
 const InvestPage = lazy(() => import("@/pages/invest"));
 const OrdersPage = lazy(() => import("@/pages/orders"));
 const TeamPage = lazy(() => import("@/pages/team"));
+const MyTeamPage = lazy(() => import("@/pages/my-team"));
 const AccountPage = lazy(() => import("@/pages/account"));
+const PersonalInfoPage = lazy(() => import("@/pages/personal-info"));
 const AnnouncementsPage = lazy(() => import("@/pages/announcements"));
 const AdminPage = lazy(() => import("@/pages/admin"));
 const AdminTeamPage = lazy(() => import("@/pages/admin-team"));
@@ -177,9 +179,9 @@ function AppNavigationShell() {
   const servicePaths = [
     "/deposit",
     "/robotpay",
-    "/withdrawal",
     "/change-password",
     "/wallet",
+    "/personal-info",
     "/about",
     "/banker",
   ];
@@ -199,6 +201,7 @@ function AppNavigationShell() {
     "/invitation",
     "/rejoindre",
     "/change-password",
+    "/personal-info",
     "/checkin",
     "/deposit",
     "/robotpay",
@@ -213,8 +216,9 @@ function AppNavigationShell() {
     "/invest",
     "/my-products",
     "/team",
-    "/team-details",
+    "/my-team",
     "/account",
+    "/tasks",
     "/banker",
   ]);
   const showFloatingActions =
@@ -286,7 +290,7 @@ function Router() {
       <Route path="/tasks">
         <ProtectedRoute>
           <AppLayout>
-            <TasksPage />
+            <TaskMissionsPage />
           </AppLayout>
         </ProtectedRoute>
       </Route>
@@ -311,6 +315,13 @@ function Router() {
           </AppLayout>
         </ProtectedRoute>
       </Route>
+      <Route path="/my-team">
+        <ProtectedRoute>
+          <AppLayout>
+            <MyTeamPage />
+          </AppLayout>
+        </ProtectedRoute>
+      </Route>
       <Route path="/my-products">
         <ProtectedRoute>
           <AppLayout>
@@ -328,6 +339,11 @@ function Router() {
           <AppLayout>
             <AccountPage />
           </AppLayout>
+        </ProtectedRoute>
+      </Route>
+      <Route path="/personal-info">
+        <ProtectedRoute>
+          <PersonalInfoPage />
         </ProtectedRoute>
       </Route>
       <Route path="/announcements">

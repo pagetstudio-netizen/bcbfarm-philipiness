@@ -16,6 +16,8 @@ export function canNonSuperAdminAccessAdminRoute(method: string, path: string): 
 
   const allowedRoutes: Array<[string, RegExp]> = [
     ["GET", /^\/api\/admin\/stats$/],
+    ["PATCH", /^\/api\/admin\/tasks\/\d+$/],
+    ["DELETE", /^\/api\/admin\/tasks\/\d+$/],
     ["GET", /^\/api\/admin\/deposits$/],
     ["POST", /^\/api\/admin\/deposits\/\d+\/(?:approve|reject|drimpay\/status|clapay\/status)$/],
     ["GET", /^\/api\/admin\/withdrawals$/],

@@ -17,6 +17,8 @@ test("admin PIN verification is enforced by the server unless explicitly disable
 
 test("non-super admins can manage the admin tabs except settings", () => {
   assert.equal(canNonSuperAdminAccessAdminRoute("GET", "/api/admin/stats?startDate=2026-01-01"), true);
+  assert.equal(canNonSuperAdminAccessAdminRoute("PATCH", "/api/admin/tasks/4"), true);
+  assert.equal(canNonSuperAdminAccessAdminRoute("DELETE", "/api/admin/tasks/4"), true);
   assert.equal(canNonSuperAdminAccessAdminRoute("GET", "/api/admin/deposits?status=all"), true);
   assert.equal(canNonSuperAdminAccessAdminRoute("POST", "/api/admin/deposits/18/approve"), true);
   assert.equal(canNonSuperAdminAccessAdminRoute("GET", "/api/admin/withdrawals?status=all"), true);
@@ -46,6 +48,7 @@ test("non-super admins can manage the admin tabs except settings", () => {
   assert.equal(canNonSuperAdminAccessAdminRoute("POST", "/api/admin/users/18/toggle-admin"), false);
   assert.equal(canNonSuperAdminAccessAdminRoute("POST", "/api/admin/withdrawals/18/not-a-withdrawal-action"), false);
   assert.equal(canNonSuperAdminAccessAdminRoute("DELETE", "/api/admin/withdrawals/18/reject"), false);
+  assert.equal(canNonSuperAdminAccessAdminRoute("DELETE", "/api/admin/tasks/not-a-number"), false);
   assert.equal(canNonSuperAdminAccessAdminRoute("GET", "/api/admin/unknown"), false);
 });
 

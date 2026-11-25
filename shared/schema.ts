@@ -21,6 +21,7 @@ export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   fullName: text("full_name").notNull(),
   phone: text("phone").notNull().unique(),
+  email: text("email"),
   country: text("country").notNull(),
   password: text("password").notNull(),
   referralCode: text("referral_code").notNull().unique(),

@@ -51,3 +51,4 @@
 - [Existing task workflow](existing-task-workflow.md) — Complete clearly specified open work directly; do not create extra project tasks or repeat answered questions.
 - [Announcement storage](announcement-storage.md) — Keep the small admin announcement feed in a bounded platform setting until a larger volume justifies a dedicated table.
 - [Withdrawal proof privacy](withdrawal-proof-privacy.md) — Restrict the published proof feed to the receipt image and comment, never the associated withdrawal or account details.
+- [Optional profile email](optional-profile-email.md) — Keep email optional on the Personal Information page.

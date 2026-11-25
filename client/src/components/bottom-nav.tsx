@@ -40,6 +40,10 @@ const navItems = [
 
 export default function BottomNav() {
   const [location, navigate] = useLocation();
+  const currentPath = location.split(/[?#]/, 1)[0] || "/";
+  const teamDetailsFromAccount =
+    currentPath === "/team-details" &&
+    new URLSearchParams(window.location.search).get("from") === "account";
 
   return (
     <nav
@@ -51,17 +55,19 @@ export default function BottomNav() {
     >
       <div className="mx-auto grid h-[76px] max-w-[512px] grid-cols-5 items-center">
         {navItems.map(({ path, label, icon, activeIcon, testId, isGame }) => {
-          const isActive = (location === "/team-details" && path === "/team") ||
-            (location === "/gift-code" && path === "/account") ||
-            (location === "/announcements" && path === "/account") ||
-            ((location === "/withdrawal-history" || location.startsWith("/withdrawal-proof/")) && path === "/account") ||
-            ((location === "/deposit-history" || location === "/deposits-history" || location.startsWith("/deposit-proof/")) && path === "/account") ||
-            (location === "/history" && path === "/account") ||
-            (location === "/proof" && path === "/") ||
-            (location.startsWith("/news") && path === "/") ||
-            location === path ||
-            (location === "/service" && path === "/account") ||
-            (path !== "/" && location.startsWith(`${path}/`));
+          const isActive =
+            (currentPath === "/team-details" && path === "/team" && !teamDetailsFromAccount) ||
+            (currentPath === "/team-details" && path === "/account" && teamDetailsFromAccount) ||
+            (currentPath === "/my-team" && path === "/account") ||
+            ((currentPath === "/gift-code" || currentPath === "/announcements") && path === "/account") ||
+            ((currentPath === "/withdrawal-history" || currentPath.startsWith("/withdrawal-proof/")) && path === "/account") ||
+            ((currentPath === "/deposit-history" || currentPath === "/deposits-history" || currentPath.startsWith("/deposit-proof/")) && path === "/account") ||
+            (currentPath === "/history" && path === "/account") ||
+            (currentPath === "/proof" && path === "/") ||
+            (currentPath.startsWith("/news") && path === "/") ||
+            currentPath === path ||
+            (currentPath === "/service" && path === "/account") ||
+            (path !== "/" && currentPath.startsWith(`${path}/`));
 
           return (
             <button

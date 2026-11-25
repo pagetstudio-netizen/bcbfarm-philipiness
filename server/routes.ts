@@ -171,6 +171,7 @@ import {
 } from "./telegram";
 import { requestWithdrawal } from "./withdrawal-request";
 import { validateDepositResubmission } from "./deposit-resubmission-validation";
+import { invitationTaskUpdateSchema } from "./task-admin-validation";
 import { validateManualDepositProof } from "./manual-deposit-validation";
 import { normalizePaymentDestination } from "./payment-destination";
 import { registrationCaptchaService } from "./registration-captcha";
@@ -1257,6 +1258,26 @@ export async function registerRoutes(
       return res.status(403).json({ message: "Compte suspendu" });
     }
     res.json({ user: sanitizeUserForClient(user) });
+  });
+
+  app.patch("/api/profile/email", requireAuth, async (req, res) => {
+    const emailSchema = z.preprocess(
+      (value) => typeof value === "string" ? value.trim() : value,
+      z.union([z.string().email().max(254), z.literal("")]),
+    );
+    const parsed = emailSchema.safeParse(req.body?.email);
+    if (!parsed.success) {
+      return res.status(400).json({ message: "Adresse e-mail invalide." });
+    }
+
+    try {
+      const updatedUser = await storage.updateUser(req.session.userId!, {
+        email: parsed.data || null,
+      });
+      return res.json({ user: sanitizeUserForClient(updatedUser) });
+    } catch (error: any) {
+      return res.status(500).json({ message: error.message || "Impossible d’enregistrer l’adresse e-mail." });
+    }
   });
 
   app.post("/api/auth/logout", (req, res) => {
@@ -3635,6 +3656,55 @@ export async function registerRoutes(
       res.json({ success: true });
     } catch (error: any) {
       res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.patch("/api/admin/tasks/:id", requireAdmin, async (req, res) => {
+    const taskId = Number.parseInt(getRouteParam(req.params.id), 10);
+    if (!Number.isSafeInteger(taskId) || taskId < 1) {
+      return res.status(400).json({ message: "Identifiant de tâche invalide." });
+    }
+
+    const parsed = invitationTaskUpdateSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ message: "Vérifiez le texte, le nombre d’invitations et la récompense." });
+    }
+
+    try {
+      const task = await storage.updateInvitationTask(taskId, parsed.data);
+      if (!task) return res.status(404).json({ message: "Tâche active introuvable." });
+      await storage.logAdminAction(
+        req.session.userId!,
+        "update_invitation_task",
+        null,
+        `Tâche ${task.id} modifiée : seuil ${task.requiredInvites}, récompense ${task.reward} FCFA.`,
+      );
+      return res.json(task);
+    } catch (error: any) {
+      console.error("[tasks] admin update failed:", error?.message || error);
+      return res.status(500).json({ message: "Impossible d’enregistrer cette tâche." });
+    }
+  });
+
+  app.delete("/api/admin/tasks/:id", requireAdmin, async (req, res) => {
+    const taskId = Number.parseInt(getRouteParam(req.params.id), 10);
+    if (!Number.isSafeInteger(taskId) || taskId < 1) {
+      return res.status(400).json({ message: "Identifiant de tâche invalide." });
+    }
+
+    try {
+      const task = await storage.archiveInvitationTask(taskId);
+      if (!task) return res.status(404).json({ message: "Tâche active introuvable." });
+      await storage.logAdminAction(
+        req.session.userId!,
+        "archive_invitation_task",
+        null,
+        `Tâche ${task.id} masquée de la liste active; l’historique des récompenses est conservé.`,
+      );
+      return res.json({ success: true });
+    } catch (error: any) {
+      console.error("[tasks] admin archive failed:", error?.message || error);
+      return res.status(500).json({ message: "Impossible de supprimer cette tâche." });
     }
   });
 
