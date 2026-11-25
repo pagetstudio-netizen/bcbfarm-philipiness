@@ -22,6 +22,8 @@ export function canNonSuperAdminAccessAdminRoute(method: string, path: string): 
     ["POST", /^\/api\/admin\/deposits\/\d+\/(?:approve|reject|drimpay\/status|clapay\/status)$/],
     ["GET", /^\/api\/admin\/withdrawals$/],
     ["POST", /^\/api\/admin\/withdrawals\/\d+\/(?:approve|reject|inpay|drimpay(?:\/status)?|clapay(?:\/status)?|ppaypros(?:\/status)?)$/],
+    ["GET", /^\/api\/admin\/withdrawal-proofs$/],
+    ["POST", /^\/api\/admin\/withdrawal-proofs\/\d+\/(?:approve|reject)$/],
     ["GET", /^\/api\/admin\/users$/],
     ["GET", /^\/api\/admin\/users\/\d+\/(?:team|products|withdrawal-wallet)$/],
     ["PUT", /^\/api\/admin\/users\/\d+\/withdrawal-wallet$/],

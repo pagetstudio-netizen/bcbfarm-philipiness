@@ -23,6 +23,9 @@ test("non-super admins can manage the admin tabs except settings", () => {
   assert.equal(canNonSuperAdminAccessAdminRoute("POST", "/api/admin/deposits/18/approve"), true);
   assert.equal(canNonSuperAdminAccessAdminRoute("GET", "/api/admin/withdrawals?status=all"), true);
   assert.equal(canNonSuperAdminAccessAdminRoute("POST", "/api/admin/withdrawals/18/approve"), true);
+  assert.equal(canNonSuperAdminAccessAdminRoute("GET", "/api/admin/withdrawal-proofs"), true);
+  assert.equal(canNonSuperAdminAccessAdminRoute("POST", "/api/admin/withdrawal-proofs/18/approve"), true);
+  assert.equal(canNonSuperAdminAccessAdminRoute("POST", "/api/admin/withdrawal-proofs/18/reject"), true);
   assert.equal(canNonSuperAdminAccessAdminRoute("POST", "/api/admin/withdrawals/18/ppaypros/status"), true);
   assert.equal(canNonSuperAdminAccessAdminRoute("POST", "/api/admin/withdrawals/18/drimpay/status/"), true);
   assert.equal(canNonSuperAdminAccessAdminRoute("GET", "/api/admin/users?page=1"), true);

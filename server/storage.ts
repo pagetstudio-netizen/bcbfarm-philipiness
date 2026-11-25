@@ -256,6 +256,15 @@ export interface IStorage {
     limit: number,
     offset: number,
   ): Promise<Pick<WithdrawalProof, "id" | "comment" | "screenshot">[]>;
+  getPendingWithdrawalProofs(): Promise<Array<
+    Pick<WithdrawalProof, "id" | "userId" | "comment" | "screenshot" | "createdAt"> & { userName: string }
+  >>;
+  reviewWithdrawalProof(
+    proofId: number,
+    adminId: number,
+    decision: "approved" | "rejected",
+    rewardAmount?: number,
+  ): Promise<{ proof: WithdrawalProof; balance: string } | undefined>;
   submitWithdrawalProof(userId: number, withdrawalId: number, comment: string, screenshot: string): Promise<WithdrawalProof>;
   getWithdrawal(id: number): Promise<Withdrawal | undefined>;
   getWithdrawalByInpayOutTradeNo(reference: string): Promise<Withdrawal | undefined>;
@@ -1888,9 +1897,83 @@ export class DatabaseStorage implements IStorage {
       comment: withdrawalProofs.comment,
       screenshot: withdrawalProofs.screenshot,
     }).from(withdrawalProofs)
+      .where(eq(withdrawalProofs.status, "approved"))
       .orderBy(desc(withdrawalProofs.createdAt), desc(withdrawalProofs.id))
       .limit(limit + 1)
       .offset(offset);
+  }
+
+  async getPendingWithdrawalProofs(): Promise<Array<
+    Pick<WithdrawalProof, "id" | "userId" | "comment" | "screenshot" | "createdAt"> & { userName: string }
+  >> {
+    return db.select({
+      id: withdrawalProofs.id,
+      userId: withdrawalProofs.userId,
+      comment: withdrawalProofs.comment,
+      screenshot: withdrawalProofs.screenshot,
+      createdAt: withdrawalProofs.createdAt,
+      userName: users.fullName,
+    }).from(withdrawalProofs)
+      .innerJoin(users, eq(withdrawalProofs.userId, users.id))
+      .where(eq(withdrawalProofs.status, "pending"))
+      .orderBy(asc(withdrawalProofs.createdAt), asc(withdrawalProofs.id));
+  }
+
+  async reviewWithdrawalProof(
+    proofId: number,
+    adminId: number,
+    decision: "approved" | "rejected",
+    rewardAmount?: number,
+  ): Promise<{ proof: WithdrawalProof; balance: string } | undefined> {
+    if (
+      decision === "approved" &&
+      (!Number.isSafeInteger(rewardAmount) || rewardAmount! < 1 || rewardAmount! > 10_000_000)
+    ) {
+      throw new Error("Montant de récompense invalide.");
+    }
+
+    return db.transaction(async (tx) => {
+      const [proof] = await tx.select().from(withdrawalProofs)
+        .where(eq(withdrawalProofs.id, proofId))
+        .for("update");
+      if (!proof || proof.status !== "pending") return undefined;
+
+      const [reviewedProof] = await tx.update(withdrawalProofs)
+        .set({
+          status: decision,
+          rewardAmount: decision === "approved" ? rewardAmount! : null,
+          reviewedAt: new Date(),
+          reviewedBy: adminId,
+        })
+        .where(and(
+          eq(withdrawalProofs.id, proofId),
+          eq(withdrawalProofs.status, "pending"),
+        ))
+        .returning();
+      if (!reviewedProof) return undefined;
+
+      if (decision === "rejected") {
+        const [user] = await tx.select({ balance: users.balance })
+          .from(users)
+          .where(eq(users.id, proof.userId));
+        return { proof: reviewedProof, balance: user?.balance ?? "0" };
+      }
+
+      const credited = await this.adjustBalance(proof.userId, "withdrawal", rewardAmount!, tx);
+      if (!credited) throw new Error("Impossible de créditer la récompense.");
+      const [user] = await tx.select({ balance: users.balance })
+        .from(users)
+        .where(eq(users.id, proof.userId));
+      if (!user) throw new Error("Utilisateur introuvable.");
+
+      await tx.insert(transactions).values({
+        userId: proof.userId,
+        type: "withdrawal_proof_reward",
+        amount: rewardAmount!.toString(),
+        description: "Récompense pour le partage d’une preuve de retrait",
+      });
+      return { proof: reviewedProof, balance: user.balance };
+    });
   }
 
   async submitWithdrawalProof(

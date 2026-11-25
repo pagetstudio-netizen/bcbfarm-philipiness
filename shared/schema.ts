@@ -185,6 +185,11 @@ export const withdrawalProofs = pgTable("withdrawal_proofs", {
   comment: text("comment").notNull(),
   screenshot: text("screenshot").notNull(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
+  status: text("status").$type<"pending" | "approved" | "rejected">().notNull().default("pending"),
+  rewardAmount: integer("reward_amount"),
+  reviewedAt: timestamp("reviewed_at"),
+  reviewedBy: integer("reviewed_by").references(() => users.id, { onDelete: "set null" }),
+  rejectionReason: text("rejection_reason"),
 });
 export type WithdrawalProof = typeof withdrawalProofs.$inferSelect;
 export type InsertWithdrawalProof = typeof withdrawalProofs.$inferInsert;

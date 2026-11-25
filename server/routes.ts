@@ -3534,6 +3534,72 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/admin/withdrawal-proofs", requireAdmin, async (_req, res) => {
+    try {
+      res.setHeader("Cache-Control", "no-store");
+      res.json(await storage.getPendingWithdrawalProofs());
+    } catch {
+      res.status(500).json({ message: "Impossible de charger les preuves en attente." });
+    }
+  });
+
+  app.post("/api/admin/withdrawal-proofs/:id/approve", requireAdmin, async (req, res) => {
+    const proofId = Number(getRouteParam(req.params.id));
+    const rewardAmount = req.body?.rewardAmount;
+    if (!Number.isSafeInteger(proofId) || proofId <= 0) {
+      return res.status(400).json({ message: "Identifiant de preuve invalide." });
+    }
+    if (!Number.isSafeInteger(rewardAmount) || rewardAmount < 1 || rewardAmount > 10_000_000) {
+      return res.status(400).json({ message: "La récompense doit être un montant entier entre 1 et 10 000 000 FCFA." });
+    }
+
+    try {
+      const result = await storage.reviewWithdrawalProof(
+        proofId,
+        req.session.userId!,
+        "approved",
+        rewardAmount,
+      );
+      if (!result) return res.status(409).json({ message: "Cette preuve a déjà été traitée." });
+
+      void storage.logAdminAction(
+        req.session.userId!,
+        "approve_withdrawal_proof",
+        result.proof.userId,
+        `Preuve de retrait ${result.proof.id} validée; récompense de ${rewardAmount} FCFA créditée.`,
+      ).catch((error) => console.error("[admin] withdrawal proof approval audit failed:", error));
+      res.json({ success: true, balance: result.balance });
+    } catch (error: any) {
+      res.status(400).json({ message: error.message || "Impossible de valider cette preuve." });
+    }
+  });
+
+  app.post("/api/admin/withdrawal-proofs/:id/reject", requireAdmin, async (req, res) => {
+    const proofId = Number(getRouteParam(req.params.id));
+    if (!Number.isSafeInteger(proofId) || proofId <= 0) {
+      return res.status(400).json({ message: "Identifiant de preuve invalide." });
+    }
+
+    try {
+      const result = await storage.reviewWithdrawalProof(
+        proofId,
+        req.session.userId!,
+        "rejected",
+      );
+      if (!result) return res.status(409).json({ message: "Cette preuve a déjà été traitée." });
+
+      void storage.logAdminAction(
+        req.session.userId!,
+        "reject_withdrawal_proof",
+        result.proof.userId,
+        `Preuve de retrait ${result.proof.id} rejetée.`,
+      ).catch((error) => console.error("[admin] withdrawal proof rejection audit failed:", error));
+      res.json({ success: true });
+    } catch (error: any) {
+      res.status(400).json({ message: error.message || "Impossible de rejeter cette preuve." });
+    }
+  });
+
   app.post("/api/withdrawals/:id/proof", requireAuth, async (req, res) => {
     const withdrawalId = Number(getRouteParam(req.params.id));
     if (!Number.isSafeInteger(withdrawalId) || withdrawalId <= 0) {

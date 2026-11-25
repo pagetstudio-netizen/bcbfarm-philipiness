@@ -89,6 +89,7 @@ const REWARD_TYPES = new Set([
   "check_in",
   "daily_checkin",
   "wheel_prize",
+  "withdrawal_proof_reward",
 ]);
 
 const isRewardTransaction = (transaction: Transaction) => {
@@ -110,6 +111,9 @@ const getRewardTitle = (transaction: Transaction) => {
   }
   if (/roue de la fortune/.test(normalized) || transaction.type === "wheel_prize") {
     return "Gain de la roue de la fortune";
+  }
+  if (transaction.type === "withdrawal_proof_reward") {
+    return "Récompense de partage";
   }
   if (/quotidien|check.?in|pointage|connexion/.test(normalized) || REWARD_TYPES.has(transaction.type.toLowerCase())) {
     return "Récompenses de connexion";
