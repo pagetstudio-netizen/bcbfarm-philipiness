@@ -1802,7 +1802,7 @@ export default function DepositPage() {
           width: 100%;
           max-width: 512px;
           min-height: 100vh;
-          padding: 0 0 calc(96px + env(safe-area-inset-bottom, 0px));
+          padding: 48px 0 calc(96px + env(safe-area-inset-bottom, 0px));
           overflow-x: hidden;
           background: #fff;
         }
@@ -1810,8 +1810,14 @@ export default function DepositPage() {
           display: none;
         }
         .recharge-reference .recharge-topbar {
+          position: fixed;
+          z-index: 50;
+          top: 0;
+          left: 50%;
+          width: min(100%, 512px);
           height: 48px;
           justify-content: center;
+          transform: translateX(-50%);
           background: #15975a;
           color: #fff;
         }

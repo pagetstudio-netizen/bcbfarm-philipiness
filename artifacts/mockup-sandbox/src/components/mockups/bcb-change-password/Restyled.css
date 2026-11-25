@@ -1,0 +1,277 @@
+.change-password-screen {
+  position: fixed;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #fff;
+  color: #222;
+  font-family: Roboto, Arial, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.change-password-screen,
+.change-password-screen * {
+  box-sizing: border-box;
+}
+
+.change-password-shell {
+  position: relative;
+  width: min(100%, 512px);
+  height: 100vh;
+  height: 100dvh;
+  margin: 0 auto;
+  overflow: hidden;
+  background: #fff;
+}
+
+.change-password-header {
+  position: fixed;
+  z-index: 2;
+  top: 0;
+  left: 50%;
+  display: flex;
+  width: min(100%, 512px);
+  height: 56px;
+  align-items: center;
+  justify-content: center;
+  transform: translateX(-50%);
+  background: #158449;
+  color: #fff;
+}
+
+.change-password-header h1 {
+  width: calc(100% - 150px);
+  margin: 0;
+  font-size: clamp(15px, 4vw, 20px);
+  font-weight: 400;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.change-password-back {
+  position: absolute;
+  top: 0;
+  left: 12px;
+  display: inline-flex;
+  height: 56px;
+  align-items: center;
+  gap: 3px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+}
+
+.change-password-back svg {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  stroke-width: 1.8;
+}
+
+.change-password-back span {
+  font-size: 16px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.change-password-content {
+  position: absolute;
+  top: 72px;
+  left: 12px;
+  width: calc(100% - 24px);
+}
+
+.change-password-form {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 32px;
+  margin: 0;
+  border-radius: 16px;
+  padding: 36px clamp(22px, 6.4vw, 33px) 32px;
+  background: #fff;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.07);
+}
+
+.change-password-field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.change-password-field > label {
+  display: block;
+  color: #7d7d7d;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 20px;
+}
+
+.change-password-field input {
+  display: block;
+  width: 100%;
+  height: 61px;
+  border: 1px solid #dedede;
+  border-radius: 11px;
+  padding: 0 14px;
+  outline: none;
+  background: #fff;
+  color: #222;
+  font: 400 16px/1.2 Roboto, Arial, sans-serif;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.change-password-field input:focus {
+  border-color: #158449;
+  box-shadow: 0 0 0 2px rgba(21, 132, 73, 0.12);
+}
+
+.change-password-submit {
+  display: flex;
+  width: 88%;
+  height: 53px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: -8px auto 0;
+  border: 0;
+  border-radius: 11px;
+  padding: 0 16px;
+  background: #ff5566;
+  color: #fff;
+  font: 400 18px/1 Roboto, Arial, sans-serif;
+  cursor: pointer;
+  transition: filter 120ms ease, transform 120ms ease;
+}
+
+.change-password-submit:hover:not(:disabled) {
+  filter: brightness(1.04);
+}
+
+.change-password-submit:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.change-password-submit:disabled {
+  cursor: wait;
+  opacity: 0.72;
+}
+
+.change-password-loading {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.change-password-loading svg {
+  width: 18px;
+  height: 18px;
+  animation: change-password-spin 0.9s linear infinite;
+}
+
+.change-password-screen :is(button, input):focus-visible {
+  outline: 2px solid #158449;
+  outline-offset: 2px;
+}
+
+@keyframes change-password-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 360px) {
+  .change-password-header h1 {
+    width: calc(100% - 142px);
+  }
+
+  .change-password-back {
+    left: 8px;
+  }
+
+  .change-password-content {
+    right: 10px;
+    left: 10px;
+    width: auto;
+  }
+
+  .change-password-form {
+    gap: 26px;
+    padding-right: 20px;
+    padding-left: 20px;
+  }
+
+  .change-password-field input {
+    height: 58px;
+  }
+}
+
+@media (max-height: 700px) {
+  .change-password-content {
+    top: 66px;
+  }
+
+  .change-password-form {
+    gap: 18px;
+    padding-top: 22px;
+    padding-bottom: 22px;
+  }
+
+  .change-password-field {
+    gap: 8px;
+  }
+
+  .change-password-field input {
+    height: 52px;
+  }
+
+  .change-password-submit {
+    height: 50px;
+  }
+}
+
+@media (max-height: 560px) {
+  .change-password-content {
+    top: 60px;
+  }
+
+  .change-password-form {
+    gap: 12px;
+    padding-top: 16px;
+    padding-bottom: 16px;
+  }
+
+  .change-password-field > label {
+    font-size: 15px;
+    line-height: 18px;
+  }
+
+  .change-password-field input {
+    height: 45px;
+  }
+
+  .change-password-submit {
+    height: 46px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .change-password-field input,
+  .change-password-submit {
+    transition: none;
+  }
+
+  .change-password-loading svg {
+    animation-duration: 1.8s;
+  }
+}

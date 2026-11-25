@@ -5,11 +5,10 @@ import { useToast } from "@/hooks/use-toast";
 import { useViewportBackground } from "@/hooks/use-viewport-background";
 import { Loader2, ChevronLeft } from "lucide-react";
 import { useLocation } from "wouter";
-import passwordFieldIcon from "@assets/login02_1791498369057.png";
 import "./change-password.css";
 
 export default function ChangePasswordPage() {
-  useViewportBackground("#000");
+  useViewportBackground("#fff");
   useEffect(() => {
     const root = document.documentElement;
     const body = document.body;
@@ -86,19 +85,21 @@ export default function ChangePasswordPage() {
   return (
     <main className="change-password-screen">
       <div className="change-password-shell">
-        <button
-          type="button"
-          onClick={() => navigate("/account")}
-          className="change-password-back"
-          aria-label="Retour au compte"
-          data-testid="button-back"
-        >
-          <ChevronLeft aria-hidden="true" />
-        </button>
-        <img className="change-password-logo" src="/bcb-farm-logo.png" alt="BCB Farm" />
+        <header className="change-password-header">
+          <button
+            type="button"
+            onClick={() => navigate("/account")}
+            className="change-password-back"
+            aria-label="Retour au compte"
+            data-testid="button-back"
+          >
+            <ChevronLeft aria-hidden="true" />
+            <span>Retour</span>
+          </button>
+          <h1>Changer le mot de passe</h1>
+        </header>
 
         <section className="change-password-content" aria-label="Modification du mot de passe">
-          <h1 className="change-password-sr-only">Changer le mot de passe</h1>
           <form
             className="change-password-form"
             onSubmit={(event) => {
@@ -107,51 +108,41 @@ export default function ChangePasswordPage() {
             }}
           >
             <div className="change-password-field">
-              <div className="change-password-field-heading">
-                <img src={passwordFieldIcon} alt="" aria-hidden="true" />
-                <label htmlFor="current-password">Mot de passe actuel</label>
-              </div>
+              <label htmlFor="current-password">Ancien mot de passe</label>
               <input
                 id="current-password"
                 type="password"
                 autoComplete="current-password"
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
-                placeholder="Saisir le mot de passe actuel"
                 aria-label="Mot de passe actuel"
                 data-testid="input-current-password"
               />
             </div>
 
             <div className="change-password-field">
-              <div className="change-password-field-heading">
-                <img src={passwordFieldIcon} alt="" aria-hidden="true" />
-                <label htmlFor="new-password">Nouveau mot de passe</label>
-              </div>
+              <label htmlFor="new-password">Nouveau mot de passe</label>
               <input
                 id="new-password"
                 type="password"
                 autoComplete="new-password"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Saisir le nouveau mot de passe"
+                maxLength={128}
                 aria-label="Nouveau mot de passe"
                 data-testid="input-new-password"
               />
             </div>
 
             <div className="change-password-field">
-              <div className="change-password-field-heading">
-                <img src={passwordFieldIcon} alt="" aria-hidden="true" />
-                <label htmlFor="confirm-new-password">Confirmer le mot de passe</label>
-              </div>
+              <label htmlFor="confirm-new-password">Re-mot de passe</label>
               <input
                 id="confirm-new-password"
                 type="password"
                 autoComplete="new-password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Saisir à nouveau le mot de passe"
+                maxLength={128}
                 aria-label="Confirmer le nouveau mot de passe"
                 data-testid="input-confirm-password"
               />
@@ -169,7 +160,7 @@ export default function ChangePasswordPage() {
                   Modification…
                 </span>
               ) : (
-                "Modifier"
+                "Confirmer"
               )}
             </button>
           </form>
