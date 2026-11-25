@@ -218,6 +218,7 @@ function AppNavigationShell() {
     "/team",
     "/my-team",
     "/account",
+    "/about",
     "/tasks",
     "/banker",
   ]);

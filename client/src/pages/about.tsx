@@ -1,93 +1,208 @@
+import { useQuery } from "@tanstack/react-query";
+import { ChevronLeft } from "lucide-react";
 import { Link } from "wouter";
-import { useAuth } from "@/lib/auth";
 import CompanyVideo from "@/components/company-video";
+import { useAuth } from "@/lib/auth";
+import { getCountryByCode, type ApiCountry } from "@/lib/countries";
+import teamPhoto from "@assets/20261122_224816_1795616861207.jpg";
+import productionCollage from "@assets/20261124_105936_1795622669292.jpg";
+import poultryPhoto from "@assets/20261122_225135_1795622669354.jpg";
+import "./about-profile.css";
+
+type WithdrawalSettings = {
+  minWithdrawal: number;
+};
+
+function SectionLabel({ children }: { children: string }) {
+  return <p className="bcb-kicker">{children}</p>;
+}
+
+function ProductMark({ children, index }: { children: string; index: string }) {
+  return (
+    <div className="bcb-product">
+      <span className="bcb-product-index">{index}</span>
+      <span>{children}</span>
+      <span className="bcb-product-arrow" aria-hidden="true">↗</span>
+    </div>
+  );
+}
+
+function formatConfiguredMinimum(value: number | undefined, currency: string | undefined) {
+  if (!Number.isSafeInteger(value) || value === undefined || value < 0 || !currency) {
+    return null;
+  }
+
+  const displayCurrency = ["XOF", "XAF", "FCFA"].includes(currency.toUpperCase())
+    ? "FCFA"
+    : currency.toUpperCase();
+
+  return {
+    amount: new Intl.NumberFormat("fr-FR").format(value),
+    currency: displayCurrency,
+  };
+}
 
 export default function AboutPage() {
   const { user } = useAuth();
+  const {
+    data: withdrawalSettings,
+    isLoading: isMinimumLoading,
+    isError: isMinimumError,
+  } = useQuery<WithdrawalSettings>({
+    queryKey: ["/api/settings/withdrawal"],
+    enabled: Boolean(user),
+  });
+  const {
+    data: countries = [],
+    isLoading: areCountriesLoading,
+    isError: areCountriesUnavailable,
+  } = useQuery<ApiCountry[]>({
+    queryKey: ["/api/countries"],
+    enabled: Boolean(user),
+  });
+
+  if (!user) return null;
+
+  const country = getCountryByCode(user.country.trim().toUpperCase(), countries);
+  const minimum = formatConfiguredMinimum(
+    withdrawalSettings?.minWithdrawal,
+    country?.currency,
+  );
+  const isMinimumBusy = isMinimumLoading || areCountriesLoading;
+  const isMinimumUnavailable =
+    isMinimumError || areCountriesUnavailable || !minimum;
 
   return (
-    <main className="min-h-[100dvh] w-full bg-white text-[#242424]">
-      <header className="sticky top-0 z-50 flex h-14 w-full items-center bg-[#24242b] px-4 text-white">
-        <div className="mx-auto flex w-full max-w-2xl items-center justify-between">
-          <Link
-            href="/account"
-            aria-label="Retour au compte"
-            className="flex min-w-20 items-center gap-1 text-sm font-sans font-medium"
-          >
-            <span aria-hidden="true" className="text-2xl leading-none">‹</span>
+    <main className="bcb-page">
+      <header className="bcb-header">
+        <div className="bcb-header-inner">
+          <Link href="/account" className="bcb-back" aria-label="Retour au compte">
+            <ChevronLeft aria-hidden="true" />
             <span>Retour</span>
           </Link>
-          <h1 className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap font-sans text-base font-medium">
-            Profil de l’entreprise
-          </h1>
-          <span aria-hidden="true" className="min-w-20" />
+          <h1 className="bcb-header-title">Profil de l’entreprise</h1>
+          <img src="/bcb-farm-logo.png" className="bcb-header-logo" alt="BCB Farm" />
         </div>
       </header>
-      <article className="mx-auto w-full max-w-2xl px-5 pb-12 pt-6 font-serif sm:px-8">
-        <section className="mt-8">
-          <div className="flex items-center gap-4">
+
+      <article id="top" className="bcb-content">
+        <section className="bcb-hero">
+          <div className="bcb-hero-image-wrap">
             <img
-              src="/bcb-farm-logo.png"
-              alt=""
-              aria-hidden="true"
-              className="h-16 w-16 shrink-0 object-contain"
+              src={poultryPhoto}
+              alt="Poules dans un élevage et présentation de l’application BCB Farm"
+              className="bcb-hero-image"
+              fetchPriority="high"
             />
-            <h2 className="font-sans text-lg font-bold text-[#151936]">
-              BCB Farm
-            </h2>
+            <span className="bcb-image-caption">BCB FARM · ÉLEVAGE MODERNE</span>
           </div>
-          <p className="mt-3 text-[15px] font-bold leading-7">
-            La société BCB Farm a été fondée en 2016 et est un leader dans l’élevage moderne de
-            volailles, grâce à une technologie d’élevage avancée et une chaîne de vente complète.
-          </p>
+          <div className="bcb-intro">
+            <SectionLabel>PROFIL DE L’ENTREPRISE</SectionLabel>
+            <h2>BCB Farm<br /><em>l’élevage moderne.</em></h2>
+            <p className="bcb-lede">
+              La société BCB Farm a été fondée en 2016 et est un leader dans l’élevage moderne de
+              volailles, grâce à une technologie d’élevage avancée et une chaîne de vente complète.
+            </p>
+            <div className="bcb-origin"><span className="bcb-origin-dot" /> Depuis 2016</div>
+          </div>
         </section>
 
-        <CompanyVideo title="BCB Farm en vidéo" />
-
-        <section className="mt-10">
-          <h2 className="text-lg font-bold text-[#151936]">Contrat électronique de souscription</h2>
-          <p className="mt-3 text-[15px] font-bold leading-7">
-            Ce modèle présente les conditions de souscription affichées par la plateforme pour le
-            membre identifié ci-dessous.
-          </p>
-
-          <h3 className="mt-6 text-base font-bold text-[#795d22]">
-            Informations sur le membre
-          </h3>
-          <div className="mt-2 space-y-3 text-[15px] font-bold leading-7">
+        <section className="bcb-story">
+          <div className="bcb-story-copy">
+            <SectionLabel>NOTRE ACTIVITÉ</SectionLabel>
+            <h2>Élevage moderne<br />de volailles.</h2>
             <p>
-              <strong>Nom du membre :</strong> {user?.fullName || "—"}
-            </p>
-            <p>
-              <strong>Numéro du compte membre (code de parrainage) :</strong>{" "}
-              {user?.referralCode || "—"}
-            </p>
-            <p>
-              <strong>Date d’entrée en vigueur :</strong> à la confirmation de l’achat concerné
-            </p>
-            <p>
-              <strong>Durée du contrat :</strong> un an à compter de la confirmation de l’achat du
-              produit concerné.
+              Nous sommes une entreprise leader dans l’élevage moderne de volailles, forte de
+              nombreuses années d’expérience dans la technologie avicole et disposant également
+              d’une chaîne de vente complète.
             </p>
           </div>
-
-          <h3 className="mt-7 text-base font-bold text-[#795d22]">
-            Article 1 — Prise d’effet et durée
-          </h3>
-          <p className="mt-2 text-[15px] font-bold leading-7">
-            Pour chaque achat confirmé, le contrat prend effet à la date de validation de la
-            transaction et s’applique pendant un an, sous réserve des conditions présentées lors de
-            cet achat.
-          </p>
+          <img
+            src={productionCollage}
+            alt="Collage de volailles, d’œufs, de bovins et de produits carnés"
+            className="bcb-story-image"
+            loading="lazy"
+          />
         </section>
 
-        <section className="mt-10">
-          <h2 className="text-lg font-bold text-[#151936]">Projet d’implantation au Tchad</h2>
-          <p className="mt-3 text-[15px] font-bold leading-7">
-            Après le lancement, l’équipe de la plateforme prévoit l’ouverture d’un siège au Tchad
-            dans un délai de trois mois. La date et les coordonnées seront communiquées lorsqu’elles
-            seront confirmées.
+        <section className="bcb-products">
+          <div className="bcb-products-heading">
+            <SectionLabel>SOURCES DE REVENUS</SectionLabel>
+            <h2>Nos produits.</h2>
+          </div>
+          <div className="bcb-product-list">
+            <ProductMark index="01">Œufs</ProductMark>
+            <ProductMark index="02">Viande</ProductMark>
+            <ProductMark index="03">Produits laitiers</ProductMark>
+          </div>
+        </section>
+
+        <section className="bcb-team">
+          <div className="bcb-team-copy">
+            <SectionLabel>BCB FARM</SectionLabel>
+            <h2>Élevage moderne<br />de volailles.</h2>
+          </div>
+          <img
+            src={teamPhoto}
+            alt="Personnes réunies devant une bannière BCB Farms"
+            className="bcb-team-image"
+            loading="lazy"
+          />
+        </section>
+
+        <section className="bcb-sharing">
+          <div className="bcb-sharing-top">
+            <SectionLabel>PARTAGE DES BÉNÉFICES</SectionLabel>
+            <span className="bcb-share-number">5<span>%</span></span>
+          </div>
+          <h2>Une part des bénéfices<br />revient aux investisseurs.</h2>
+          <p>
+            Nous reversons 5 % des bénéfices aux investisseurs afin de réaliser notre objectif de
+            partage des bénéfices et de développement durable.
           </p>
+          <div className="bcb-share-rule"><span /></div>
+          <p className="bcb-share-foot">Partage des bénéfices · Développement durable</p>
+        </section>
+
+        <section className="bcb-payout">
+          <div className="bcb-payout-heading">
+            <SectionLabel>VOS BÉNÉFICES</SectionLabel>
+            <h2>Crédités toutes les<br /><em>24 heures.</em></h2>
+          </div>
+          <div className="bcb-flow">
+            <div className="bcb-flow-step">
+              <span className="bcb-step-count">01</span>
+              <div>
+                <h3>Sur le compte ferme</h3>
+                <p>Les bénéfices sont crédités sur le solde de votre compte ferme toutes les 24 heures.</p>
+              </div>
+            </div>
+            <div className="bcb-flow-step">
+              <span className="bcb-step-count">02</span>
+              <div>
+                <h3>Retrait quotidien</h3>
+                <p>Vous pouvez retirer les bénéfices vers votre portefeuille Mobile Money quotidiennement.</p>
+              </div>
+            </div>
+          </div>
+          <div className="bcb-minimum">
+            <span>Montant minimum de retrait configuré</span>
+            <strong
+              aria-live="polite"
+              aria-busy={isMinimumBusy}
+              role={isMinimumUnavailable && !isMinimumBusy ? "status" : undefined}
+            >
+              {isMinimumBusy
+                ? "Chargement…"
+                : isMinimumUnavailable
+                  ? "Indisponible"
+                  : <>{minimum.amount} <small>{minimum.currency}</small></>}
+            </strong>
+          </div>
+        </section>
+
+        <section className="bcb-native-video" aria-label="Vidéo de présentation BCB Farm">
+          <CompanyVideo title="BCB Farm en vidéo" />
         </section>
       </article>
     </main>

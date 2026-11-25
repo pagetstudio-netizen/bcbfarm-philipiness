@@ -1,0 +1,125 @@
+.bcb-page {
+  --bcb-green: #126b43;
+  --bcb-deep: #123e2c;
+  --bcb-leaf: #dceade;
+  --bcb-cream: #f4f1e8;
+  --bcb-ink: #1e3028;
+  min-height: 100dvh;
+  background: #f4f1e8;
+  color: var(--bcb-ink);
+  font-family: "DM Sans", "Trebuchet MS", sans-serif;
+  padding-top: 58px;
+  overflow: clip;
+}
+.bcb-page * { box-sizing: border-box; }
+.bcb-page a { color: inherit; text-decoration: none; }
+.bcb-header {
+  position: fixed;
+  z-index: 20;
+  inset: 0 0 auto;
+  height: 58px;
+  background: var(--bcb-green);
+  color: #fff;
+  box-shadow: 0 3px 14px #102e201c;
+}
+.bcb-header-inner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: min(100%, 520px);
+  height: 100%;
+  margin: auto;
+  padding: 0 17px;
+}
+.bcb-back { display: flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 600; }
+.bcb-back span:first-child { font-size: 20px; line-height: 1; }
+.bcb-header-title { position: absolute; left: 50%; transform: translateX(-50%); font-size: 14px; font-weight: 600; white-space: nowrap; letter-spacing: .01em; }
+.bcb-header-logo { width: 32px; height: 32px; object-fit: contain; border-radius: 50%; background: #fff; }
+.bcb-content { width: min(100%, 520px); margin: 0 auto; padding: 0 0 26px; background: #fbfaf6; box-shadow: 0 0 50px #1936260c; }
+.bcb-hero { padding-bottom: 35px; }
+.bcb-hero-image-wrap { position: relative; height: 280px; overflow: hidden; background: #d4dfd2; }
+.bcb-hero-image { width: 100%; height: 100%; object-fit: cover; object-position: 45% 46%; display: block; }
+.bcb-image-caption { position: absolute; left: 16px; bottom: 15px; padding: 8px 10px; background: #183d2dde; color: #fff; font-size: 9px; letter-spacing: .14em; }
+.bcb-intro { padding: 31px 24px 0; }
+.bcb-kicker { margin: 0; color: #578064; font-size: 9px; line-height: 1.4; letter-spacing: .18em; font-weight: 700; }
+.bcb-intro h1, .bcb-story h2, .bcb-products h2, .bcb-video h2, .bcb-team h2, .bcb-sharing h2, .bcb-payout h2 {
+  margin: 13px 0 0;
+  color: var(--bcb-deep);
+  font-family: "Fraunces", Georgia, serif;
+  font-weight: 500;
+  letter-spacing: -.045em;
+}
+.bcb-intro h1 { font-size: clamp(38px, 10vw, 51px); line-height: .98; }
+.bcb-intro h1 em, .bcb-payout h2 em { color: #66866b; font-weight: 400; }
+.bcb-lede { max-width: 420px; margin: 18px 0 0; color: #53645a; font-size: 14px; line-height: 1.8; }
+.bcb-origin { display: flex; align-items: center; gap: 8px; margin-top: 21px; color: #446b50; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.bcb-origin-dot { width: 7px; height: 7px; border-radius: 50%; background: #71a26d; }
+.bcb-story { display: grid; grid-template-columns: 1fr; background: #e5ece0; }
+.bcb-story-copy { padding: 31px 24px 24px; }
+.bcb-story h2, .bcb-products h2, .bcb-team h2, .bcb-sharing h2, .bcb-payout h2 { font-size: 32px; line-height: 1.08; }
+.bcb-story-copy > p:last-child, .bcb-team-copy > p:last-child { margin: 14px 0 0; max-width: 390px; color: #59675d; font-size: 13px; line-height: 1.75; }
+.bcb-story-image { display: block; width: 100%; height: 220px; object-fit: cover; }
+.bcb-products { padding: 35px 24px 37px; display: grid; grid-template-columns: 1fr; gap: 24px; }
+.bcb-products h2 { margin-top: 10px; }
+.bcb-product-list { border-top: 1px solid #d6ddd2; }
+.bcb-product { min-height: 58px; display: grid; grid-template-columns: 39px 1fr 22px; align-items: center; border-bottom: 1px solid #d6ddd2; color: #294434; font-family: "Fraunces", Georgia, serif; font-size: 19px; }
+.bcb-product-index { color: #849486; font-family: "DM Sans", sans-serif; font-size: 9px; letter-spacing: .1em; }
+.bcb-product-arrow { color: #739079; font-size: 13px; }
+.bcb-video { position: relative; height: 290px; overflow: hidden; background: #243d2d; color: #fff; }
+.bcb-video-poster { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bcb-video-shade { position: absolute; inset: 0; background: linear-gradient(90deg, #0c2116bd 0%, #14291e59 58%, #11251919); }
+.bcb-video-content { position: absolute; left: 24px; top: 31px; }
+.bcb-video-play { display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid #ffffffb5; border-radius: 50%; font-size: 11px; padding-left: 2px; }
+.bcb-video-content p { margin: 21px 0 0; font-size: 9px; letter-spacing: .2em; font-weight: 700; }
+.bcb-video h2 { margin-top: 7px; color: white; font-size: 36px; line-height: 1; }
+.bcb-video-note { position: absolute; right: 17px; bottom: 16px; font-size: 10px; color: #fff; letter-spacing: .05em; }
+.bcb-team { padding: 34px 24px 0; }
+.bcb-team-image { display: block; width: 100%; height: 225px; margin-top: 23px; object-fit: cover; object-position: center; }
+.bcb-sharing { margin-top: 35px; padding: 27px 24px 26px; background: #164e35; color: #f7f3e9; }
+.bcb-sharing .bcb-kicker { color: #b9d1b7; }
+.bcb-sharing-top { display: flex; align-items: flex-start; justify-content: space-between; }
+.bcb-share-number { color: #dce8c9; font-family: "Fraunces", Georgia, serif; font-size: 61px; line-height: .8; letter-spacing: -.07em; }
+.bcb-share-number span { font-size: 28px; }
+.bcb-sharing h2 { margin-top: 20px; color: #fffaf0; font-size: 31px; }
+.bcb-sharing > p:not(.bcb-share-foot) { max-width: 400px; margin: 16px 0 0; color: #d3e0d4; font-size: 13px; line-height: 1.75; }
+.bcb-share-rule { height: 1px; margin-top: 23px; background: #ffffff3a; }
+.bcb-share-rule span { display: block; width: 37px; height: 1px; background: #dce8c9; }
+.bcb-share-foot { margin: 10px 0 0; color: #bfd2c1; font-size: 9px; letter-spacing: .12em; text-transform: uppercase; }
+.bcb-payout { padding: 37px 24px 33px; background: #eef1e8; }
+.bcb-payout h2 { margin-top: 10px; font-size: 35px; }
+.bcb-flow { margin-top: 24px; border-top: 1px solid #d5ddd2; }
+.bcb-flow-step { display: grid; grid-template-columns: 39px 1fr; gap: 9px; padding: 17px 0; border-bottom: 1px solid #d5ddd2; }
+.bcb-step-count { padding-top: 3px; color: #7d9a7c; font-size: 9px; letter-spacing: .1em; }
+.bcb-flow-step h3 { margin: 0; color: #234532; font-family: "Fraunces", Georgia, serif; font-size: 18px; font-weight: 500; }
+.bcb-flow-step p { margin: 6px 0 0; color: #667267; font-size: 12px; line-height: 1.65; }
+.bcb-minimum { display: flex; flex-direction: column; gap: 7px; margin-top: 21px; padding: 15px 16px; background: #fffdf7; border-left: 3px solid #77a276; }
+.bcb-minimum span { color: #748176; font-size: 10px; line-height: 1.5; }
+.bcb-minimum strong { color: #215236; font-family: "Fraunces", Georgia, serif; font-size: 27px; font-weight: 500; }
+.bcb-minimum small { font-family: "DM Sans", sans-serif; font-size: 11px; letter-spacing: .05em; }
+.bcb-celebration { position: relative; height: 226px; overflow: hidden; background: #e5e0cd; }
+.bcb-celebration img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.bcb-celebration-caption { position: absolute; right: 14px; bottom: 13px; left: 14px; display: flex; justify-content: space-between; color: white; font-size: 9px; letter-spacing: .14em; text-shadow: 0 1px 8px #0009; }
+.bcb-footer { display: flex; flex-direction: column; align-items: center; padding: 25px 20px 0; color: #6d7a6e; }
+.bcb-footer img { width: 46px; height: 46px; border-radius: 50%; object-fit: contain; }
+.bcb-footer p { margin: 9px 0 3px; color: #31583c; font-family: "Fraunces", Georgia, serif; font-size: 17px; }
+.bcb-footer span { font-size: 9px; letter-spacing: .12em; text-transform: uppercase; }
+@media (min-width: 600px) {
+  .bcb-page { padding-top: 64px; }
+  .bcb-header { height: 64px; }
+  .bcb-content { padding-bottom: 34px; }
+  .bcb-hero-image-wrap { height: 355px; }
+  .bcb-intro { padding: 39px 42px 0; }
+  .bcb-story { grid-template-columns: .92fr 1.08fr; align-items: stretch; }
+  .bcb-story-copy { padding: 42px 30px; }
+  .bcb-story-image { height: 100%; min-height: 290px; }
+  .bcb-products { grid-template-columns: 1fr 1fr; align-items: center; padding: 45px 38px; gap: 30px; }
+  .bcb-team { padding: 42px 38px 0; }
+  .bcb-sharing { margin: 40px 20px 0; padding: 35px; }
+  .bcb-payout { padding: 42px 38px; }
+  .bcb-video { height: 340px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bcb-hero-image, .bcb-story-image, .bcb-video-poster, .bcb-team-image, .bcb-celebration img { animation: bcb-arrive .65s ease-out both; }
+  @keyframes bcb-arrive { from { opacity: .7; transform: scale(1.025); } to { opacity: 1; transform: scale(1); } }
+}
