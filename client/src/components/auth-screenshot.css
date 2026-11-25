@@ -1146,6 +1146,7 @@
   left: 0;
   width: 100%;
   height: 46.875cqw;
+  filter: none;
   background-image: none;
   background-position: center;
   background-repeat: no-repeat;
@@ -1153,11 +1154,11 @@
 }
 
 .auth-screenshot .auth-shell-login .auth-reference-backdrop {
-  background-image: url("/bcb-farm-auth/login-hero.jpg");
+  background-image: url("/bcb-farm-home/banner-team.jpg");
 }
 
 .auth-screenshot .auth-shell-register .auth-reference-backdrop {
-  background-image: url("/bcb-farm-auth/register-hero.jpg");
+  background-image: url("/bcb-farm-home/banner-poultry.jpg");
 }
 
 .auth-screenshot .auth-topbar {
@@ -1375,7 +1376,7 @@
   padding: 0 3cqw;
   border: 0;
   border-radius: 2.4cqw;
-  background: linear-gradient(105deg, #08772c 0%, #20b5a5 100%);
+  background: #158449;
   color: #fff;
   font-size: max(17px, 4.2cqw);
   font-weight: 700;
@@ -1427,6 +1428,15 @@
 .auth-screenshot :is(button, a, input):focus-visible {
   outline: 2px solid #168f4e;
   outline-offset: 2px;
+}
+
+.auth-redesign.auth-screenshot .auth-country-code {
+  color: #262626;
+  opacity: 1;
+}
+
+.auth-redesign.auth-screenshot .auth-country-button {
+  color: #262626;
 }
 
 .auth-screenshot .auth-language-dialog {

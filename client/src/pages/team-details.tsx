@@ -35,7 +35,7 @@ interface TeamDetails {
 }
 
 function maskPhone(phone: string): string {
-  return phone.length <= 4 ? phone : `******${phone.slice(-4)}`;
+  return phone.length <= 4 ? "••••" : `******${phone.slice(-4)}`;
 }
 
 function formatToday(): string {
@@ -161,7 +161,7 @@ export default function TeamDetailsPage() {
                     Taille de l’équipe : {member.directReferralCount.toLocaleString("fr-FR")}
                   </span>
                   <strong className="team-details-member-amount">
-                    {Number(member.totalInvested).toLocaleString("fr-FR")} {currency}
+                    {formatAmount(Number(member.totalInvested))} {currency}
                   </strong>
                 </div>
               </article>
