@@ -1,12 +1,13 @@
 import { ChevronLeft } from "lucide-react";
 import "./_group.css";
+import { BottomNavigation } from "./BottomNavigation";
 
 const withdrawalSettings = {
   minWithdrawal: 1500,
   withdrawalFee: 18,
   withdrawalStartHour: 9,
   withdrawalEndHour: 17,
-  maxWithdrawalsPerDay: 2,
+  maxWithdrawalsPerDay: 1,
 };
 
 const savedWallet = {
@@ -22,7 +23,7 @@ function formatWithdrawalAmount(value: number) {
 }
 
 export function CurrentWithdrawal() {
-  const balance = 125000;
+  const balance = 20;
   const displayCurrency = "FCFA";
 
   return (
@@ -39,7 +40,7 @@ export function CurrentWithdrawal() {
         <section className="withdraw-balance-card" aria-label="Solde actuel">
           <span className="withdraw-balance-label">Solde actuel</span>
           <strong className="withdraw-balance-value">
-            {formatWithdrawalAmount(balance)} {displayCurrency}
+            F {balance}
           </strong>
         </section>
 
@@ -116,6 +117,7 @@ export function CurrentWithdrawal() {
           </section>
         </section>
       </div>
+      <BottomNavigation />
     </main>
   );
 }

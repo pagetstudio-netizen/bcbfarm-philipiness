@@ -7,7 +7,7 @@ import { z } from "zod";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { getPaymentMethodsForCountry, type ApiCountry } from "@/lib/countries";
-import { Loader2, Trash2, CreditCard, ChevronLeft, ChevronRight, Shield, Check } from "lucide-react";
+import { Loader2, Trash2, CreditCard, ChevronLeft, ChevronRight, ChevronDown, Shield, Check } from "lucide-react";
 import { Link, useLocation, useSearch } from "wouter";
 import type { WithdrawalWallet } from "@shared/schema";
 import EmptyState from "@/components/empty-state";
@@ -204,7 +204,6 @@ export default function WalletPage() {
                   {...form.register("accountName")}
                   id="wallet-account-name"
                   autoComplete="name"
-                  placeholder="Saisir le nom du titulaire"
                   data-testid="input-wallet-name"
                 />
                 {form.formState.errors.accountName && (
@@ -226,7 +225,7 @@ export default function WalletPage() {
                   data-testid="button-select-bank"
                 >
                   <span>{selectedMethod || "Choisir un opérateur"}</span>
-                  <ChevronRight aria-hidden="true" />
+                   <ChevronDown aria-hidden="true" />
                 </button>
                 {showBankSheet && (
                   <div
@@ -267,7 +266,6 @@ export default function WalletPage() {
                   type="tel"
                   inputMode="numeric"
                   autoComplete="tel"
-                  placeholder="Saisir le numéro du compte"
                   data-testid="input-wallet-number"
                 />
                 {form.formState.errors.accountNumber && (

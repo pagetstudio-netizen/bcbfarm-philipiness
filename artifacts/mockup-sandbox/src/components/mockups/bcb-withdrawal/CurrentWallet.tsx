@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronLeft } from "lucide-react";
 import "./_group.css";
 
 export function CurrentWallet() {
@@ -20,7 +20,6 @@ export function CurrentWallet() {
               <input
                 id="wallet-account-name"
                 autoComplete="name"
-                placeholder="Saisir le nom du titulaire"
               />
             </div>
 
@@ -34,7 +33,7 @@ export function CurrentWallet() {
                 aria-expanded="false"
               >
                 <span>Choisir un opérateur</span>
-                <ChevronRight aria-hidden="true" />
+                <ChevronDown aria-hidden="true" />
               </button>
             </div>
 
@@ -45,7 +44,6 @@ export function CurrentWallet() {
                 type="tel"
                 inputMode="numeric"
                 autoComplete="tel"
-                placeholder="Saisir le numéro du compte"
               />
             </div>
           </div>

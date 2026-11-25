@@ -438,6 +438,10 @@
   font: 400 17px/1.2 Roboto, Arial, sans-serif;
 }
 
+.wallet-form-select {
+  background: #efefef;
+}
+
 .wallet-form-select:not(.has-value),
 .wallet-form-field > input::placeholder {
   color: #909090;

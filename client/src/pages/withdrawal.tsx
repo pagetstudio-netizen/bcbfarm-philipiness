@@ -43,6 +43,8 @@ export default function WithdrawalPage() {
   const displayCurrency = currency === "XOF" || currency === "FCFA" ? "FCFA" : currency;
   const formatWithdrawalAmount = (value: number) =>
     value.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const formatBalance = (value: number) =>
+    value.toLocaleString("fr-FR", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 
   const { data: withdrawalSettings } = useQuery<{
     withdrawalFees: number;
@@ -1669,7 +1671,7 @@ export default function WithdrawalPage() {
             Solde actuel
           </span>
           <strong className="withdraw-balance-value" data-testid="text-balance">
-            {formatWithdrawalAmount(balance)} {displayCurrency}
+            {displayCurrency === "FCFA" ? "F" : displayCurrency} {formatBalance(balance)}
           </strong>
         </section>
 

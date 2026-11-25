@@ -254,6 +254,53 @@
   color: #999;
 }
 
+.bcb-withdrawal .reference-bottom-nav {
+  position: fixed;
+  z-index: 50;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: calc(76px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  border-top: 1px solid #e1e8e2;
+  border-radius: 18px 18px 0 0;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 -5px 18px rgba(26, 71, 45, 0.08);
+  backdrop-filter: blur(12px);
+}
+
+.bcb-withdrawal .reference-bottom-nav-inner {
+  display: grid;
+  width: min(100%, 512px);
+  height: 76px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: center;
+  margin: 0 auto;
+}
+
+.bcb-withdrawal .reference-bottom-nav button {
+  display: flex;
+  height: 100%;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  padding: 4px;
+  background: transparent;
+}
+
+.bcb-withdrawal .reference-bottom-nav img {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+}
+
+.bcb-withdrawal .reference-bottom-nav .reference-game-icon {
+  width: 62px;
+  height: 62px;
+  transform: translateY(-16px);
+}
+
 .bcb-withdrawal :is(button, input, a):focus-visible {
   outline: 2px solid #17845b;
   outline-offset: 2px;
@@ -410,6 +457,10 @@
 
 .bcb-wallet-form .wallet-form-select.has-value {
   color: #333;
+}
+
+.bcb-wallet-form .wallet-form-select {
+  background: #efefef;
 }
 
 .bcb-wallet-form .wallet-operator-field {
