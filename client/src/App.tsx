@@ -49,11 +49,11 @@ function PageLoading() {
     <div className="page-loading-overlay" role="status" aria-label="Chargement de la page">
       <div className="page-loading-modal">
         <span className="page-loading-spinner" aria-hidden="true">
-          {Array.from({ length: 12 }, (_, index) => (
+          {Array.from({ length: 3 }, (_, index) => (
             <span key={index} />
           ))}
         </span>
-        <span className="page-loading-label">Loading</span>
+        <span className="page-loading-label">loading</span>
       </div>
     </div>
   );
