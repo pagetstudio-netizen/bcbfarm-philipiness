@@ -3,6 +3,10 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { useAuth } from "@/lib/auth";
+import {
+  DEFAULT_HOME_POPUP_BUTTON_LABEL,
+  LEGACY_DEFAULT_HOME_POPUP_BUTTON_LABEL,
+} from "@shared/home-popup-content";
 import "./home-welcome-popup.css";
 
 interface HomePopupSettings {
@@ -99,9 +103,11 @@ export default function HomeWelcomePopup() {
   const groupUrl = safeTelegramUrl(settings?.groupLink);
   const canJoinGroup = Boolean(groupUrl);
   const configuredJoinLabel = settings?.popupButtonLabel?.trim();
-  const joinLabel = configuredJoinLabel && !/telegram/i.test(configuredJoinLabel)
+  const joinLabel = configuredJoinLabel &&
+    configuredJoinLabel !== LEGACY_DEFAULT_HOME_POPUP_BUTTON_LABEL &&
+    !/telegram/i.test(configuredJoinLabel)
     ? configuredJoinLabel
-    : "Rejoins le groupe WhatsApp";
+    : DEFAULT_HOME_POPUP_BUTTON_LABEL;
 
   return (
     <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
@@ -121,8 +127,7 @@ export default function HomeWelcomePopup() {
           <div className="home-welcome-stage" aria-busy={isLoading}>
             <div className="home-welcome-card" aria-hidden="true" />
             <DialogPrimitive.Title className="home-welcome-title">
-              <span>Bienvenue sur l'application</span>
-              <span>BCB FARM !</span>
+              Notification
             </DialogPrimitive.Title>
 
             <div className="home-welcome-body">
@@ -192,7 +197,7 @@ export default function HomeWelcomePopup() {
                   className="home-welcome-telegram is-unavailable"
                   type="button"
                   disabled
-                  aria-label="Groupe WhatsApp, lien non configuré"
+                  aria-label="Join group, lien non configuré"
                 >
                   <span className="home-welcome-telegram-icon" aria-hidden="true">
                     <img src="/whatsapp.svg" alt="" />

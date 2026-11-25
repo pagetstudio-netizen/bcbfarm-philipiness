@@ -18,7 +18,10 @@ import { Loader2, Save, Link, Clock, Users, Zap, CalendarDays, Coins } from "luc
 import AdminAuditLog from "./audit-log";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { getWeeklyTeamBonusWeekday, type WeeklyTeamBonusDay } from "@shared/weekly-team-bonus";
-import { DEFAULT_HOME_POPUP_IMAGE_PATH } from "@shared/home-popup-content";
+import {
+  DEFAULT_HOME_POPUP_BUTTON_LABEL,
+  DEFAULT_HOME_POPUP_IMAGE_PATH,
+} from "@shared/home-popup-content";
 
 const NETWORKS = [
   { value: "telegram", label: "Telegram" },
@@ -216,7 +219,7 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
       groupLink: "https://t.me/sybotx",
       groupType: "telegram",
       groupLabel: "Groupe de discussion",
-      popupButtonLabel: "Rejoins le groupe WhatsApp",
+      popupButtonLabel: DEFAULT_HOME_POPUP_BUTTON_LABEL,
       popupMessage: "",
       popupImage: DEFAULT_HOME_POPUP_IMAGE_PATH,
       supportEnabled: true,
@@ -287,7 +290,7 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
         groupLink: settings.groupLink || "https://t.me/sybotx",
         groupType: settings.groupType || "telegram",
         groupLabel: settings.groupLabel || "Groupe de discussion",
-        popupButtonLabel: settings.popupButtonLabel || "Rejoins le groupe WhatsApp",
+        popupButtonLabel: settings.popupButtonLabel || DEFAULT_HOME_POPUP_BUTTON_LABEL,
         popupMessage: settings.popupMessage || "",
         popupImage: settings.popupImage ?? DEFAULT_HOME_POPUP_IMAGE_PATH,
         supportEnabled: settings.supportEnabled !== "false",
@@ -838,7 +841,7 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
               <FormField control={form.control} name="popupButtonLabel" render={({ field }) => (
                 <FormItem>
                   <FormLabel>Texte du bouton <span className="text-red-500">(popup dashboard)</span></FormLabel>
-                  <FormControl><Input {...field} placeholder="Ex: Rejoins le groupe WhatsApp" /></FormControl>
+                  <FormControl><Input {...field} placeholder={`Ex: ${DEFAULT_HOME_POPUP_BUTTON_LABEL}`} /></FormControl>
                   <FormMessage />
                 </FormItem>
               )} />

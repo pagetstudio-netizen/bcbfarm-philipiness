@@ -30,7 +30,7 @@
   z-index: 101;
   box-sizing: border-box;
   width: min(430px, calc(100vw - 32px));
-  height: min(670px, calc(100dvh - 24px));
+  height: min(590px, calc(100dvh - 32px));
   overflow: visible;
   transform: translate(-50%, -50%);
   border: 0;
@@ -130,7 +130,7 @@
 .home-welcome-custom-image {
   display: block;
   width: 100%;
-  max-height: 200px;
+  max-height: 170px;
   flex: 0 0 auto;
   margin: 0 auto 16px;
   border-radius: 0;
@@ -308,7 +308,7 @@
 @media (max-height: 680px) {
   .home-welcome-dialog {
     top: 50%;
-    height: min(670px, calc(100dvh - 16px));
+    height: min(590px, calc(100dvh - 16px));
     transform: translate(-50%, -50%);
   }
 

@@ -1,6 +1,10 @@
 import { db } from "./db";
 import { users, tasks, paymentChannels, platformSettings, countries } from "@shared/schema";
-import { DEFAULT_HOME_POPUP_IMAGE_PATH } from "@shared/home-popup-content";
+import {
+  DEFAULT_HOME_POPUP_BUTTON_LABEL,
+  DEFAULT_HOME_POPUP_IMAGE_PATH,
+  LEGACY_DEFAULT_HOME_POPUP_BUTTON_LABEL,
+} from "@shared/home-popup-content";
 import { INVITATION_TASK_DEFAULTS, INVITATION_TASK_KEY_PREFIX } from "./invitation-tasks";
 import bcrypt from "bcrypt";
 import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
@@ -309,7 +313,7 @@ export async function seed() {
     { key: "groupLink", value: "https://t.me/sybotx" },
     { key: "groupType", value: "telegram" },
     { key: "groupLabel", value: "Groupe de discussion" },
-    { key: "popupButtonLabel", value: "Rejoins le groupe WhatsApp" },
+    { key: "popupButtonLabel", value: DEFAULT_HOME_POPUP_BUTTON_LABEL },
     { key: "noticeText", value: "Scotgold Resources Ltd. explore des projets aurifères en Écosse, dont la mine de Cononish dans les Highlands." },
     { key: "supportEnabled", value: "true" },
     { key: "support2Enabled", value: "true" },
@@ -394,6 +398,34 @@ export async function seed() {
 
       await tx.insert(platformSettings)
         .values({ key: popupImageDefaultMigrationKey, value: "1" })
+        .onConflictDoNothing();
+    });
+  }
+
+  const popupButtonLabelMigrationKey = "homePopupButtonLabelEnglishV1";
+  const popupButtonLabelMigration = await db.select({ key: platformSettings.key })
+    .from(platformSettings)
+    .where(eq(platformSettings.key, popupButtonLabelMigrationKey))
+    .limit(1);
+  if (popupButtonLabelMigration.length === 0) {
+    await db.transaction(async (tx) => {
+      const popupButtonLabelSetting = await tx.select({ value: platformSettings.value })
+        .from(platformSettings)
+        .where(eq(platformSettings.key, "popupButtonLabel"))
+        .limit(1);
+
+      if (popupButtonLabelSetting.length === 0) {
+        await tx.insert(platformSettings)
+          .values({ key: "popupButtonLabel", value: DEFAULT_HOME_POPUP_BUTTON_LABEL })
+          .onConflictDoNothing();
+      } else if (popupButtonLabelSetting[0].value.trim() === LEGACY_DEFAULT_HOME_POPUP_BUTTON_LABEL) {
+        await tx.update(platformSettings)
+          .set({ value: DEFAULT_HOME_POPUP_BUTTON_LABEL })
+          .where(eq(platformSettings.key, "popupButtonLabel"));
+      }
+
+      await tx.insert(platformSettings)
+        .values({ key: popupButtonLabelMigrationKey, value: "1" })
         .onConflictDoNothing();
     });
   }
