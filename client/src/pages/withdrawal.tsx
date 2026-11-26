@@ -1443,6 +1443,10 @@ export default function WithdrawalPage() {
           overflow: visible;
           background: #fff;
         }
+        .withdraw-reference .withdraw-screen::before {
+          display: none;
+          content: none;
+        }
         .withdraw-reference .withdraw-header {
           position: sticky;
           z-index: 35;
@@ -1573,6 +1577,7 @@ export default function WithdrawalPage() {
         }
         .withdraw-reference .withdraw-account-entry {
           display: flex;
+          width: 100%;
           min-height: 55px;
           align-items: center;
           justify-content: space-between;
