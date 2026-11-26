@@ -150,9 +150,10 @@
   min-width: 0;
   align-items: center;
   justify-self: start;
-  gap: 4px;
-  padding: 0;
-  background: transparent;
+  gap: 3px;
+  border-radius: 12px;
+  padding: 0 6px 0 3px;
+  background: #f1f3f1;
   color: #367c2b;
   font-size: 12px;
   font-weight: 700;
