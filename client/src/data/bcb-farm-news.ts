@@ -106,7 +106,7 @@ export const newsFaq = [
     question: "Quel est le montant minimum d'investissement?",
     answerHeading: "Quel est le montant minimum d'investissement ?",
     answer:
-      "Le montant minimum d'investissement pour un produit est de 3 000 FCFA. Le cycle d'investissement est de 365 jours, avec un bénéfice quotidien de 150 FCFA, soit 4 500 FCFA sur 30 jours. À la fin du cycle d'investissement, le système restitue automatiquement le capital investi de 3 000 FCFA.",
+      "Le montant minimum d'investissement pour un produit est de 3 000 FCFA. Le cycle d'investissement est de 365 jours, avec un gain quotidien de 150 FCFA. Les gains sont versés automatiquement toutes les 24 heures et peuvent être retirés à tout moment.",
   },
   {
     question: "Comment gagner gratuitement?",
@@ -124,5 +124,17 @@ export const newsFaq = [
     question: "Quel est le montant minimum de retrait ?",
     answer:
       "Nos heures de retrait sont du lundi au vendredi, de 9 h à 17 h. Vous pouvez demander un retrait à tout moment pendant cette période. Le montant minimum de retrait est de 800 FCFA.",
+  },
+  {
+    question: "Comment fonctionne le parrainage et les commissions ?",
+    answerHeading: "Comment parrainer des membres ?",
+    answer:
+      "Depuis la page « Mon équipe », partagez votre code ou votre lien d’invitation. Une commission est attribuée selon le niveau de parrainage lorsqu’un filleul effectue son premier achat payé d’un produit stable. Les achats de produits gratuits, les produits d’activité et les achats suivants ne déclenchent pas de commission. Consultez la page « Règles » pour connaître les taux en vigueur.",
+  },
+  {
+    question: "Comment protéger mon compte et changer mon mot de passe ?",
+    answerHeading: "Comment protéger mon compte ?",
+    answer:
+      "Ne partagez jamais vos identifiants ou votre mot de passe, même avec le service client. Pour modifier votre mot de passe, ouvrez « Compte », puis « Changer le mot de passe » et saisissez votre mot de passe actuel. Vous pouvez modifier votre adresse e-mail depuis « Informations personnelles ».",
   },
 ];
