@@ -198,8 +198,11 @@
   outline-offset: 3px;
 }
 
-.wheel-game-go:disabled {
+.wheel-game-go:disabled,
+.wheel-game-go:disabled:active {
   cursor: progress;
+  transform: translate(-50%, -50%);
+  opacity: 1;
 }
 
 .wheel-game-status {
