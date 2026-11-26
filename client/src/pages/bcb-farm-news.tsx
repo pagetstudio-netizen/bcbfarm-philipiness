@@ -77,14 +77,14 @@ export default function BcbFarmNewsPage() {
         </section>
       ) : isFaq ? (
         <section className="bcb-news-faq" aria-label="Questions et réponses">
-          {newsFaq.map(({ question, answer }) => (
+          {newsFaq.map(({ question, answerHeading, answer }) => (
             <article className="bcb-news-faq-item" key={question}>
               <h2>
                 <img src="/bcb-farm-logo.png" alt="" aria-hidden="true" />
                 <span>{question}</span>
               </h2>
               <div className="bcb-news-faq-answer">
-                <h3>{question}</h3>
+                <h3>{answerHeading || question}</h3>
                 <p>{answer}</p>
               </div>
             </article>

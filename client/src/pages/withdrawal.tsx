@@ -12,6 +12,7 @@ import {
   isWithinWithdrawalHours as isWithinWithdrawalHoursForTimezone,
   SUNDAY_WITHDRAWAL_BLOCK_MESSAGE,
 } from "@shared/withdrawal-hours";
+import WithdrawalAccountReminder from "@/components/withdrawal-account-reminder";
 
 interface WalletData {
   id: number;
@@ -36,6 +37,7 @@ export default function WithdrawalPage() {
   const queryClient = useQueryClient();
   const [amount, setAmount] = useState<number | "">("");
   const [selectedWallet, setSelectedWallet] = useState<WalletData | null>(null);
+  const [accountReminderOpen, setAccountReminderOpen] = useState(false);
   const [, navigate] = useLocation();
 
   const countryInfo = user ? getCountryByCode(user.country) : null;
@@ -165,9 +167,11 @@ export default function WithdrawalPage() {
 
   const handleSubmit = () => {
     if (!selectedWallet) {
-      navigate(wallets.length > 0
-        ? "/wallet?from=withdrawal"
-        : "/wallet?from=withdrawal&mode=form");
+      if (wallets.length === 0) {
+        setAccountReminderOpen(true);
+        return;
+      }
+      navigate("/wallet?from=withdrawal");
       return;
     }
     if (withdrawalSettings?.disableAllWithdrawals) {
@@ -1659,6 +1663,17 @@ export default function WithdrawalPage() {
             padding-left: 24px;
           }
         }
+        .withdraw-reference .amount-field input {
+          appearance: textfield;
+          -moz-appearance: textfield;
+          border: 0 !important;
+          outline: 0;
+        }
+        .withdraw-reference .amount-field input::-webkit-inner-spin-button,
+        .withdraw-reference .amount-field input::-webkit-outer-spin-button {
+          margin: 0;
+          -webkit-appearance: none;
+        }
       `}</style>
 
       <div className="withdraw-screen">
@@ -1748,7 +1763,7 @@ export default function WithdrawalPage() {
           >
             {withdrawMutation.isPending
               ? <Loader2 className="h-5 w-5 animate-spin" />
-              : "Retraits"}
+              : "Retirer maintenant"}
           </button>
 
           <section className="instructions" aria-label="Instructions de retrait">
@@ -1780,6 +1795,14 @@ export default function WithdrawalPage() {
           </section>
         </section>
       </div>
+      <WithdrawalAccountReminder
+        open={accountReminderOpen}
+        onOpenChange={setAccountReminderOpen}
+        onAssociate={() => {
+          setAccountReminderOpen(false);
+          navigate("/wallet?from=withdrawal&mode=form");
+        }}
+      />
     </main>
   );
 }

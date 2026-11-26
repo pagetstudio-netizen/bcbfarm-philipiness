@@ -201,6 +201,10 @@
     hue-rotate(107deg) brightness(91%) contrast(93%);
 }
 
+.account-transaction-icon.is-withdrawal img {
+  filter: none;
+}
+
 .account-transaction-icon.is-deposit svg {
   fill: var(--account-green);
   color: white;

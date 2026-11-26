@@ -106,7 +106,8 @@ export default function DepositHistoryPage() {
                   data-order-number={orderNumber}
                 >
                   <div className="withdrawal-record-order">
-                    Numéro de commande : {orderNumber}
+                    <span className="withdrawal-record-order-label">Numéro de commande :</span>
+                    <span className="withdrawal-record-order-number">{orderNumber}</span>
                   </div>
                   <div className="withdrawal-record-content">
                     <div className="withdrawal-record-row">

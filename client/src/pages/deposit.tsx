@@ -2099,6 +2099,17 @@ export default function DepositPage() {
             font-size: 12px;
           }
         }
+        .recharge-reference .amount-input input {
+          appearance: textfield;
+          -moz-appearance: textfield;
+          border: 0 !important;
+          outline: 0;
+        }
+        .recharge-reference .amount-input input::-webkit-inner-spin-button,
+        .recharge-reference .amount-input input::-webkit-outer-spin-button {
+          margin: 0;
+          -webkit-appearance: none;
+        }
       `}</style>
 
       <div className="recharge-screen">
@@ -2299,7 +2310,7 @@ export default function DepositPage() {
           </select>
           <p className="mt-2 text-xs text-gray-500">Seuls les pays activés par l’administration sont affichés.</p>
         </div>
-        <button onClick={openRobotPay} disabled={!depositCountry} className="mt-5 w-full rounded-xl bg-[#00CC2C] py-3 font-semibold text-white disabled:opacity-50">Continuer vers le paiement</button>
+        <button onClick={openRobotPay} disabled={!depositCountry} className="mt-5 w-full rounded-xl bg-[#00CC2C] py-3 font-semibold text-white disabled:opacity-50">Recharger maintenant</button>
       </div>
     </div>
   );

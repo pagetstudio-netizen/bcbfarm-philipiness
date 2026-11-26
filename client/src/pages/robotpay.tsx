@@ -668,7 +668,7 @@ export default function RobotPayPage() {
                 {isEnglish ? "Payment account number" : "Numéro du compte de paiement"}
               </label>
               <div className="flex h-[44px] items-center rounded-[10px] border border-[#c8c8c8] bg-white px-2">
-                <span className="border-r border-[#ddd] px-2 text-[14px] font-semibold text-[#d98520]">{payerPrefix}</span>
+                <span className="px-2 text-[14px] font-semibold text-[#d98520]">{payerPrefix}</span>
                 <input
                   id="robotpay-payer-phone"
                   value={phone}

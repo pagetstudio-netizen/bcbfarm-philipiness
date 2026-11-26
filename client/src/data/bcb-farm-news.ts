@@ -98,28 +98,31 @@ export const newsArticles: NewsArticle[] = [
 
 export const newsFaq = [
   {
-    question: "Comment commencer à gagner de l’argent ?",
+    question: "Comment commencer à gagner de l'argent ?",
     answer:
-      "Créez un compte, puis consultez les produits disponibles. Le prix, la durée et les revenus indiqués sur chaque offre sont ceux à vérifier avant de confirmer un achat.",
+      "Tout d'abord, vous devez créer un compte agricole, puis y déposer des fonds. Une fois le paiement effectué, vous pourrez acheter le produit. Vous recevrez alors un revenu quotidien fixe, que vous devez collecter chaque jour sur la section collecte. Le revenu est ajouté au solde de votre compte agricole et la collecte est mis à jour chaque jour a 00h01 UTC",
   },
   {
-    question: "Quel est le montant minimum d’investissement ?",
+    question: "Quel est le montant minimum d'investissement?",
+    answerHeading: "Quel est le montant minimum d'investissement ?",
     answer:
-      "Le montant dépend du produit disponible. Consultez le prix affiché sur sa carte et les conditions présentées dans l’application avant de confirmer.",
+      "L'investissement minimum pour notre produit est de 24 000 CFA, ce qui convient aux nouveaux utilisateurs souhaitant tester et comprendre notre système d'exploitation. Le cycle d'investissement est de 365 jours, avec un bénéfice quotidien de 1500 CFA et un revenu mensuel de 45.000 CFA. À la fin du cycle d'investissement, le système restitue automatiquement le capital investi de 24 000 CFA.",
   },
   {
-    question: "Comment gagner gratuitement ?",
+    question: "Comment gagner gratuitement?",
+    answerHeading: "Comment gagner gratuitement ?",
     answer:
-      "Les tâches, récompenses et offres gratuites disponibles sont présentées dans l’application avec leurs conditions.",
+      "Investir dans les produits avicoles de BCB Farms est un moyen sûr de gagner de l'argent. Bien sûr, vous pouvez également promouvoir BCB Farms pour générer des revenus gratuits. Vous recevrez une commission d'investissement de 10 %, un bonus allant de 350 à 36 150 CFA et un rendement quotidien de 15 % sur la ferme grâce à vos affiliés (10% niveau1, 3% niveau2, 2% niveau3).",
   },
   {
-    question: "Quels sont les avantages du niveau VIP ?",
+    question: "Quels sont les avantages de VIP ?",
+    answerHeading: "Quels sont les avantages du niveau VIP ?",
     answer:
-      "Les avantages associés à chaque niveau sont indiqués dans l’application. Ils peuvent varier selon les offres disponibles.",
+      "En promouvant votre ferme, vous pouvez non seulement générer des revenus gratuits, mais aussi améliorer votre statut VIP et acquérir davantage de produits avicoles, augmentant ainsi vos revenus quotidiens. En atteignant le niveau VIP 6, vous pourrez nous rejoindre en tant qu'e-manager et toucher un salaire mensuel de 240 000 CFA.",
   },
   {
     question: "Quel est le montant minimum de retrait ?",
     answer:
-      "Le montant minimum et les conditions de retrait sont affichés sur la page Retrait avant la validation de la demande.",
+      "Nos heures de retrait sont du lundi au vendredi, de 10h00 à 18h00. Vous pouvez demander un retrait à tout moment pendant cette période. Le montant minimum de retrait est de 1000 CFA.",
   },
 ];
