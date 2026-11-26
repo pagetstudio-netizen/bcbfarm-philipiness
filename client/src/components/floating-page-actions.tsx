@@ -1,4 +1,5 @@
 import { useLocation } from "wouter";
+import { openTawkChat } from "@/lib/tawk-chat";
 import "./floating-page-actions.css";
 
 export default function FloatingPageActions({ showGift = true }: { showGift?: boolean }) {
@@ -14,7 +15,7 @@ export default function FloatingPageActions({ showGift = true }: { showGift?: bo
         type="button"
         aria-label="Ouvrir le service client"
         title="Service client"
-        onClick={() => navigate("/service")}
+        onClick={openTawkChat}
       >
         <img src="/floating-whatsapp.png" alt="" aria-hidden="true" />
       </button>

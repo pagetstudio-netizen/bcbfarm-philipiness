@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft } from "lucide-react";
 import { useLocation } from "wouter";
+import { openTawkChat } from "@/lib/tawk-chat";
 import "./service-screenshot.css";
 
 interface LinksSettings {
-  supportLink?: string;
   supportEnabled?: string | boolean;
   channelLink?: string;
   channelEnabled?: string | boolean;
@@ -34,6 +34,7 @@ function ServiceCard({
   title,
   action,
   href,
+  onAction,
   testId,
   icon,
 }: {
@@ -41,6 +42,7 @@ function ServiceCard({
   title: string;
   action: string;
   href?: string;
+  onAction?: () => void;
   testId: string;
   icon: string;
 }) {
@@ -63,6 +65,15 @@ function ServiceCard({
         >
           <span>{action}</span>
         </a>
+      ) : onAction ? (
+        <button
+          className="service-card-action"
+          type="button"
+          onClick={onAction}
+          data-testid={testId}
+        >
+          <span>{action}</span>
+        </button>
       ) : (
         <button
           className="service-card-action is-disabled"
@@ -114,7 +125,7 @@ export default function ServicePage() {
               kind="support"
               title="Assistante WhatsApp"
               action="Écrire à l’assistante"
-              href={getWhatsAppLink(settings?.supportLink)}
+              onAction={openTawkChat}
               testId="button-support-link"
               icon="/service-online.png"
             />
