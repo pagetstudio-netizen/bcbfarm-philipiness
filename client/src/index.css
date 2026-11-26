@@ -815,7 +815,6 @@ nav button:active,
 .john-deere-theme .gift-code-modal-submit,
 .john-deere-theme .scotgold-product-buy,
 .john-deere-theme .invite-reference-link-button,
-.john-deere-theme .team-copy-button,
 .john-deere-theme .wallet-form-submit,
 .john-deere-theme .withdraw-reference .wallet-choice,
 .john-deere-theme .withdraw-reference .submit,
@@ -825,4 +824,9 @@ nav button:active,
   background-color: #15975a !important;
   background-image: none !important;
   color: #fff !important;
+}
+
+.john-deere-theme .team-copy-button {
+  background-color: #ff5364 !important;
+  background-image: none !important;
 }
