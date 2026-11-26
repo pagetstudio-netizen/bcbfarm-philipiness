@@ -4,10 +4,10 @@ import * as schema from "@shared/schema";
 
 const { Pool } = pg;
 
-export const databaseUrl = process.env.DATABASE_URL;
+export const databaseUrl = process.env.SUPABASE_DATABASE_URL || process.env.DATABASE_URL;
 
 if (!databaseUrl) {
-  throw new Error("DATABASE_URL is not configured.");
+  throw new Error("SUPABASE_DATABASE_URL or DATABASE_URL is not configured.");
 }
 
 export const pool = new Pool({

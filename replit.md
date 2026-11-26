@@ -66,8 +66,8 @@ Complete already-open work directly when its requirements are clear. Do not crea
 ## External Dependencies
 
 ### Database
-- **Application database for now**: Replit-managed PostgreSQL via `DATABASE_URL`.
-- No Supabase database is configured for this project. Do not assume one exists or run legacy Supabase migration scripts; connect Supabase only if the user requests it later.
+- **Application database**: Supabase PostgreSQL via `SUPABASE_DATABASE_URL` when configured; `DATABASE_URL` remains the fallback and migration source.
+- The current schema is defined in `shared/schema.ts`; do not use legacy Supabase migration scripts because their schema and seed values are outdated.
 - Plesk has a separate runtime environment. Confirm its database connection separately; do not assume it automatically shares Replit's development database.
 - **Drizzle ORM**: Type-safe database queries and schema management
 
@@ -87,19 +87,20 @@ Complete already-open work directly when its requirements are clear. Do not crea
 - **TypeScript**: Type checking across full stack
 
 ### Environment Variables Required
-- `DATABASE_URL`: Replit-managed PostgreSQL connection in the Replit runtime; Plesk needs its own configured database connection when deployed
+- `SUPABASE_DATABASE_URL`: Supabase PostgreSQL connection used by the app when configured
+- `DATABASE_URL`: Replit-managed PostgreSQL fallback and migration source; Plesk needs its own configured database connection when deployed
 - `SESSION_SECRET`: Secret for session encryption (required)
 
 ## Running on Replit
 
 ### Prerequisites
-- Use Replit's provisioned PostgreSQL through `DATABASE_URL`; do not require `SUPABASE_DATABASE_URL`.
+- Prefer `SUPABASE_DATABASE_URL` for the application database when configured; retain `DATABASE_URL` as fallback/source.
 - `SESSION_SECRET` is configured as a Replit Secret.
 
 ### First-time setup
 ```bash
 npm install          # install dependencies
-npm run db:push      # apply schema to a fresh development database; review any prompts for existing data
+npm run db:push      # apply the current schema to the configured application database
 npm run dev          # start the development server on port 5000
 ```
 

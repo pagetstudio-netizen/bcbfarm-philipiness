@@ -626,7 +626,7 @@ const sessionDatabaseUrl = databaseUrl;
 const sessionSecret = process.env.SESSION_SECRET;
 
 if (!sessionDatabaseUrl) {
-  throw new Error("DATABASE_URL is not configured for session storage.");
+  throw new Error("SUPABASE_DATABASE_URL or DATABASE_URL is not configured for session storage.");
 }
 if (!sessionSecret) {
   throw new Error("SESSION_SECRET must be configured.");
