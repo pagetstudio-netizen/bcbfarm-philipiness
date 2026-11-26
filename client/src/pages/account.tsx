@@ -147,7 +147,7 @@ export default function AccountPage() {
     { label: "Historique des dépôts", icon: "/account-icons/cards.png", onSelect: () => navigate("/deposit-history") },
     { label: "Historique des retraits", icon: "/account-icons/income.png", onSelect: () => navigate("/withdrawal-history") },
     { label: "Mon équipe", icon: "/account-icons/team-new.png", onSelect: () => navigate("/my-team") },
-    { label: "Banque", icon: "/account-icons/bank-new.png", onSelect: () => navigate("/wallet") },
+    { label: "Compte de retrait", icon: "/account-icons/bank-new.png", onSelect: () => navigate("/wallet") },
     { label: "Mes commandes", icon: "/account-icons/cards.png", onSelect: () => navigate("/orders") },
     { label: "Changer le mot de passe", icon: "/account-icons/record.png", onSelect: () => navigate("/change-password") },
     { label: "Profil de l’entreprise", icon: "/account-icons/bank-new.png", onSelect: () => navigate("/about") },
