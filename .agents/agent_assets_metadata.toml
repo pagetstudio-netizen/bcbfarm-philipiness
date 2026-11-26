@@ -12,3 +12,17 @@ uri = "file://plesk-deploy-bundle.zip"
 type = "unspecified"
 title = "Paquet de déploiement Plesk"
 logical_id = "6637b4bf-80e9-4223-b19d-06cb3d8174a2"
+
+[[outputs]]
+id = "hvW_MhKxOnML0AgBwTqxy"
+uri = "file://generated-artifacts/bcb-farm-faq-guide.pdf"
+type = "pdf"
+title = "Guide FAQ BCB Farm"
+description = "PDF téléchargeable avec les sept questions-réponses actuelles, dans le style vert et bleu clair de la page FAQ."
+logical_id = "24975b53-ff36-4279-8be0-73733b0a484a"
+content_hash = "sha256:ce054fac8a4e6528afb1ea477f0d77832b045df22eab6c5315c8b8e1168c3045"
+size = 296709
+mtime_ms = 1795700081299
+storage_uri = "gcs://replit-rams-assets-reed/rams/assets/repl:4fbbc8af-96fa-4c0c-9a02-2a4edef0b0f8/24975b53-ff36-4279-8be0-73733b0a484a/e63da368-101d-4e45-92c7-e316d92425c5"
+storage_version_token = "1795700097585903"
+content_type = "application/pdf"
