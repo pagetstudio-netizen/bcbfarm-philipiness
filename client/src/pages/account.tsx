@@ -144,7 +144,6 @@ export default function AccountPage() {
     { label: "Annonce", icon: "/account-icons/announcement.png", onSelect: () => navigate("/announcements") },
     { label: "Informations personnelles", icon: "/account-icons/wallet.png", onSelect: () => navigate("/personal-info") },
     { label: "Relevé du solde", icon: "/account-icons/record.png", onSelect: () => navigate("/history") },
-    { label: "Chasse au trésor", icon: "/account-icons/robot.png", onSelect: () => setShowGiftCodeModal(true) },
     { label: "Historique des dépôts", icon: "/account-icons/cards.png", onSelect: () => navigate("/deposit-history") },
     { label: "Historique des retraits", icon: "/account-icons/income.png", onSelect: () => navigate("/withdrawal-history") },
     { label: "Mon équipe", icon: "/account-icons/team-new.png", onSelect: () => navigate("/my-team") },

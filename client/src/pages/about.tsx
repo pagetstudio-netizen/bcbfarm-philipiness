@@ -1,18 +1,14 @@
-import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft } from "lucide-react";
 import { Link } from "wouter";
 import CompanyVideo from "@/components/company-video";
 import FloatingPageActions from "@/components/floating-page-actions";
 import { useAuth } from "@/lib/auth";
-import { getCountryByCode, type ApiCountry } from "@/lib/countries";
 import teamPhoto from "@assets/20261122_224816_1795616861207.jpg";
 import productionCollage from "@assets/20261124_105936_1795622669292.jpg";
 import poultryPhoto from "@assets/20261122_225135_1795622669354.jpg";
+import companyPoultryPhoto from "@assets/20261125_155910_1795685665152.jpg";
+import companyCertificatesPhoto from "@assets/20261114_074519_1795685665199.jpg";
 import "./about-profile.css";
-
-type WithdrawalSettings = {
-  minWithdrawal: number;
-};
 
 function SectionLabel({ children }: { children: string }) {
   return <p className="bcb-kicker">{children}</p>;
@@ -28,50 +24,10 @@ function ProductMark({ children, index }: { children: string; index: string }) {
   );
 }
 
-function formatConfiguredMinimum(value: number | undefined, currency: string | undefined) {
-  if (!Number.isSafeInteger(value) || value === undefined || value < 0 || !currency) {
-    return null;
-  }
-
-  const displayCurrency = ["XOF", "XAF", "FCFA"].includes(currency.toUpperCase())
-    ? "FCFA"
-    : currency.toUpperCase();
-
-  return {
-    amount: new Intl.NumberFormat("fr-FR").format(value),
-    currency: displayCurrency,
-  };
-}
-
 export default function AboutPage() {
   const { user } = useAuth();
-  const {
-    data: withdrawalSettings,
-    isLoading: isMinimumLoading,
-    isError: isMinimumError,
-  } = useQuery<WithdrawalSettings>({
-    queryKey: ["/api/settings/withdrawal"],
-    enabled: Boolean(user),
-  });
-  const {
-    data: countries = [],
-    isLoading: areCountriesLoading,
-    isError: areCountriesUnavailable,
-  } = useQuery<ApiCountry[]>({
-    queryKey: ["/api/countries"],
-    enabled: Boolean(user),
-  });
 
   if (!user) return null;
-
-  const country = getCountryByCode(user.country.trim().toUpperCase(), countries);
-  const minimum = formatConfiguredMinimum(
-    withdrawalSettings?.minWithdrawal,
-    country?.currency,
-  );
-  const isMinimumBusy = isMinimumLoading || areCountriesLoading;
-  const isMinimumUnavailable =
-    isMinimumError || areCountriesUnavailable || !minimum;
 
   return (
     <main className="bcb-page bcb-anufarm-layout">
@@ -151,17 +107,55 @@ export default function AboutPage() {
         </section>
 
         <section className="bcb-sharing">
-          <div className="bcb-sharing-top">
-            <SectionLabel>PARTAGE DES BÉNÉFICES</SectionLabel>
-            <span className="bcb-share-number">5<span>%</span></span>
+          <div className="bcb-company-heading">
+            <SectionLabel>BCB FARMS, LLC</SectionLabel>
+            <h2>Excavation et préparation de terrains.</h2>
           </div>
-          <h2>Une part des bénéfices<br />revient aux investisseurs.</h2>
           <p>
-            Nous reversons 5 % des bénéfices aux investisseurs afin de réaliser notre objectif de
-            partage des bénéfices et de développement durable.
+            BCB Farms, LLC est une entreprise locale d’excavation et de préparation de terrains
+            basée à Savannah, dans le Tennessee. Elle possède plus de 16 ans d’expérience dans ce
+            secteur.
           </p>
-          <div className="bcb-share-rule"><span /></div>
-          <p className="bcb-share-foot">Partage des bénéfices · Développement durable</p>
+          <img
+            src={companyPoultryPhoto}
+            alt="Poules dans un grand bâtiment d’élevage"
+            className="bcb-company-image"
+            loading="lazy"
+          />
+          <h3>Services proposés</h3>
+          <ul className="bcb-company-list">
+            <li>
+              <strong>Défrichage et paillage forestier :</strong> nettoyage de terrains envahis par
+              la végétation, abattage d’arbres, broyage et préparation de parcelles pour la
+              construction.
+            </li>
+            <li>
+              <strong>Terrassement et nivellement :</strong> préparation de sites de construction,
+              nivellement de terrain, creusement et remodelage de pentes.
+            </li>
+            <li>
+              <strong>Drainage et accès :</strong> installation de systèmes de drainage, pose de
+              ponceaux, construction d’allées et de routes, et pose de gravier.
+            </li>
+            <li>
+              <strong>Démolition et urgences :</strong> travaux de démolition légère et services
+              d’intervention d’urgence. L’entreprise ne réalise pas de travaux de béton ni
+              d’asphalte.
+            </li>
+          </ul>
+          <img
+            src={companyCertificatesPhoto}
+            alt="Certificats encadrés de BCB Farms, LLC"
+            className="bcb-company-image"
+            loading="lazy"
+          />
+          <h3>Réputation et retours clients</h3>
+          <p>
+            L’entreprise affiche une note de 5,0/5 sur HomeAdvisor et reçoit des recommandations
+            positives sur Angi. Les clients soulignent l’honnêteté de l’équipe dirigée par Casey et
+            Cassie, le respect des budgets et le suivi régulier des chantiers, avec des photos
+            envoyées chaque jour.
+          </p>
         </section>
 
         <section className="bcb-payout">
@@ -184,20 +178,6 @@ export default function AboutPage() {
                 <p>Vous pouvez retirer les bénéfices vers votre portefeuille Mobile Money quotidiennement.</p>
               </div>
             </div>
-          </div>
-          <div className="bcb-minimum">
-            <span>Montant minimum de retrait configuré</span>
-            <strong
-              aria-live="polite"
-              aria-busy={isMinimumBusy}
-              role={isMinimumUnavailable && !isMinimumBusy ? "status" : undefined}
-            >
-              {isMinimumBusy
-                ? "Chargement…"
-                : isMinimumUnavailable
-                  ? "Indisponible"
-                  : <>{minimum.amount} <small>{minimum.currency}</small></>}
-            </strong>
           </div>
         </section>
 

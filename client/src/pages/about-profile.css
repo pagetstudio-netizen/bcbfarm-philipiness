@@ -124,7 +124,7 @@
 
 .bcb-lede,
 .bcb-story-copy > p:last-child,
-.bcb-sharing > p:not(.bcb-share-foot),
+.bcb-sharing > p,
 .bcb-flow-step p {
   max-width: none;
   margin: 8px 0 0;
@@ -247,48 +247,50 @@
   color: #333;
 }
 
-.bcb-sharing-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
 .bcb-sharing .bcb-kicker,
 .bcb-sharing h2 {
   color: #333;
-}
-
-.bcb-share-number {
-  flex: 0 0 auto;
-  color: #333;
-  font-size: 24px;
-  font-weight: 500;
-  letter-spacing: 0;
-  line-height: 1;
-}
-
-.bcb-share-number span {
-  font-size: 16px;
 }
 
 .bcb-sharing h2 {
   margin-top: 10px;
 }
 
-.bcb-sharing > p:not(.bcb-share-foot) {
+.bcb-sharing > p {
   color: #363636;
 }
 
-.bcb-share-rule {
-  display: none;
+.bcb-sharing h3 {
+  margin: 16px 0 4px;
+  color: #333;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.5;
 }
 
-.bcb-share-foot {
-  margin: 8px 0 0;
-  color: #666;
-  font-size: 12px;
-  line-height: 1.5;
+.bcb-company-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 16px;
+  object-fit: contain;
+}
+
+.bcb-company-list {
+  margin: 6px 0 0;
+  padding-left: 21px;
+  color: #363636;
+  font-size: 16px;
+  font-weight: 300;
+  line-height: 2.05;
+}
+
+.bcb-company-list li + li {
+  margin-top: 8px;
+}
+
+.bcb-company-list strong {
+  font-weight: 500;
 }
 
 .bcb-payout {
@@ -323,31 +325,6 @@
   font-size: 16px;
   font-weight: 500;
   line-height: 1.5;
-}
-
-.bcb-minimum {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  margin-top: 14px;
-  padding: 0;
-}
-
-.bcb-minimum span {
-  color: #555;
-  font-size: 14px;
-  line-height: 1.5;
-}
-
-.bcb-minimum strong {
-  color: #333;
-  font-size: 18px;
-  font-weight: 500;
-  line-height: 1.5;
-}
-
-.bcb-minimum small {
-  font-size: 13px;
 }
 
 .bcb-native-video {
