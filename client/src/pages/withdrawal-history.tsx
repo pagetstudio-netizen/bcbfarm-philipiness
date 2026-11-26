@@ -89,7 +89,7 @@ export default function WithdrawalHistoryPage() {
               <button type="button" onClick={() => void refetch()}>Réessayer</button>
             </div>
           ) : withdrawals.length === 0 ? (
-            <EmptyState className="transaction-history-empty">
+            <EmptyState className="transaction-history-empty" fixedPage>
               <p>Aucun retrait pour le moment</p>
             </EmptyState>
           ) : (

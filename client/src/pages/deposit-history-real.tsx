@@ -91,7 +91,7 @@ export default function DepositHistoryPage() {
               <button type="button" onClick={() => void refetch()}>Réessayer</button>
             </div>
           ) : deposits.length === 0 ? (
-            <EmptyState className="transaction-history-empty">
+            <EmptyState className="transaction-history-empty" fixedPage>
               <p>Aucun dépôt effectué</p>
             </EmptyState>
           ) : (

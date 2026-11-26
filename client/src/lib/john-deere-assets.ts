@@ -35,10 +35,22 @@ export function getScotgoldProductImage(
   productName?: string | null,
 ) {
   const storedImage = imageUrl?.trim();
-  if (storedImage && !storedImage.startsWith("/john-deere/products/")) return storedImage;
+  const vipNumber = productName?.match(/\bVIP[\s_-]*(\d+)/i)?.[1];
+  const vipIndex = vipNumber ? Number(vipNumber) - 1 : Number.NaN;
+  const isDefaultImage =
+    !storedImage
+    || storedImage === "/bcb-farm-home/banner-poultry.jpg"
+    || storedImage.startsWith("/john-deere/products/");
+
+  if (isDefaultImage && Number.isInteger(vipIndex) && vipIndex >= 0 && vipIndex < 8) {
+    return `/bcb-farm-home/products/vip-${vipIndex + 1}.jpeg`;
+  }
 
   const productNumber = productName?.match(/(?:VIP|robot|scotgold)[\s_-]*(\d+)/i)?.[1];
   const namedIndex = productNumber ? Number(productNumber) - 1 : Number.NaN;
+
+  if (storedImage && !storedImage.startsWith("/john-deere/products/")) return storedImage;
+
   if (Number.isInteger(namedIndex) && namedIndex >= 0) {
     const safeNamedIndex = namedIndex % SCOTGOLD_PRODUCT_IMAGES.length;
     return SCOTGOLD_PRODUCT_IMAGES[safeNamedIndex] ?? SCOTGOLD_PRODUCT_IMAGES[0];

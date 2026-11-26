@@ -70,6 +70,7 @@
 }
 
 .orders-product-card {
+  position: relative;
   overflow: hidden;
   border-radius: 19px;
   background: #fff;
@@ -77,16 +78,18 @@
 }
 
 .orders-product-main {
-  padding: 0 14px 13px;
+  padding: 33px 14px 13px;
 }
 
 .orders-purchase-date {
+  position: absolute;
+  top: 0;
+  right: 0;
   display: block;
   width: fit-content;
   max-width: 72%;
-  margin-left: auto;
   overflow: hidden;
-  border-radius: 0 0 0 17px;
+  border-radius: 0 19px 0 17px;
   padding: 7px 12px;
   background: #df604b;
   color: #fff;

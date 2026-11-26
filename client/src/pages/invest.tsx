@@ -223,7 +223,7 @@ export default function InvestPage() {
                 );
               })
             ) : (
-              <p className="scotgold-invest-empty">Aucun produit disponible pour le moment.</p>
+              <p className="scotgold-invest-empty app-empty-page-lock">Aucun produit disponible pour le moment.</p>
             )
           ) : isUserProductsLoading ? (
             Array.from({ length: 2 }, (_, index) => (
@@ -271,7 +271,7 @@ export default function InvestPage() {
               );
             })
           ) : (
-            <p className="scotgold-invest-empty">Aucun enregistrement pour le moment.</p>
+            <p className="scotgold-invest-empty app-empty-page-lock">Aucun enregistrement pour le moment.</p>
           )}
         </section>
       </div>

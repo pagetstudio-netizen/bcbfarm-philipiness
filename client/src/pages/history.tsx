@@ -1268,7 +1268,7 @@ export default function HistoryPage() {
               <p className="history-end-label">Aucune autre donnée</p>
             </>
           ) : (
-            <EmptyState className="history-empty">
+            <EmptyState className="history-empty" fixedPage>
               <span>Aucun relevé pour le moment.</span>
             </EmptyState>
           )}

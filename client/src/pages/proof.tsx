@@ -66,7 +66,7 @@ export default function ProofPage() {
             <Button variant="outline" onClick={() => void refetch()}>Réessayer</Button>
           </div>
         ) : proofs.length === 0 ? (
-          <EmptyState className="proof-feed-empty">
+          <EmptyState className="proof-feed-empty" fixedPage>
             <p>Aucune preuve publiée pour le moment.</p>
           </EmptyState>
         ) : (

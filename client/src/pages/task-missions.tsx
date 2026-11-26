@@ -213,7 +213,7 @@ export default function TaskMissionsPage() {
             Impossible de charger les tâches. Réessayez plus tard.
           </div>
         ) : !tasksQuery.data?.length ? (
-          <div className="task-missions-state">Aucune tâche disponible pour le moment.</div>
+          <div className="task-missions-state app-empty-page-lock">Aucune tâche disponible pour le moment.</div>
         ) : (
           tasksQuery.data.map((task) => (
             <article className="task-mission-card" key={task.id} data-testid={`task-mission-${task.id}`}>

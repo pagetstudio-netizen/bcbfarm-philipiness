@@ -55,7 +55,7 @@ export default function AnnouncementsPage() {
             <Button variant="outline" onClick={() => void refetch()}>Réessayer</Button>
           </div>
         ) : announcements.length === 0 ? (
-          <EmptyState className="announcements-empty">
+          <EmptyState className="announcements-empty" fixedPage>
             <p>Aucune annonce pour le moment.</p>
           </EmptyState>
         ) : (

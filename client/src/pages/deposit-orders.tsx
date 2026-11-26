@@ -55,7 +55,7 @@ export default function DepositOrdersPage() {
             <Skeleton key={i} className="h-28 w-full rounded-2xl" />
           ))
         ) : deposits.length === 0 ? (
-           <EmptyState className="text-center py-10 flex flex-col items-center gap-3">
+           <EmptyState className="text-center py-10 flex flex-col items-center gap-3" fixedPage>
             <p className="text-gray-400 text-sm">Aucun dépôt pour le moment</p>
            </EmptyState>
         ) : (

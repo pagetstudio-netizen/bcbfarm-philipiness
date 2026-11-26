@@ -98,7 +98,7 @@ export default function MyProductsPage() {
               </button>
             </div>
           ) : allUserProducts.length === 0 ? (
-            <EmptyState className="products-empty">
+            <EmptyState className="products-empty" fixedPage>
               <p>Plus de données</p>
             </EmptyState>
           ) : (

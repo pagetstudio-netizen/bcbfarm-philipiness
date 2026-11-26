@@ -6,6 +6,7 @@ import { useLocation } from "wouter";
 import type { Product } from "@shared/schema";
 import EmptyState from "@/components/empty-state";
 import { getCountryByCode } from "@/lib/countries";
+import { getScotgoldProductImage } from "@/lib/john-deere-assets";
 import "./orders.css";
 
 interface PurchasedProduct {
@@ -56,7 +57,11 @@ function PurchasedProductCard({ item, currencyLabel }: { item: PurchasedProduct;
   const purchasePrice = product?.price ?? 0;
   const totalEarned = item.totalEarned ?? 0;
   const isActive = item.status === "active";
-  const imageUrl = product?.imageUrl?.trim() || "/bcb-farm-logo.png";
+  const imageUrl = getScotgoldProductImage(
+    product?.imageUrl,
+    product?.id ?? item.productId,
+    name,
+  );
 
   return (
     <article className="orders-product-card" data-testid={`order-card-${item.id}`}>
@@ -88,7 +93,11 @@ function PurchasedProductCard({ item, currencyLabel }: { item: PurchasedProduct;
               loading="lazy"
               onError={(event) => {
                 event.currentTarget.onerror = null;
-                event.currentTarget.src = "/bcb-farm-logo.png";
+                event.currentTarget.src = getScotgoldProductImage(
+                  null,
+                  product?.id ?? item.productId,
+                  name,
+                );
               }}
             />
           </div>
@@ -168,7 +177,7 @@ export default function OrdersPage() {
               <PurchasedProductCard key={item.id} item={item} currencyLabel={currencyLabel} />
             ))
           ) : (
-            <EmptyState className="orders-empty">
+            <EmptyState className="orders-empty" fixedPage>
               <p>Vous n’avez pas encore acheté de produit.</p>
             </EmptyState>
           )}

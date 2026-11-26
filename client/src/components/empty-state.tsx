@@ -6,15 +6,17 @@ interface EmptyStateProps {
   children: ReactNode;
   className?: string;
   size?: "default" | "compact";
+  fixedPage?: boolean;
 }
 
 export default function EmptyState({
   children,
   className = "",
   size = "default",
+  fixedPage = false,
 }: EmptyStateProps) {
   return (
-    <div className={`shared-empty-state shared-empty-state-${size} ${className}`.trim()}>
+    <div className={`shared-empty-state shared-empty-state-${size}${fixedPage ? " app-empty-page-lock" : ""} ${className}`.trim()}>
       <img
         className="shared-empty-state-image"
         src={emptyStateIllustration}

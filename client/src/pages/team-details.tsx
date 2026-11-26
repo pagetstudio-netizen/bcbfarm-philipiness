@@ -141,7 +141,7 @@ export default function TeamDetailsPage() {
             Impossible de charger les détails de l’équipe.
           </p>
         ) : membersByLevel.length === 0 ? (
-          <EmptyState className="team-details-message">
+          <EmptyState className="team-details-message" fixedPage>
             <p>Plus de données</p>
           </EmptyState>
         ) : (
