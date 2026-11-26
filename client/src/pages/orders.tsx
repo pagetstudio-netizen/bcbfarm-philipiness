@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useAuth } from "@/lib/auth";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { ChevronLeft, Loader2 } from "lucide-react";
 import { useLocation } from "wouter";
 import type { Product } from "@shared/schema";
 import EmptyState from "@/components/empty-state";
@@ -145,7 +145,7 @@ export default function OrdersPage() {
             onClick={() => navigate("/")}
             aria-label="Retour à l’accueil"
           >
-            <ArrowLeft aria-hidden="true" />
+            <ChevronLeft aria-hidden="true" />
             <span>Retour</span>
           </button>
           <h1>Mes produits</h1>
