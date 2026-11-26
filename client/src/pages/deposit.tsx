@@ -2199,7 +2199,7 @@ export default function DepositPage() {
           >
             {(inpayInitiateMutation.isPending || wpInitiateMutation.isPending || ppayprosInitiateMutation.isPending)
               ? <><Loader2 aria-hidden="true" className="continue-loader" /> Chargement…</>
-              : "Paiement"}
+              : "Déposez maintenant"}
           </button>
 
           <section className="instructions" aria-label="Instructions de recharge">

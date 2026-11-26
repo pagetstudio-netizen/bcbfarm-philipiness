@@ -48,6 +48,17 @@ const CLAPAY_STATUS_CHECK_SETTING_PREFIX = "__internal_clapay_status_checks:";
 const WEEKLY_TEAM_BONUS_CURSOR_SETTING = "__internal_weekly_team_bonus_cursor";
 const WEEKLY_TEAM_BONUS_INITIAL_PERIOD_MS = 7 * 24 * 60 * 60 * 1000;
 
+function maskPublicPhoneNumber(phone: string): string {
+  const trimmed = phone.trim();
+  const digits = trimmed.replace(/\D/g, "");
+  if (digits.length <= 6) {
+    return `${trimmed.startsWith("+") ? "+" : ""}${"*".repeat(Math.max(3, digits.length))}`;
+  }
+
+  const prefixLength = Math.min(digits.length > 10 ? 4 : 3, digits.length - 5);
+  return `${trimmed.startsWith("+") ? "+" : ""}${digits.slice(0, prefixLength)}***${digits.slice(-4)}`;
+}
+
 async function getPlatformBalanceForStats(): Promise<number> {
   const signupBonusTotals = db.select({
     userId: transactions.userId,
@@ -255,7 +266,9 @@ export interface IStorage {
   getPublishedWithdrawalProofs(
     limit: number,
     offset: number,
-  ): Promise<Pick<WithdrawalProof, "id" | "comment" | "screenshot">[]>;
+  ): Promise<Array<
+    Pick<WithdrawalProof, "id" | "comment" | "screenshot" | "createdAt"> & { maskedPhone: string }
+  >>;
   getPendingWithdrawalProofs(): Promise<Array<
     Pick<WithdrawalProof, "id" | "userId" | "comment" | "screenshot" | "createdAt"> & { userName: string }
   >>;
@@ -1891,16 +1904,26 @@ export class DatabaseStorage implements IStorage {
   async getPublishedWithdrawalProofs(
     limit: number,
     offset: number,
-  ): Promise<Pick<WithdrawalProof, "id" | "comment" | "screenshot">[]> {
-    return db.select({
+  ): Promise<Array<
+    Pick<WithdrawalProof, "id" | "comment" | "screenshot" | "createdAt"> & { maskedPhone: string }
+  >> {
+    const proofs = await db.select({
       id: withdrawalProofs.id,
       comment: withdrawalProofs.comment,
       screenshot: withdrawalProofs.screenshot,
+      createdAt: withdrawalProofs.createdAt,
+      phone: users.phone,
     }).from(withdrawalProofs)
+      .innerJoin(users, eq(withdrawalProofs.userId, users.id))
       .where(eq(withdrawalProofs.status, "approved"))
       .orderBy(desc(withdrawalProofs.createdAt), desc(withdrawalProofs.id))
       .limit(limit + 1)
       .offset(offset);
+
+    return proofs.map(({ phone, ...proof }) => ({
+      ...proof,
+      maskedPhone: maskPublicPhoneNumber(phone),
+    }));
   }
 
   async getPendingWithdrawalProofs(): Promise<Array<

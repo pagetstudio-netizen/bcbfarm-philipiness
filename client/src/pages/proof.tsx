@@ -11,11 +11,18 @@ interface PublishedProof {
   id: number;
   comment: string;
   screenshot: string;
+  maskedPhone: string;
+  createdAt: string;
 }
 
 interface PublishedProofPage {
   items: PublishedProof[];
   hasMore: boolean;
+}
+
+function formatProofDate(value: string) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "" : date.toISOString().slice(0, 10);
 }
 
 export default function ProofPage() {
@@ -76,6 +83,14 @@ export default function ProofPage() {
           <div className="proof-feed-list">
             {proofs.map((proof) => (
               <article className="proof-feed-card" key={proof.id}>
+                <div className="proof-feed-meta">
+                  <img className="proof-feed-logo" src="/bcb-farm-logo.png" alt="" aria-hidden="true" />
+                  <span className="proof-feed-phone">{proof.maskedPhone}</span>
+                  <time className="proof-feed-date" dateTime={proof.createdAt}>
+                    {formatProofDate(proof.createdAt)}
+                  </time>
+                </div>
+                <p className="proof-feed-comment">{proof.comment}</p>
                 <button
                   type="button"
                   className="proof-feed-image-trigger"
@@ -89,7 +104,6 @@ export default function ProofPage() {
                     loading="lazy"
                   />
                 </button>
-                <p className="proof-feed-comment">{proof.comment}</p>
               </article>
             ))}
             {hasNextPage && (

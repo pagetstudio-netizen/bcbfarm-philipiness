@@ -308,18 +308,50 @@
   box-shadow: 0 4px 14px rgba(28, 65, 40, .08);
 }
 
+.proof-feed-meta {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.proof-feed-logo {
+  display: block;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: contain;
+}
+
+.proof-feed-phone,
+.proof-feed-date {
+  overflow: hidden;
+  color: #858d88;
+  font-size: clamp(12px, 3.5vw, 16px);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.proof-feed-date {
+  font-size: clamp(11px, 3.2vw, 15px);
+  font-weight: 400;
+}
+
 .proof-feed-image {
   display: block;
   width: 100%;
-  max-height: 470px;
+  max-height: 360px;
   border-radius: 8px;
   background: #f5f6f5;
   object-fit: contain;
+  object-position: left center;
 }
 
 .proof-feed-image-trigger {
   display: block;
-  width: 100%;
+  width: min(100%, 280px);
   border: 0;
   border-radius: 8px;
   padding: 0;
@@ -382,10 +414,10 @@
 }
 
 .proof-feed-comment {
-  margin: 12px 2px 2px;
-  color: #222824;
-  font-size: 16px;
-  line-height: 1.5;
+  margin: 14px 0 12px;
+  color: #747c77;
+  font-size: clamp(15px, 4vw, 17px);
+  line-height: 1.55;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }

@@ -121,12 +121,8 @@ export default function WithdrawalHistoryPage() {
                       <time dateTime={withdrawal.createdAt}>{formatDateTime(withdrawal.createdAt)}</time>
                     </div>
                   </div>
-                  {["approved", "completed"].includes(withdrawal.status.toLowerCase()) && (
-                    withdrawal.proofSubmitted ? (
-                      <div className="withdrawal-proof-published" data-testid={`withdrawal-proof-published-${withdrawal.id}`}>
-                        Preuve publiée
-                      </div>
-                    ) : (
+                  {["approved", "completed"].includes(withdrawal.status.toLowerCase()) &&
+                    !withdrawal.proofSubmitted && (
                       <Link
                         href={`/withdrawal-proof/${withdrawal.id}`}
                         className="withdrawal-proof-action"
@@ -134,8 +130,7 @@ export default function WithdrawalHistoryPage() {
                       >
                         Ajouter la preuve du retrait
                       </Link>
-                    )
-                  )}
+                    )}
                 </article>
               );
             })

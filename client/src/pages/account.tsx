@@ -201,7 +201,7 @@ export default function AccountPage() {
           <div className="account-transaction-actions">
             <button type="button" onClick={() => navigate("/deposit")} aria-label="Effectuer un dépôt">
               <span className="account-transaction-icon"><img src="/account-icons/deposit-action.png" alt="" /></span>
-              <span>Déposez maintenant</span>
+              <span>Paiement</span>
             </button>
             <button type="button" onClick={() => navigate("/withdrawal")} aria-label="Effectuer un retrait">
               <span className="account-transaction-icon is-withdrawal"><img src="/account-icons/withdraw-action.png" alt="" /></span>
