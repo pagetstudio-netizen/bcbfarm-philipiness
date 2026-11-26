@@ -192,7 +192,7 @@ export default function RegisterPage() {
         captchaChallengeId,
         captchaCode: data.verificationCode,
       });
-      toast({ title: "Inscription réussie !", description: "Bienvenue chez BCB Farm !" });
+      toast({ title: "Inscription réussie", description: "Votre inscription est terminée. Bienvenue chez BCB Farm !" });
       navigate("/");
     } catch (error: any) {
       toast({ title: "Erreur d'inscription", description: error.message || "Une erreur est survenue", variant: "destructive" });

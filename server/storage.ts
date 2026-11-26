@@ -1100,10 +1100,10 @@ export class DatabaseStorage implements IStorage {
 
         const balance = Number(user.balance);
         if (!Number.isFinite(balance) || balance < product.price) {
-          throw new Error("Solde insuffisant");
+          throw new Error("Votre solde est insuffisant pour acheter ce produit.");
         }
         if (!await this.adjustBalance(userId, "deposit", -product.price, tx)) {
-          throw new Error("Solde insuffisant");
+          throw new Error("Votre solde est insuffisant pour acheter ce produit.");
         }
         await tx.update(users).set({ hasActiveProduct: true }).where(eq(users.id, userId));
         await tx.insert(transactions).values({
@@ -3180,7 +3180,7 @@ export class DatabaseStorage implements IStorage {
       if (!user) throw new Error("Utilisateur introuvable");
       const currentBalance = parseFloat(user.balance);
       if (currentBalance < sp.price) {
-        throw new Error(`Solde insuffisant. Il vous manque ${(sp.price - currentBalance).toLocaleString()} ${user.country === "TD" ? "XAF" : "XOF"}`);
+        throw new Error(`Votre solde est insuffisant. Il vous manque ${(sp.price - currentBalance).toLocaleString()} ${user.country === "TD" ? "XAF" : "XOF"}.`);
       }
 
       const activeProds = await tx.select().from(userProducts)
@@ -3190,7 +3190,7 @@ export class DatabaseStorage implements IStorage {
       }
 
       if (!await this.adjustBalance(userId, "deposit", -sp.price, tx)) {
-        throw new Error("Solde insuffisant");
+        throw new Error("Votre solde est insuffisant pour cet achat.");
       }
 
       const [staking] = await tx.insert(userStakings).values({

@@ -346,9 +346,9 @@ export default function AdminPaymentNumbers() {
               ))}
             </div>
           ) : (
-            <p className="py-6 text-center text-sm text-muted-foreground">
+            <EmptyState size="compact" className="py-4 text-sm text-muted-foreground">
               Aucun bankier n’est enregistré.
-            </p>
+            </EmptyState>
           )}
         </CardContent>
       </Card>

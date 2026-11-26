@@ -37,7 +37,7 @@ export default function ChangePasswordModal({ open, onClose }: ChangePasswordMod
     onSuccess: () => {
       toast({
         title: "Succes",
-        description: "Votre mot de passe a ete modifie avec succes",
+        description: "Votre mot de passe a été modifié avec succès.",
       });
       setCurrentPassword("");
       setNewPassword("");
@@ -57,7 +57,7 @@ export default function ChangePasswordModal({ open, onClose }: ChangePasswordMod
     if (!currentPassword || !newPassword || !confirmPassword) {
       toast({
         title: "Champs requis",
-        description: "Veuillez remplir tous les champs",
+        description: "Veuillez remplir tous les champs.",
         variant: "destructive",
       });
       return;
@@ -66,7 +66,7 @@ export default function ChangePasswordModal({ open, onClose }: ChangePasswordMod
     if (newPassword.length < 6) {
       toast({
         title: "Mot de passe trop court",
-        description: "Le nouveau mot de passe doit contenir au moins 6 caracteres",
+        description: "Le nouveau mot de passe doit contenir au moins 6 caractères.",
         variant: "destructive",
       });
       return;
@@ -74,8 +74,8 @@ export default function ChangePasswordModal({ open, onClose }: ChangePasswordMod
 
     if (newPassword !== confirmPassword) {
       toast({
-        title: "Mots de passe differents",
-        description: "Les nouveaux mots de passe ne correspondent pas",
+        title: "Mots de passe différents",
+        description: "Les nouveaux mots de passe ne correspondent pas.",
         variant: "destructive",
       });
       return;

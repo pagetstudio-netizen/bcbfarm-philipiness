@@ -102,7 +102,7 @@ export async function requestWithdrawal(
 
   const balance = parseFloat(user.balance);
   if (numericAmount > balance) {
-    throw new WithdrawalRequestError("Solde insuffisant");
+    throw new WithdrawalRequestError("Votre solde est insuffisant pour effectuer ce retrait.");
   }
 
   let wallet: WithdrawalWallet | undefined;
@@ -151,7 +151,7 @@ export async function requestWithdrawal(
     status: "pending",
   });
   if (!withdrawal) {
-    throw new WithdrawalRequestError("Solde insuffisant");
+    throw new WithdrawalRequestError("Votre solde est insuffisant pour effectuer ce retrait.");
   }
 
   return { user, wallet, withdrawal, amount: numericAmount, netAmount };

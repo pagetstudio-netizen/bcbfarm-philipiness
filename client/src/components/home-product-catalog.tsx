@@ -6,6 +6,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { getCountryByCode } from "@/lib/countries";
 import type { Product } from "@shared/schema";
+import EmptyState from "@/components/empty-state";
 import { isProductStockFull } from "@shared/product-purchase-limit";
 import { ProductPurchaseConfirmDialog } from "@/components/product-purchase-confirm-dialog";
 
@@ -110,7 +111,9 @@ export default function HomeProductCatalog() {
           <button type="button" onClick={() => void productsQuery.refetch()}>Reintentar</button>
         </div>
       ) : products.length === 0 ? (
-        <p className="bcb-product-message">No hay productos disponibles por ahora.</p>
+        <EmptyState className="bcb-product-message">
+          <span>No hay productos disponibles por ahora.</span>
+        </EmptyState>
       ) : (
         <div className="bcb-product-list">
           {products.map((product, productIndex) => {

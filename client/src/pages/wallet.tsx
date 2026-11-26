@@ -246,10 +246,14 @@ export default function WalletPage() {
                       >
                         {method}
                       </button>
-                    )) : (
+                    )) : isCountriesLoading ? (
                       <p className="wallet-operator-empty">
-                        {isCountriesLoading ? "Chargement des opérateurs…" : "Aucun opérateur disponible pour ce pays."}
+                        Chargement des opérateurs…
                       </p>
+                    ) : (
+                      <EmptyState size="compact" className="wallet-operator-empty">
+                        <span>Aucun opérateur disponible pour ce pays.</span>
+                      </EmptyState>
                     )}
                   </div>
                 )}

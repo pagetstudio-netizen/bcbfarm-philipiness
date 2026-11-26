@@ -4,6 +4,7 @@ import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import EmptyState from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -1645,7 +1646,9 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
                 </p>
                 <div className="max-h-56 overflow-y-auto rounded-lg border">
                   {teamBonusPreview.recipients.length === 0 ? (
-                    <p className="p-4 text-sm text-muted-foreground">Aucun parrain n’a de bonus à recevoir pour cette période.</p>
+                    <EmptyState size="compact" className="p-3 text-sm text-muted-foreground">
+                      Aucun parrain n’a de bonus à recevoir pour cette période.
+                    </EmptyState>
                   ) : (
                     <div className="divide-y">
                       {teamBonusPreview.recipients.map((recipient) => (

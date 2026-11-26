@@ -326,7 +326,7 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/users", selectedUser?.id, "products"] });
       queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
-      toast({ title: "Produit revoque!" });
+      toast({ title: "Produit révoqué." });
     },
     onError: (error: any) => {
       toast({ title: "Erreur", description: error.message, variant: "destructive" });
@@ -344,7 +344,7 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
-      toast({ title: "Utilisateur mis a jour!" });
+      toast({ title: "Utilisateur mis à jour." });
       setSelectedUser(null);
     },
     onError: (error: any) => {

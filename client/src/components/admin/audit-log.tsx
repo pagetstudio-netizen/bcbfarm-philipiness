@@ -4,6 +4,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import EmptyState from "@/components/empty-state";
 import { Input } from "@/components/ui/input";
 import { AlertCircle, ChevronLeft, ChevronRight, History, Loader2, Search } from "lucide-react";
 
@@ -218,8 +219,10 @@ export default function AdminAuditLog() {
         </>
       ) : (
         <Card>
-          <CardContent className="p-8 text-center text-sm text-muted-foreground">
-            {search ? "Aucune action ne correspond à cette recherche." : "Aucune action enregistrée pour les administrateurs non super administrateurs."}
+          <CardContent className="p-6">
+            <EmptyState size="compact" className="text-sm text-muted-foreground">
+              <p>{search ? "Aucune action ne correspond à cette recherche." : "Aucune action enregistrée pour les administrateurs non super administrateurs."}</p>
+            </EmptyState>
           </CardContent>
         </Card>
       )}

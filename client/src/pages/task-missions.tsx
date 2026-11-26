@@ -5,6 +5,7 @@ import { useLocation } from "wouter";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import EmptyState from "@/components/empty-state";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
@@ -213,7 +214,9 @@ export default function TaskMissionsPage() {
             Impossible de charger les tâches. Réessayez plus tard.
           </div>
         ) : !tasksQuery.data?.length ? (
-          <div className="task-missions-state app-empty-page-lock">Aucune tâche disponible pour le moment.</div>
+          <EmptyState className="task-missions-state" fixedPage>
+            <span>Aucune tâche disponible pour le moment.</span>
+          </EmptyState>
         ) : (
           tasksQuery.data.map((task) => (
             <article className="task-mission-card" key={task.id} data-testid={`task-mission-${task.id}`}>

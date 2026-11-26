@@ -78,7 +78,7 @@ export default function AdminDashboard({ isSuperAdmin }: AdminDashboardProps) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/stats"] });
       setShowResetDialog(false);
-      toast({ title: "Statistiques reinitialisees avec succes!" });
+      toast({ title: "Les statistiques ont été réinitialisées." });
     },
     onError: (error: any) => {
       toast({ title: "Erreur", description: error.message, variant: "destructive" });

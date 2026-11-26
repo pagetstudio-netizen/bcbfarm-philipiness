@@ -53,7 +53,7 @@ export default function AdminGiftCodes() {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/gift-codes"] });
       setIsCreateOpen(false);
       setFormData({ code: "", amount: "", maxUses: "", expiresAt: "" });
-      toast({ title: "Succes", description: "Code cadeau cree avec succes" });
+      toast({ title: "Code cadeau créé", description: "Le code cadeau a été créé." });
     },
     onError: (error: any) => {
       toast({ title: "Erreur", description: error.message, variant: "destructive" });
@@ -68,7 +68,7 @@ export default function AdminGiftCodes() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/gift-codes"] });
-      toast({ title: "Succes", description: "Code cadeau supprime" });
+      toast({ title: "Code cadeau supprimé", description: "Le code cadeau a été supprimé." });
     },
     onError: (error: any) => {
       toast({ title: "Erreur", description: error.message, variant: "destructive" });
@@ -78,7 +78,7 @@ export default function AdminGiftCodes() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.code || !formData.amount || !formData.maxUses || !formData.expiresAt) {
-      toast({ title: "Erreur", description: "Tous les champs sont requis", variant: "destructive" });
+      toast({ title: "Champs manquants", description: "Veuillez remplir tous les champs.", variant: "destructive" });
       return;
     }
     createMutation.mutate(formData);

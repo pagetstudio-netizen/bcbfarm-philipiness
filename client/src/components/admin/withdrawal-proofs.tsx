@@ -1,10 +1,11 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Check, ImageIcon, Loader2, X } from "lucide-react";
+import { Check, Loader2, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import EmptyState from "@/components/empty-state";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useState } from "react";
@@ -121,10 +122,11 @@ export default function AdminWithdrawalProofs() {
         </Card>
       ) : proofs.length === 0 ? (
         <Card>
-          <CardContent className="flex flex-col items-center gap-2 p-8 text-center">
-            <ImageIcon className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
-            <p className="font-medium">Aucune preuve en attente</p>
-            <p className="text-sm text-muted-foreground">Les nouvelles captures envoyées apparaîtront ici.</p>
+          <CardContent className="p-6">
+            <EmptyState size="compact">
+              <p className="font-medium">Aucune preuve en attente</p>
+              <p className="text-sm text-muted-foreground">Les nouvelles captures envoyées apparaîtront ici.</p>
+            </EmptyState>
           </CardContent>
         </Card>
       ) : (

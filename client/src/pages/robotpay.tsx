@@ -506,14 +506,17 @@ export default function RobotPayPage() {
           title: number.paymentLink
             ? (isEnglish ? "Link copied" : "Lien copié")
             : (isEnglish ? "Number copied" : "Numéro copié"),
-          description: value,
+          description: number.paymentLink
+            ? (isEnglish ? "The payment link has been copied." : "Le lien de paiement a été copié.")
+            : (isEnglish ? `The number ${number.phone} has been copied.` : `Le numéro ${number.phone} a été copié.`),
         });
     } catch {
-        toast({
-          title: number.paymentLink || number.phone || "",
+      toast({
+          title: "Copie impossible",
           description: number.paymentLink
-            ? (isEnglish ? "Open the link to pay" : "Ouvrez le lien pour payer")
-            : (isEnglish ? "Copy this number manually" : "Copiez ce numéro manuellement"),
+            ? (isEnglish ? "Unable to copy the link. Open it to continue payment." : "Impossible de copier le lien. Ouvrez-le pour poursuivre le paiement.")
+            : (isEnglish ? "Unable to copy the number. Copy it manually." : "Impossible de copier le numéro. Copiez-le manuellement."),
+          variant: "destructive",
         });
     }
   };
@@ -522,9 +525,18 @@ export default function RobotPayPage() {
     if (!ussdCode) return;
     try {
       await navigator.clipboard.writeText(ussdCode);
-      toast({ title: isEnglish ? "USSD code copied" : "Code USSD copié", description: ussdCode });
+      toast({
+        title: isEnglish ? "USSD code copied" : "Code USSD copié",
+        description: isEnglish ? `The USSD code ${ussdCode} has been copied.` : `Le code USSD ${ussdCode} a été copié.`,
+      });
     } catch {
-      toast({ title: ussdCode, description: isEnglish ? "Copy the code manually." : "Copiez le code manuellement." });
+      toast({
+        title: isEnglish ? "Copy failed" : "Copie impossible",
+        description: isEnglish
+          ? `Unable to copy the USSD code. Copy it manually: ${ussdCode}.`
+          : `Impossible de copier le code USSD. Copiez-le manuellement : ${ussdCode}.`,
+        variant: "destructive",
+      });
     }
   };
 

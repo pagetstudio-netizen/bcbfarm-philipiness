@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import EmptyState from "@/components/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -223,7 +224,9 @@ export default function InvestPage() {
                 );
               })
             ) : (
-              <p className="scotgold-invest-empty app-empty-page-lock">Aucun produit disponible pour le moment.</p>
+              <EmptyState className="scotgold-invest-empty" fixedPage>
+                <span>Aucun produit disponible pour le moment.</span>
+              </EmptyState>
             )
           ) : isUserProductsLoading ? (
             Array.from({ length: 2 }, (_, index) => (
@@ -271,7 +274,9 @@ export default function InvestPage() {
               );
             })
           ) : (
-            <p className="scotgold-invest-empty app-empty-page-lock">Aucun enregistrement pour le moment.</p>
+            <EmptyState className="scotgold-invest-empty" fixedPage>
+              <span>Aucun enregistrement pour le moment.</span>
+            </EmptyState>
           )}
         </section>
       </div>

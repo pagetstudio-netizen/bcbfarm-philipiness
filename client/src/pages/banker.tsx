@@ -529,7 +529,9 @@ export default function BankerPage() {
                               ))}
                             </ul>
                           ) : (
-                            <p className="text-sm text-muted-foreground">Aucun produit actif</p>
+                            <EmptyState size="compact" className="text-sm text-muted-foreground">
+                              Aucun produit actif
+                            </EmptyState>
                           )}
                         </div>
                       </CardContent>

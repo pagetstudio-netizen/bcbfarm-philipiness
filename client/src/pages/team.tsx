@@ -80,7 +80,7 @@ export default function TeamPage() {
       window.setTimeout(() => setCopied(false), 1600);
       toast({
         title: "Lien copié",
-        description: "Votre lien d’invitation est prêt à être partagé.",
+        description: "Votre lien d’invitation a été copié. Vous pouvez maintenant le partager.",
       });
     } catch {
       try {
@@ -102,12 +102,12 @@ export default function TeamPage() {
         window.setTimeout(() => setCopied(false), 1600);
         toast({
           title: "Lien copié",
-          description: "Votre lien d’invitation est prêt à être partagé.",
+          description: "Votre lien d’invitation a été copié. Vous pouvez maintenant le partager.",
         });
       } catch {
         toast({
           title: "Copie impossible",
-          description: "Sélectionnez le lien affiché pour le copier manuellement.",
+          description: "Impossible de copier le lien automatiquement. Sélectionnez-le pour le copier manuellement.",
           variant: "destructive",
         });
       }

@@ -30,8 +30,8 @@ export default function RewardsPage() {
       queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
       toast({
-        title: "Felicitations",
-        description: "Recompense recue avec succes !",
+        title: "Récompense reçue",
+        description: "Félicitations ! Votre récompense a bien été reçue.",
       });
     },
     onError: (error: Error) => {

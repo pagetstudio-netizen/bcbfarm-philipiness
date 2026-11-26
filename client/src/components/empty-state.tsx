@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import emptyStateIllustration from "@assets/9fbbf513-879b-4d40-97e0-b2ec88550e18_1791421186188.png";
+import emptyStateIllustration from "@assets/téléchargement_-_2026-11-16T225725.759_1795684885279.png";
 import "./empty-state.css";
 
 interface EmptyStateProps {

@@ -341,9 +341,20 @@ export default function DepositPage() {
       await navigator.clipboard.writeText(value);
       setCopiedId(number.id);
       setTimeout(() => setCopiedId(null), 2000);
-      toast({ title: number.paymentLink ? "Lien copié !" : "Numéro copié !", description: `${value} copié` });
+      toast({
+        title: number.paymentLink ? "Lien copié" : "Numéro copié",
+        description: number.paymentLink
+          ? "Le lien de paiement a été copié."
+          : `Le numéro ${number.phone} a été copié.`,
+      });
     } catch {
-      toast({ title: number.paymentLink || "Numéro: " + number.phone, description: number.paymentLink ? "Ouvrez le lien pour payer" : "Copiez ce numéro manuellement" });
+      toast({
+        title: "Copie impossible",
+        description: number.paymentLink
+          ? "Impossible de copier le lien. Ouvrez-le pour effectuer le paiement."
+          : `Impossible de copier le numéro ${number.phone}. Copiez-le manuellement.`,
+        variant: "destructive",
+      });
     }
   };
 
@@ -488,7 +499,7 @@ export default function DepositPage() {
       if (data.ppayprosUrl) {
         window.location.assign(data.ppayprosUrl);
       } else {
-        toast({ title: "Lien de paiement indisponible", description: "Aucun lien de paiement n'a été renvoyé.", variant: "destructive" });
+      toast({ title: "Lien de paiement indisponible", description: "Impossible de récupérer le lien de paiement. Réessayez ou contactez le service client.", variant: "destructive" });
       }
     },
     onError: (error: any) => {
@@ -688,7 +699,7 @@ export default function DepositPage() {
     if (!amount || Number(amount) < MIN_DEPOSIT) {
       toast({
         title: "Montant invalide",
-        description: `Le minimum est de ${MIN_DEPOSIT.toLocaleString()} ${currency}`,
+        description: `Le montant minimum est de ${MIN_DEPOSIT.toLocaleString()} ${currency}.`,
         variant: "destructive",
       });
       return;
@@ -699,7 +710,7 @@ export default function DepositPage() {
     ) {
       toast({
         title: "Montant InPay invalide",
-        description: "Utilisez un montant entier multiple de 5 : 300, 305, 310…",
+        description: "Saisissez un montant entier, par exemple 300, 305 ou 310 FCFA.",
         variant: "destructive",
       });
       return;
@@ -707,7 +718,7 @@ export default function DepositPage() {
     if (ppayprosAvailable && !Number.isInteger(Number(amount))) {
       toast({
         title: "Montant invalide",
-        description: "Ce paiement accepte uniquement un montant entier en FCFA.",
+        description: "Pour ce paiement, saisissez un montant entier en FCFA.",
         variant: "destructive",
       });
       return;
@@ -718,14 +729,14 @@ export default function DepositPage() {
 
   const openRobotPay = () => {
     if (!depositCountry) {
-      toast({ title: "Pays requis", description: "Sélectionnez le pays du paiement.", variant: "destructive" });
+      toast({ title: "Pays requis", description: "Sélectionnez le pays depuis lequel vous effectuez le paiement.", variant: "destructive" });
       return;
     }
     if (ppayprosAvailable) {
       if (user?.country?.toUpperCase() !== country.toUpperCase()) {
         toast({
           title: "Pays du compte différent",
-          description: "Le paiement utilise le numéro enregistré pour le pays du compte.",
+          description: "Le pays du paiement doit correspondre au pays enregistré sur votre compte.",
           variant: "destructive",
         });
         return;
@@ -733,7 +744,7 @@ export default function DepositPage() {
       if (!normalizePpayProsPhone(user?.phone, country)) {
         toast({
           title: "Numéro du compte invalide",
-          description: "Vérifiez que le numéro enregistré respecte le format demandé pour ce pays.",
+          description: "Le numéro enregistré ne correspond pas au format attendu pour ce pays. Vérifiez-le dans votre compte.",
           variant: "destructive",
         });
         return;
@@ -2251,7 +2262,9 @@ export default function DepositPage() {
                     );
                   })
               ) : (
-                <p className="deposit-country-empty">Aucun pays de dépôt actif.</p>
+                <EmptyState size="compact" className="deposit-country-empty">
+                  Aucun pays de dépôt actif.
+                </EmptyState>
               )}
             </div>
           </section>
