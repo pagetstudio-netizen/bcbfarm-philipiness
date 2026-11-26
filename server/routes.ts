@@ -175,6 +175,7 @@ import { validateDepositResubmission } from "./deposit-resubmission-validation";
 import { invitationTaskUpdateSchema } from "./task-admin-validation";
 import { validateManualDepositProof } from "./manual-deposit-validation";
 import { normalizePaymentDestination } from "./payment-destination";
+import { canAdminReapproveRejectedDeposit } from "./payment-finalization-policy";
 import { registrationCaptchaService } from "./registration-captcha";
 import express from "express";
 
@@ -4058,11 +4059,12 @@ export async function registerRoutes(
 
   app.post("/api/admin/deposits/:id/approve", requireAdmin, async (req, res) => {
     try {
+      const actor = await storage.getUser(req.session.userId!);
       const deposit = await creditApprovedDeposit(
         parseInt(getRouteParam(req.params.id)),
         "Dépôt validé par l’administration",
         req.session.userId!,
-        true,
+        canAdminReapproveRejectedDeposit(actor),
       );
       if (!deposit) return res.status(409).json({ message: "Ce dépôt a déjà été traité." });
       if (deposit.drimpayOrderId) {

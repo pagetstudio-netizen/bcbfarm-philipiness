@@ -1,6 +1,7 @@
 - [WestPay Integration](westpay-integration.md) — Redirect-based deposit flow + HMAC webhook; per-country API keys for withdrawals; secrets only (never in code/DB).
 - [SendavaPay integration](sendavapay-integration.md) — Payin deposit flow: backend creates+initiates, user phone auto-used, OTP/redirect handled, webhook HMAC verified.
 - [Imported database setup](imported-database-setup.md) — Preserve an existing Replit session table when applying a first-run Drizzle schema.
+- [Supabase TLS verification](supabase-tls-verification.md) — The configured database peer fails Node's strict certificate-chain check; load a trusted CA before enabling verification.
 - [Platform setting source](platform-setting-source.md) — Keep business settings in the active application database; global withdrawal suspension requires a stored admin message and server enforcement.
 - [Startup database safety](startup-database-safety.md) — Never drop tables or columns from startup seeding; gate destructive maintenance scripts behind explicit review.
 - [Plesk GitHub deployment](plesk-github-deployment.md) — Plesk pulls dist; the user manages secret values and must not be asked to share them.
