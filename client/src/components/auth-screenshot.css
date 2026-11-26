@@ -1431,6 +1431,11 @@
   outline-offset: 2px;
 }
 
+.auth-screenshot .auth-field input:focus-visible {
+  outline: 0;
+  box-shadow: none;
+}
+
 .auth-redesign.auth-screenshot .auth-country-code {
   color: #262626;
   opacity: 1;

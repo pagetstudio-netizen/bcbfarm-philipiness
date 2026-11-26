@@ -198,7 +198,7 @@ export default function HomeProductCatalog() {
                     ? "Indisponible"
                     : launchAlreadyPurchased
                       ? "Déjà acheté"
-                      : `Invertir · ${formatMoney(product.price, currency)}`}
+                      : `Investir · ${formatMoney(product.price, currency)}`}
                 </button>
               </article>
             );
