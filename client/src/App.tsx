@@ -8,7 +8,6 @@ import { AuthProvider, useAuth } from "@/lib/auth";
 import BottomNav from "@/components/bottom-nav";
 import FloatingPageActions from "@/components/floating-page-actions";
 import HomeWelcomePopup from "@/components/home-welcome-popup";
-import SessionLoadingScreen from "@/components/session-loading-screen";
 import { ADMIN_PATH } from "@/lib/admin-path";
 import { applyPageMetadata } from "@/lib/page-metadata";
 
@@ -489,7 +488,6 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <AuthProvider>
-          <SessionLoadingScreen />
           <BrandThemeScope>
             <Suspense fallback={<DelayedPageLoading />}>
               <AppNavigationShell />
