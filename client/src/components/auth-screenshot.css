@@ -1146,7 +1146,7 @@
   left: 0;
   width: 100%;
   height: 46.875cqw;
-  border-radius: 8px;
+  border-radius: 0;
   filter: none;
   background-image: none;
   background-position: center;
@@ -1172,12 +1172,12 @@
 
 .auth-screenshot .auth-card {
   position: absolute;
-  inset: 46.875cqw 0 0;
+  inset: calc(46.875cqw - 5.5cqw) 0 0;
   width: 100%;
   min-height: 0;
   margin: 0;
   overflow: hidden;
-  padding: 10.9cqw 3.9cqw max(12px, env(safe-area-inset-bottom));
+  padding: calc(10.9cqw + 5.5cqw) 3.9cqw max(12px, env(safe-area-inset-bottom));
   border: 0;
   border-radius: 5.5cqw 5.5cqw 0 0;
   background: var(--auth-page);
