@@ -183,7 +183,7 @@
 .bcb-stock-badge {
   justify-self: end;
   margin-right: -8px;
-  transform: translateY(40px);
+  transform: translateY(24px);
   border-radius: 20px 0 0 20px;
   padding: 5px 9px;
   background: #20aa60;
