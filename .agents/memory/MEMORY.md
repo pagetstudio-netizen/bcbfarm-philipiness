@@ -47,6 +47,7 @@
 - [Weekly team bonus](weekly-team-bonus.md) — Admin-triggered bonus uses paid product purchases by direct referrals, from the last confirmed payout.
 - [Payment finalization security](payment-finalization-security.md) — Bind payment actions to the owner and finalize deposit or withdrawal state and balance effects atomically.
 - [Manual deposit references](manual-deposit-reference-notifications.md) — Number-based manual deposits require a transaction reference, no screenshot, and notify the configured Telegram group.
+- [Telegram alert wording](telegram-alert-copy.md) — Keep bot messages in clear French; omit raw API paths, HTTP statuses, and request payloads.
 - [Bottom navigation scope](bottom-navigation-scope.md) — Preserve the existing five tabs, labels, and icons; change only requested destinations or behavior.
 - [Existing task workflow](existing-task-workflow.md) — Complete clearly specified open work directly; do not create extra project tasks or repeat answered questions.
 - [Announcement storage](announcement-storage.md) — Keep the small admin announcement feed in a bounded platform setting until a larger volume justifies a dedicated table.

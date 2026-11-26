@@ -1,3 +1,5 @@
+export const DEFAULT_WITHDRAWAL_TIME_ZONE = "Africa/Ndjamena";
+
 function parseHour(value: string | number | null | undefined, name: string): number {
   const text = value == null ? "" : String(value).trim();
   if (!/^\d+$/.test(text)) {

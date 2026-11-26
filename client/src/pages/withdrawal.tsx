@@ -7,6 +7,7 @@ import { ChevronLeft, Loader2 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { getCountryByCode } from "@/lib/countries";
 import {
+  DEFAULT_WITHDRAWAL_TIME_ZONE,
   isSundayInTimeZone,
   isWithinWithdrawalHours as isWithinWithdrawalHoursForTimezone,
   SUNDAY_WITHDRAWAL_BLOCK_MESSAGE,
@@ -65,30 +66,30 @@ export default function WithdrawalPage() {
   const withdrawalStartHour = withdrawalSettings?.withdrawalStartHour ?? 9;
   const withdrawalEndHour = withdrawalSettings?.withdrawalEndHour ?? 17;
   const maxWithdrawalsPerDay = withdrawalSettings?.maxWithdrawalsPerDay ?? 2;
+  const withdrawalTimezone = withdrawalSettings?.withdrawalTimezone || DEFAULT_WITHDRAWAL_TIME_ZONE;
 
   const amountAfterFees = amount ? Math.round(Number(amount) * (1 - withdrawalFee / 100)) : 0;
   const withdrawalFeeAmount = amount ? Number(amount) - amountAfterFees : 0;
-  let isSundayWithdrawalBlocked = false;
-  if (withdrawalSettings?.disableSundayWithdrawals && withdrawalSettings.withdrawalTimezone) {
+  const isSundayWithdrawalBlockedAt = (now: Date) => {
+    if (!withdrawalSettings?.disableSundayWithdrawals) return false;
     try {
-      isSundayWithdrawalBlocked = isSundayInTimeZone(new Date(), withdrawalSettings.withdrawalTimezone);
+      return isSundayInTimeZone(now, withdrawalTimezone);
     } catch {
-      isSundayWithdrawalBlocked = false;
+      return false;
     }
-  }
-  let isWithinWithdrawalHours = false;
-  if (withdrawalSettings?.withdrawalTimezone) {
+  };
+  const isWithinWithdrawalHoursAt = (now: Date) => {
     try {
-      isWithinWithdrawalHours = isWithinWithdrawalHoursForTimezone(
-        new Date(),
+      return isWithinWithdrawalHoursForTimezone(
+        now,
         withdrawalStartHour,
         withdrawalEndHour,
-        withdrawalSettings.withdrawalTimezone,
+        withdrawalTimezone,
       );
     } catch {
-      isWithinWithdrawalHours = false;
+      return false;
     }
-  }
+  };
 
   const { data: wallets = [], isLoading: walletsLoading } = useQuery<WalletData[]>({
     queryKey: ["/api/wallets"],
@@ -177,11 +178,12 @@ export default function WithdrawalPage() {
       });
       return;
     }
-    if (isSundayWithdrawalBlocked) {
+    const now = new Date();
+    if (isSundayWithdrawalBlockedAt(now)) {
       toast({ title: "Retraits indisponibles", description: SUNDAY_WITHDRAWAL_BLOCK_MESSAGE, variant: "destructive" });
       return;
     }
-    if (!isWithinWithdrawalHours) {
+    if (!isWithinWithdrawalHoursAt(now)) {
       toast({ title: "Horaires de retrait", description: `Les retraits sont disponibles de ${withdrawalStartHour}h à ${withdrawalEndHour}h, heure du Tchad.`, variant: "destructive" });
       return;
     }
@@ -1557,10 +1559,12 @@ export default function WithdrawalPage() {
         .withdraw-reference .withdraw-account-button {
           display: flex;
           width: 100%;
+          height: auto;
           min-height: 0;
           flex-direction: column;
           gap: 10px;
           margin: 10px 0 0;
+          overflow: visible;
           border: 0;
           border-radius: 0;
           padding: 0;
@@ -1604,7 +1608,7 @@ export default function WithdrawalPage() {
           width: 100%;
           min-height: 62px;
           height: 62px;
-          margin: 10px 0 0;
+          margin: 16px 0 0;
           border: 0;
           border-radius: 13px;
           background: #ff5364;

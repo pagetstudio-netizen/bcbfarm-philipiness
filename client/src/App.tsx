@@ -204,6 +204,7 @@ function AppNavigationShell() {
     "/personal-info",
     "/checkin",
     "/deposit",
+    "/withdrawal",
     "/robotpay",
     "/history",
     "/deposit-history",

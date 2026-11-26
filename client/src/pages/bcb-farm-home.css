@@ -151,20 +151,20 @@
   align-items: center;
   justify-self: start;
   gap: 4px;
-  border-radius: 20px;
-  padding: 0 8px;
-  background: #9eafbd;
-  color: #fff;
+  padding: 0;
+  background: transparent;
+  color: #367c2b;
   font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
-  height: 22px;
+  height: 24px;
 }
 
-.bcb-product-vip-badge svg {
-  width: 13px;
-  height: 13px;
+.bcb-product-vip-badge img {
+  width: 24px;
+  height: 24px;
   flex: 0 0 auto;
+  object-fit: contain;
 }
 
 .bcb-product-name {

@@ -787,3 +787,42 @@ nav button:active,
     animation: none;
   }
 }
+
+/* Use the active platform color for page headers and gradient action buttons. */
+.john-deere-theme :is(
+  .platform-page-header,
+  .bcb-header,
+  .announcements-header,
+  .personal-info-header,
+  .task-missions-header,
+  .wallet-form-header,
+  .recharge-reference .recharge-hero,
+  .withdraw-reference .withdraw-header,
+  .history-header,
+  .transaction-history-header
+) {
+  background-color: #15975a !important;
+  background-image: none !important;
+  color: #fff !important;
+}
+
+.john-deere-theme header[style*="linear-gradient" i],
+.john-deere-theme :is(button, a, [role="button"])[style*="linear-gradient" i],
+.john-deere-theme :is(button, a, [role="button"])[class*="bg-gradient"],
+.john-deere-theme .auth-redesign .auth-submit,
+.john-deere-theme .auth-screenshot .auth-language-dialog button,
+.john-deere-theme .auth-screenshot .auth-submit,
+.john-deere-theme .gift-code-modal-submit,
+.john-deere-theme .scotgold-product-buy,
+.john-deere-theme .invite-reference-link-button,
+.john-deere-theme .team-copy-button,
+.john-deere-theme .wallet-form-submit,
+.john-deere-theme .withdraw-reference .wallet-choice,
+.john-deere-theme .withdraw-reference .submit,
+.john-deere-theme .history-screen nav.history-tabs > button.history-tab.active,
+.john-deere-theme .recharge-reference .preset.active,
+.john-deere-theme .recharge-reference .continue {
+  background-color: #15975a !important;
+  background-image: none !important;
+  color: #fff !important;
+}

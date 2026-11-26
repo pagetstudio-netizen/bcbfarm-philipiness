@@ -14,10 +14,9 @@ function SectionLabel({ children }: { children: string }) {
   return <p className="bcb-kicker">{children}</p>;
 }
 
-function ProductMark({ children, index }: { children: string; index: string }) {
+function ProductMark({ children }: { children: string }) {
   return (
     <div className="bcb-product">
-      <span className="bcb-product-index">{index}</span>
       <span>{children}</span>
       <span className="bcb-product-arrow" aria-hidden="true">↗</span>
     </div>
@@ -87,9 +86,9 @@ export default function AboutPage() {
             <h2>Nos produits.</h2>
           </div>
           <div className="bcb-product-list">
-            <ProductMark index="01">Œufs</ProductMark>
-            <ProductMark index="02">Viande</ProductMark>
-            <ProductMark index="03">Produits laitiers</ProductMark>
+            <ProductMark>Œufs</ProductMark>
+            <ProductMark>Viande</ProductMark>
+            <ProductMark>Produits laitiers</ProductMark>
           </div>
         </section>
 
@@ -165,14 +164,12 @@ export default function AboutPage() {
           </div>
           <div className="bcb-flow">
             <div className="bcb-flow-step">
-              <span className="bcb-step-count">01</span>
               <div>
                 <h3>Sur le compte ferme</h3>
                 <p>Les bénéfices sont crédités sur le solde de votre compte ferme toutes les 24 heures.</p>
               </div>
             </div>
             <div className="bcb-flow-step">
-              <span className="bcb-step-count">02</span>
               <div>
                 <h3>Retrait quotidien</h3>
                 <p>Vous pouvez retirer les bénéfices vers votre portefeuille Mobile Money quotidiennement.</p>

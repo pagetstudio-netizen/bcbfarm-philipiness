@@ -38,6 +38,7 @@ import {
   normalizeBeninPhone,
   PPAYPROS_COUNTRY_CODES,
 } from "@shared/phone";
+import { DEFAULT_WITHDRAWAL_TIME_ZONE } from "@shared/withdrawal-hours";
 import {
   FORTUNE_WHEEL_PRIZES,
   selectFortuneWheelOutcome,
@@ -3962,7 +3963,7 @@ export async function registerRoutes(
         withdrawalFees: parseFloat(settings.withdrawalFees || "18"),
         withdrawalStartHour: parseInt(settings.withdrawalStartHour || "9"),
         withdrawalEndHour: parseInt(settings.withdrawalEndHour || "17"),
-        withdrawalTimezone: settings.withdrawalTimezone,
+        withdrawalTimezone: settings.withdrawalTimezone || DEFAULT_WITHDRAWAL_TIME_ZONE,
         disableSundayWithdrawals: settings.disableSundayWithdrawals === "true",
         disableAllWithdrawals: settings.disableAllWithdrawals === "true",
         withdrawalBlockReason: settings.disableAllWithdrawals === "true"

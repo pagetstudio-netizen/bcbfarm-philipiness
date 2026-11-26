@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Gem } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -9,6 +8,12 @@ import type { Product } from "@shared/schema";
 import EmptyState from "@/components/empty-state";
 import { isProductStockFull } from "@shared/product-purchase-limit";
 import { ProductPurchaseConfirmDialog } from "@/components/product-purchase-confirm-dialog";
+import vipBadgeLv0 from "@assets/lv0_(1)_1795686773094.png";
+import vipBadgeLv1 from "@assets/lv1_(1)_1795686773182.png";
+import vipBadgeLv2 from "@assets/lv2_(1)_1795686773153.png";
+import vipBadgeLv3 from "@assets/lv3_(1)_1795686773126.png";
+import vipBadgeLv6 from "@assets/lv6_(1)_1795686773063.png";
+import vipBadgeLv8 from "@assets/lv8_(1)_1795686772980.png";
 
 type HomeProduct = Omit<Product, "purchaseLimitPerUser"> & {
   isOwned: boolean;
@@ -28,6 +33,18 @@ const HOME_PRODUCT_IMAGES: Record<number, string> = {
   6: "/bcb-farm-home/products/vip-6.jpeg",
   7: "/bcb-farm-home/products/vip-7.jpeg",
   8: "/bcb-farm-home/products/vip-8.jpeg",
+};
+
+const HOME_VIP_BADGE_IMAGES: Record<number, string> = {
+  0: vipBadgeLv0,
+  1: vipBadgeLv1,
+  2: vipBadgeLv2,
+  3: vipBadgeLv3,
+  4: vipBadgeLv3,
+  5: vipBadgeLv3,
+  6: vipBadgeLv6,
+  7: vipBadgeLv6,
+  8: vipBadgeLv8,
 };
 
 const VIP_PRODUCT_DISPLAY_NAMES: Record<number, string> = {
@@ -119,6 +136,7 @@ export default function HomeProductCatalog() {
           {products.map((product, productIndex) => {
             const vipLevel = getVipLevel(product.name) ?? productIndex + 1;
             const productDisplayName = VIP_PRODUCT_DISPLAY_NAMES[vipLevel] || product.name || `VIP${vipLevel}`;
+            const vipBadgeImage = HOME_VIP_BADGE_IMAGES[vipLevel] ?? HOME_VIP_BADGE_IMAGES[0];
             const productImage = (vipLevel !== null && HOME_PRODUCT_IMAGES[vipLevel])
               || product.imageUrl?.trim()
               || "/bcb-farm-home/banner-poultry.jpg";
@@ -136,7 +154,7 @@ export default function HomeProductCatalog() {
               <article className="bcb-product-card" key={product.id} data-testid={`home-product-${product.id}`}>
                 <header className="bcb-product-card-heading">
                   <span className="bcb-product-vip-badge" aria-label={`VIP${vipLevel}`}>
-                    <Gem aria-hidden="true" />
+                    <img src={vipBadgeImage} alt="" aria-hidden="true" />
                     <span>VIP{vipLevel}</span>
                   </span>
                   <span className="bcb-product-name">{productDisplayName}</span>

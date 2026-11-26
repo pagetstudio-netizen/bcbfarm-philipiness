@@ -56,11 +56,11 @@ export default function RewardsPage() {
     <div className="flex flex-col min-h-full bg-gray-100">
       <div className="flex-1 overflow-y-auto pb-24">
 
-        <div className="relative px-4 pt-4 pb-6" style={{ background: "linear-gradient(180deg, #fff1c9 0%, #eef2fa 100%)" }}>
+        <div className="platform-page-header relative px-4 pt-4 pb-6">
           <button onClick={() => navigate("/account")} className="mb-3" data-testid="button-back">
-            <ArrowLeft className="w-6 h-6 text-gray-700" />
+            <ArrowLeft className="w-6 h-6 text-white" />
           </button>
-          <h1 className="text-xl font-bold text-gray-900 mb-4">Recevoir</h1>
+          <h1 className="text-xl font-bold text-white mb-4">Recevoir</h1>
 
           <div className="relative rounded-2xl overflow-hidden" style={{ backgroundColor: "#0b1733" }}>
             <img src={SCOTGOLD_LOGO} alt="" className="absolute inset-0 w-full h-full object-cover opacity-20" />

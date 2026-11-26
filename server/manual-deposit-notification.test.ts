@@ -41,17 +41,18 @@ test("manual deposit alert includes review details and safely escapes user text"
     createdAt: "2026-10-08T08:00:00.000Z",
   });
 
-  assert.match(message, /Nouveau dépôt manuel à vérifier/);
+  assert.match(message, /Nouveau dépôt à vérifier/);
   assert.doesNotMatch(message, /RobotPay/);
-  assert.match(message, /Dépôt : <b>#42<\/b> — En attente/);
+  assert.match(message, /Dossier : <b>#42<\/b> — en attente/);
   assert.match(message, /Awa &lt;admin&gt;/);
   assert.match(message, /Montant : <b>5000 XOF<\/b>/);
-  assert.match(message, /Compte destinataire : Compte TMoney Admin/);
-  assert.match(message, /ID du moyen de paiement : 3/);
-  assert.match(message, /Numéro\/lien destinataire : <code>\+22892222222<\/code>/);
+  assert.match(message, /Destinataire : Compte TMoney Admin/);
+  assert.match(message, /N° ou lien de paiement : <code>\+22892222222<\/code>/);
   assert.match(message, /Référence du paiement : <code>REF-&lt;123&gt;<\/code>/);
+  assert.match(message, /Message du membre/);
   assert.match(message, /Paiement reçu &lt;OK&gt;/);
-  assert.match(message, /2026-10-08T08:00:00\.000Z/);
+  assert.match(message, /Reçu le : 08\/10\/2026/);
+  assert.doesNotMatch(message, /ID du moyen de paiement|Créé \(UTC\)|Utilisateur :.*ID/);
 });
 
 test("failed deposit resubmission alert contains the photo caption review details", () => {
@@ -77,15 +78,16 @@ test("failed deposit resubmission alert contains the photo caption review detail
     submittedAt: "2026-10-08T08:00:00.000Z",
   });
 
-  assert.match(caption, /Dépôt #43/);
-  assert.match(caption, /Origine #42/);
+  assert.match(caption, /Dossier : #43/);
+  assert.match(caption, /Dépôt initial : #42/);
   assert.match(caption, /Awa Farms/);
-  assert.match(caption, /État précédent : rejected/);
+  assert.match(caption, /État précédent : refusé/);
   assert.match(caption, /5000 XOF/);
   assert.match(caption, /TMoney/);
   assert.match(caption, /Compte marchand/);
   assert.match(caption, /Numéro déclaré : \+22891111111/);
   assert.match(caption, /Capture de paiement jointe/);
   assert.match(caption, /J’ai payé depuis mon compte Mobile Money/);
+  assert.match(caption, /Envoyé le : 08\/10\/2026/);
   assert.ok(caption.length <= 1024);
 });

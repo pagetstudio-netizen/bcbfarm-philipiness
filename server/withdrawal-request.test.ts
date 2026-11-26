@@ -119,6 +119,22 @@ test("withdrawal requests are rejected outside the configured Chad time window",
   assert.deepEqual(fixtures.createdWithdrawals, []);
 });
 
+test("withdrawal requests use Chad time when the saved timezone is missing", async () => {
+  const fixtures = createWithdrawalFixtures({
+    settings: { withdrawalTimezone: "" },
+  });
+
+  const result = await requestWithdrawalAt(
+    42,
+    5000,
+    fixtures.storage,
+    undefined,
+    new Date("2026-11-11T10:00:00Z"),
+  );
+
+  assert.equal(result.withdrawal.status, "pending");
+});
+
 test("Sunday withdrawals are blocked only when the administrator enables the setting", async () => {
   const enabled = createWithdrawalFixtures({
     settings: { disableSundayWithdrawals: "true" },

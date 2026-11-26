@@ -213,19 +213,13 @@
 }
 
 .bcb-product {
-  display: grid;
+  display: flex;
   min-height: 46px;
-  grid-template-columns: 36px 1fr 22px;
   align-items: center;
   border-bottom: 1px solid #e3e3e3;
   color: #333;
   font-size: 16px;
   line-height: 1.5;
-}
-
-.bcb-product-index {
-  color: #777;
-  font-size: 11px;
 }
 
 .bcb-product-arrow {
@@ -305,17 +299,8 @@
 }
 
 .bcb-flow-step {
-  display: grid;
-  grid-template-columns: 35px 1fr;
-  gap: 8px;
   padding: 15px 0;
   border-bottom: 1px solid #e3e3e3;
-}
-
-.bcb-step-count {
-  padding-top: 3px;
-  color: #666;
-  font-size: 11px;
 }
 
 .bcb-flow-step h3 {

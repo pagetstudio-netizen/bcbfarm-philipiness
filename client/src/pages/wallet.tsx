@@ -305,8 +305,7 @@ export default function WalletPage() {
 
       {/* Header */}
       <div
-        className="flex items-center px-4 py-4"
-        style={{ background: "linear-gradient(105deg, #087a38 0%, #20b4a5 100%)" }}
+        className="platform-page-header flex items-center px-4 py-4"
       >
         <Link href={backLink}>
           <button className="w-9 h-9 flex items-center justify-center rounded-full bg-white/20" data-testid="button-back">

@@ -1,5 +1,6 @@
 import type { User, Withdrawal, WithdrawalWallet } from "../shared/schema";
 import {
+  DEFAULT_WITHDRAWAL_TIME_ZONE,
   isSundayInTimeZone,
   isWithinWithdrawalHours,
   SUNDAY_WITHDRAWAL_BLOCK_MESSAGE,
@@ -57,7 +58,7 @@ export async function requestWithdrawal(
   }
   const startHour = settings.withdrawalStartHour;
   const endHour = settings.withdrawalEndHour;
-  const timeZone = settings.withdrawalTimezone;
+  const timeZone = settings.withdrawalTimezone || DEFAULT_WITHDRAWAL_TIME_ZONE;
   if (settings.disableSundayWithdrawals === "true") {
     let isSunday = false;
     try {

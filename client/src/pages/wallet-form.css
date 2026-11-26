@@ -442,6 +442,14 @@
   background: #efefef;
 }
 
+.wallet-form-select.has-value {
+  color: #333;
+}
+
+.wallet-form-select svg {
+  color: #777;
+}
+
 .wallet-form-select:not(.has-value),
 .wallet-form-field > input::placeholder {
   color: #909090;
