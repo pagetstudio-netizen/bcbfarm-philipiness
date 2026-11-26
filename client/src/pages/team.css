@@ -134,7 +134,7 @@
   padding: 7px 15px;
   border: 0;
   border-radius: 999px;
-  background: linear-gradient(105deg, #f68b5c 0%, var(--team-orange) 100%);
+  background: #ff5364;
   box-shadow: 0 2px 4px rgb(90 66 36 / 12%);
   color: #fff;
   cursor: pointer;
