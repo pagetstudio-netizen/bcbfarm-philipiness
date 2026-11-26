@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft } from "lucide-react";
 import { Link } from "wouter";
 import CompanyVideo from "@/components/company-video";
+import FloatingPageActions from "@/components/floating-page-actions";
 import { useAuth } from "@/lib/auth";
 import { getCountryByCode, type ApiCountry } from "@/lib/countries";
 import teamPhoto from "@assets/20261122_224816_1795616861207.jpg";
@@ -73,29 +74,19 @@ export default function AboutPage() {
     isMinimumError || areCountriesUnavailable || !minimum;
 
   return (
-    <main className="bcb-page">
+    <main className="bcb-page bcb-anufarm-layout">
       <header className="bcb-header">
         <div className="bcb-header-inner">
           <Link href="/account" className="bcb-back" aria-label="Retour au compte">
             <ChevronLeft aria-hidden="true" />
             <span>Retour</span>
           </Link>
-          <h1 className="bcb-header-title">Profil de l’entreprise</h1>
-          <img src="/bcb-farm-logo.png" className="bcb-header-logo" alt="BCB Farm" />
+          <h1 className="bcb-header-title">à propos de nous</h1>
         </div>
       </header>
 
       <article id="top" className="bcb-content">
         <section className="bcb-hero">
-          <div className="bcb-hero-image-wrap">
-            <img
-              src={poultryPhoto}
-              alt="Poules dans un élevage et présentation de l’application BCB Farm"
-              className="bcb-hero-image"
-              fetchPriority="high"
-            />
-            <span className="bcb-image-caption">BCB FARM · ÉLEVAGE MODERNE</span>
-          </div>
           <div className="bcb-intro">
             <SectionLabel>PROFIL DE L’ENTREPRISE</SectionLabel>
             <h2>BCB Farm<br /><em>l’élevage moderne.</em></h2>
@@ -104,6 +95,15 @@ export default function AboutPage() {
               volailles, grâce à une technologie d’élevage avancée et une chaîne de vente complète.
             </p>
             <div className="bcb-origin"><span className="bcb-origin-dot" /> Depuis 2016</div>
+          </div>
+          <div className="bcb-hero-image-wrap">
+            <img
+              src={poultryPhoto}
+              alt="Poules dans un élevage et présentation de l’application BCB Farm"
+              className="bcb-hero-image"
+              fetchPriority="high"
+            />
+            <span className="bcb-image-caption">BCB FARM · ÉLEVAGE MODERNE</span>
           </div>
         </section>
 
@@ -205,6 +205,7 @@ export default function AboutPage() {
           <CompanyVideo title="BCB Farm en vidéo" />
         </section>
       </article>
+      <FloatingPageActions showGift={false} />
     </main>
   );
 }

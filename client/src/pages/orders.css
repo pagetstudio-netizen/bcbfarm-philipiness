@@ -1,5 +1,7 @@
 .orders-page {
-  min-height: 100dvh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
   padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px));
   background: #f4f4f4;
   color: #202820;
@@ -7,17 +9,19 @@
 }
 
 .orders-screen {
+  display: flex;
   width: min(100%, 512px);
-  min-height: 100dvh;
+  height: 100%;
+  min-height: 0;
+  flex-direction: column;
   margin: 0 auto;
   background: #f4f4f4;
 }
 
 .orders-header {
-  position: sticky;
-  top: 0;
   z-index: 20;
   display: grid;
+  flex: 0 0 52px;
   height: 52px;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
@@ -64,13 +68,18 @@
 
 .orders-product-list {
   display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 12px 12px 24px;
 }
 
 .orders-product-card {
   position: relative;
+  flex: 0 0 auto;
   overflow: hidden;
   border-radius: 19px;
   background: #fff;
@@ -78,7 +87,7 @@
 }
 
 .orders-product-main {
-  padding: 33px 14px 13px;
+  padding: 30px 14px 13px;
 }
 
 .orders-purchase-date {
@@ -104,7 +113,7 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: start;
   gap: 4px;
-  margin: 14px 0 16px;
+  margin: 14px 0 14px;
 }
 
 .orders-metric {
@@ -142,7 +151,7 @@
 
 .orders-product-details {
   display: grid;
-  min-height: 66px;
+  min-height: 64px;
   grid-template-columns: 74px minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
@@ -218,7 +227,7 @@
 
 .orders-product-footer {
   display: flex;
-  min-height: 46px;
+  min-height: 44px;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
