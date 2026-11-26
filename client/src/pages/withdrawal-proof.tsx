@@ -108,7 +108,7 @@ export default function WithdrawalProofPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/withdrawals/history"] });
       queryClient.invalidateQueries({ queryKey: ["/api/withdrawal-proofs"] });
-      toast({ title: "Preuve envoyée", description: "Votre preuve de retrait apparaîtra dans la galerie après validation par l’administration." });
+      toast({ title: "Preuve envoyée", description: "Votre preuve de retrait apparaîtra dans la galerie si elle est validée par notre équipe." });
       navigate("/proof");
     },
     onError: (error: Error) => toast({

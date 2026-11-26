@@ -317,6 +317,70 @@
   object-fit: contain;
 }
 
+.proof-feed-image-trigger {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-radius: 8px;
+  padding: 0;
+  background: transparent;
+  cursor: zoom-in;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.proof-feed-image-trigger:focus-visible {
+  outline: 3px solid #15975a;
+  outline-offset: 3px;
+}
+
+.proof-feed-lightbox-overlay {
+  background: rgb(0 0 0 / 90%) !important;
+  backdrop-filter: blur(2px);
+}
+
+.proof-feed-lightbox {
+  display: flex !important;
+  width: min(calc(100vw - 24px), 1200px) !important;
+  max-width: none !important;
+  height: min(calc(100dvh - 24px), 900px) !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0 !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  padding: 16px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.proof-feed-lightbox > button:last-child {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  z-index: 1;
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 28%);
+  border-radius: 50%;
+  background: rgb(0 0 0 / 55%) !important;
+  color: #fff !important;
+  opacity: 1;
+}
+
+.proof-feed-lightbox-image {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: calc(100dvh - 56px);
+  border-radius: 8px;
+  object-fit: contain;
+  box-shadow: 0 12px 50px rgb(0 0 0 / 40%);
+}
+
 .proof-feed-comment {
   margin: 12px 2px 2px;
   color: #222824;

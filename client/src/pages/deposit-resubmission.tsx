@@ -140,12 +140,12 @@ export default function DepositResubmissionPage() {
       if (result.telegramNotificationSent) {
         toast({
           title: "Dépôt soumis",
-          description: "La capture et les informations ont été transmises à l’administration.",
+          description: "Votre justificatif de dépôt a été transmis à notre équipe pour vérification.",
         });
       } else {
         toast({
           title: "Demande enregistrée",
-          description: "La notification à l’administration n’a pas pu être confirmée.",
+          description: "Le justificatif est enregistré, mais la notification à notre équipe n’a pas pu être confirmée.",
           variant: "destructive",
         });
       }

@@ -1,8 +1,10 @@
 import { ChevronLeft, Loader2 } from "lucide-react";
+import { useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
 import EmptyState from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import "./withdrawal-proof.css";
 
 interface PublishedProof {
@@ -17,6 +19,7 @@ interface PublishedProofPage {
 }
 
 export default function ProofPage() {
+  const [expandedImage, setExpandedImage] = useState<string | null>(null);
   const {
     data,
     isLoading,
@@ -73,12 +76,19 @@ export default function ProofPage() {
           <div className="proof-feed-list">
             {proofs.map((proof) => (
               <article className="proof-feed-card" key={proof.id}>
-                <img
-                  className="proof-feed-image"
-                  src={proof.screenshot}
-                  alt="Capture d’écran reçue"
-                  loading="lazy"
-                />
+                <button
+                  type="button"
+                  className="proof-feed-image-trigger"
+                  onClick={() => setExpandedImage(proof.screenshot)}
+                  aria-label="Afficher la capture d’écran en grand"
+                >
+                  <img
+                    className="proof-feed-image"
+                    src={proof.screenshot}
+                    alt="Capture d’écran reçue"
+                    loading="lazy"
+                  />
+                </button>
                 <p className="proof-feed-comment">{proof.comment}</p>
               </article>
             ))}
@@ -97,6 +107,28 @@ export default function ProofPage() {
           </div>
         )}
       </section>
+      <Dialog
+        open={expandedImage !== null}
+        onOpenChange={(open) => {
+          if (!open) setExpandedImage(null);
+        }}
+      >
+        <DialogContent
+          className="proof-feed-lightbox"
+          overlayClassName="proof-feed-lightbox-overlay"
+          closeLabel="Fermer la capture"
+          aria-describedby={undefined}
+        >
+          <DialogTitle className="sr-only">Capture d’écran agrandie</DialogTitle>
+          {expandedImage && (
+            <img
+              className="proof-feed-lightbox-image"
+              src={expandedImage}
+              alt="Capture d’écran agrandie"
+            />
+          )}
+        </DialogContent>
+      </Dialog>
     </main>
   );
 }
