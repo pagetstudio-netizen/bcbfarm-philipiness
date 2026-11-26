@@ -42,7 +42,6 @@ import {
 } from "./weekly-team-bonus";
 import { getWeeklyTeamBonusWeekday } from "@shared/weekly-team-bonus";
 import { calculatePlatformBalanceTotal } from "./platform-balance-stat";
-import { canAdminReapproveRejectedDeposit } from "./payment-finalization-policy";
 
 const DRIMPAY_STATUS_CHECK_SETTING_PREFIX = "__internal_drimpay_status_checks:";
 const CLAPAY_STATUS_CHECK_SETTING_PREFIX = "__internal_clapay_status_checks:";
@@ -1552,18 +1551,6 @@ export class DatabaseStorage implements IStorage {
     },
   ): Promise<{ deposit: Deposit; bonusAmount: number } | undefined> {
     return db.transaction(async (tx) => {
-      if (options.allowRejected === true) {
-        if (!options.processedBy) return undefined;
-        const [approver] = await tx.select({
-          isAdmin: users.isAdmin,
-          isSuperAdmin: users.isSuperAdmin,
-          isBanned: users.isBanned,
-        }).from(users)
-          .where(eq(users.id, options.processedBy))
-          .for("update");
-        if (!canAdminReapproveRejectedDeposit(approver)) return undefined;
-      }
-
       const [currentDeposit] = await tx.select().from(deposits)
         .where(eq(deposits.id, id))
         .for("update");
