@@ -25,6 +25,7 @@ type AccountAction = {
   icon: string;
   onSelect: () => void;
   badge?: string;
+  greenIcon?: boolean;
 };
 
 interface TeamStats {
@@ -151,6 +152,7 @@ export default function AccountPage() {
     { label: "Mes commandes", icon: "/account-icons/cards.png", onSelect: () => navigate("/orders") },
     { label: "Changer le mot de passe", icon: "/account-icons/record.png", onSelect: () => navigate("/change-password") },
     { label: "Profil de l’entreprise", icon: "/account-icons/bank-new.png", onSelect: () => navigate("/about") },
+    { label: "Service client", icon: "/account-icons/service-online.png", onSelect: () => navigate("/service"), greenIcon: true },
   ];
 
   const memberCode = user.referralCode || "—";
@@ -215,7 +217,7 @@ export default function AccountPage() {
         </a>
 
         <section className="account-management" aria-label="Gestion du compte">
-          {accountActions.map(({ label, icon, onSelect, badge }, index) => (
+          {accountActions.map(({ label, icon, onSelect, badge, greenIcon }, index) => (
             <button
               className="account-management-item"
               key={label}
@@ -223,7 +225,7 @@ export default function AccountPage() {
               onClick={onSelect}
               data-testid={`account-action-${index}`}
             >
-              <span className="account-management-icon" aria-hidden="true">
+              <span className={`account-management-icon${greenIcon ? " is-service" : ""}`} aria-hidden="true">
                 <img src={icon} alt="" />
               </span>
               <span className="account-management-label">{label}</span>

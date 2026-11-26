@@ -283,6 +283,10 @@
   background: transparent;
 }
 
+.account-management-icon.is-service {
+  background: var(--account-green);
+}
+
 .account-management-icon svg {
   width: 16px;
   height: 16px;
@@ -294,6 +298,12 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.account-management-icon.is-service img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
 }
 
 .account-management-label {
