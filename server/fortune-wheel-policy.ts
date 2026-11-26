@@ -18,11 +18,10 @@ export function getStablePurchaseSpinAwards({
   const qualifies =
     productType === "stable" &&
     isPaidPurchase &&
-    !assignedByAdmin &&
-    isReferred;
+    !assignedByAdmin;
 
   return {
     buyerSpins: qualifies ? 1 : 0,
-    sponsorSpins: qualifies && isFirstStableProductPurchase ? 1 : 0,
+    sponsorSpins: qualifies && isFirstStableProductPurchase && isReferred ? 1 : 0,
   };
 }

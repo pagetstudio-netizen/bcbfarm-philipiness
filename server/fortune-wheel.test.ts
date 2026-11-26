@@ -101,7 +101,7 @@ test("fortune wheel rotation rejects an invalid prize index", () => {
   );
 });
 
-test("a referred user earns one spin for every paid stable purchase, and the sponsor only on the first", () => {
+test("every paid stable purchase earns the buyer one spin, and the sponsor only on a referred buyer's first", () => {
   assert.deepEqual(getStablePurchaseSpinAwards({
     productType: "stable",
     isPaidPurchase: true,
@@ -117,14 +117,21 @@ test("a referred user earns one spin for every paid stable purchase, and the spo
     isFirstStableProductPurchase: false,
     isReferred: true,
   }), { buyerSpins: 1, sponsorSpins: 0 });
+
+  assert.deepEqual(getStablePurchaseSpinAwards({
+    productType: "stable",
+    isPaidPurchase: true,
+    assignedByAdmin: false,
+    isFirstStableProductPurchase: true,
+    isReferred: false,
+  }), { buyerSpins: 1, sponsorSpins: 0 });
 });
 
-test("free, admin-assigned, activity, and non-referred purchases do not award wheel spins", () => {
+test("free, admin-assigned, and activity purchases do not award wheel spins", () => {
   const ineligiblePurchases = [
     { productType: "stable" as const, isPaidPurchase: false, assignedByAdmin: false, isFirstStableProductPurchase: true, isReferred: true },
     { productType: "stable" as const, isPaidPurchase: true, assignedByAdmin: true, isFirstStableProductPurchase: true, isReferred: true },
     { productType: "activity" as const, isPaidPurchase: true, assignedByAdmin: false, isFirstStableProductPurchase: false, isReferred: true },
-    { productType: "stable" as const, isPaidPurchase: true, assignedByAdmin: false, isFirstStableProductPurchase: true, isReferred: false },
   ];
 
   for (const purchase of ineligiblePurchases) {

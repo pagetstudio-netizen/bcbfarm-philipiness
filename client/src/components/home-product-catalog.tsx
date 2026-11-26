@@ -95,6 +95,7 @@ export default function HomeProductCatalog() {
     onSuccess: ({ isFree }) => {
       void queryClient.invalidateQueries({ queryKey: ["/api/products"] });
       void queryClient.invalidateQueries({ queryKey: ["/api/user/products"] });
+      if (!isFree) void queryClient.invalidateQueries({ queryKey: ["/api/fortune-wheel/status"] });
       void refreshUser();
       setConfirmProduct(null);
       setConfirmIsFree(false);

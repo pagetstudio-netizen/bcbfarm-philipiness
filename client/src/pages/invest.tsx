@@ -74,6 +74,7 @@ export default function InvestPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/products"] });
       queryClient.invalidateQueries({ queryKey: ["/api/user/products"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/fortune-wheel/status"] });
       refreshUser();
       setConfirmProduct(null);
       toast({

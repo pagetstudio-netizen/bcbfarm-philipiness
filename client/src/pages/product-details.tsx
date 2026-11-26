@@ -60,6 +60,7 @@ export default function ProductDetailsPage() {
     onSuccess: async ({ isFree }) => {
       await queryClient.invalidateQueries({ queryKey: ["/api/products"] });
       await queryClient.invalidateQueries({ queryKey: ["/api/user/products"] });
+      if (!isFree) await queryClient.invalidateQueries({ queryKey: ["/api/fortune-wheel/status"] });
       refreshUser();
       setConfirmationOpen(false);
       toast({
