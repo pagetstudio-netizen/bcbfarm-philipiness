@@ -106,7 +106,7 @@ export const newsFaq = [
     question: "Quel est le montant minimum d'investissement?",
     answerHeading: "Quel est le montant minimum d'investissement ?",
     answer:
-      "L'investissement minimum pour notre produit est de 24 000 CFA, ce qui convient aux nouveaux utilisateurs souhaitant tester et comprendre notre système d'exploitation. Le cycle d'investissement est de 365 jours, avec un bénéfice quotidien de 1500 CFA et un revenu mensuel de 45.000 CFA. À la fin du cycle d'investissement, le système restitue automatiquement le capital investi de 24 000 CFA.",
+      "Le montant minimum d'investissement pour un produit est de 3 000 FCFA. Le cycle d'investissement est de 365 jours, avec un bénéfice quotidien de 150 FCFA, soit 4 500 FCFA sur 30 jours. À la fin du cycle d'investissement, le système restitue automatiquement le capital investi de 3 000 FCFA.",
   },
   {
     question: "Comment gagner gratuitement?",
@@ -123,6 +123,6 @@ export const newsFaq = [
   {
     question: "Quel est le montant minimum de retrait ?",
     answer:
-      "Nos heures de retrait sont du lundi au vendredi, de 10h00 à 18h00. Vous pouvez demander un retrait à tout moment pendant cette période. Le montant minimum de retrait est de 1000 CFA.",
+      "Nos heures de retrait sont du lundi au vendredi, de 9 h à 17 h. Vous pouvez demander un retrait à tout moment pendant cette période. Le montant minimum de retrait est de 800 FCFA.",
   },
 ];
