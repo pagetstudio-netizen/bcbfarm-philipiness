@@ -192,6 +192,7 @@ async function main() {
       }
 
       const sourceCounts: Record<string, number> = {};
+      let destinationRowCount = 0;
       for (const table of sourceTables) {
         const columns = await getColumns(source, table);
         const primaryKey = await getPrimaryKeyColumns(source, table);
@@ -206,13 +207,15 @@ async function main() {
         const targetCount = await destinationCheck.query<{ count: string }>(
           `SELECT count(*)::text AS count FROM public.${quoteIdentifier(table)}`,
         );
-        if (Number(targetCount.rows[0].count) !== 0) {
-          throw new Error(`Supabase table ${table} is not empty; copy aborted without changes.`);
-        }
+        destinationRowCount += Number(targetCount.rows[0].count);
       }
 
       const copyOrder = await getCopyOrder(source, sourceTables);
-      console.log(`Preflight passed: ${sourceTables.length} tables, ${Object.values(sourceCounts).reduce((a, b) => a + b, 0)} source rows; Supabase is empty.`);
+      console.log(
+        `Preflight passed: ${sourceTables.length} tables, ` +
+        `${Object.values(sourceCounts).reduce((a, b) => a + b, 0)} source rows; ` +
+        `${destinationRowCount} existing Supabase rows will be replaced transactionally.`,
+      );
       console.log(`Copy order: ${copyOrder.join(" → ")}`);
       await destinationCheck.query("ROLLBACK");
       destinationTransactionStarted = false;
@@ -229,7 +232,12 @@ async function main() {
     try {
       await destination.query("BEGIN");
       try {
-        for (const table of await getCopyOrder(source, sourceTables)) {
+        const copyOrder = await getCopyOrder(source, sourceTables);
+        for (const table of [...copyOrder].reverse()) {
+          await destination.query(`DELETE FROM public.${quoteIdentifier(table)}`);
+        }
+
+        for (const table of copyOrder) {
           const sourceColumns = await getColumns(source, table);
           const destinationColumns = await getColumns(destination, table);
           const destinationByName = new Map(
