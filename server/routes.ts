@@ -1328,7 +1328,14 @@ export async function registerRoutes(
       }
 
       await clearSecurityRateLimits("password-change", clientKey, accountIdentifier);
-      res.json({ success: true, message: "Mot de passe modifie avec succes" });
+      await new Promise<void>((resolve, reject) => {
+        req.session.regenerate((error) => {
+          if (error) return reject(error);
+          req.session.userId = user.id;
+          req.session.save((saveError) => saveError ? reject(saveError) : resolve());
+        });
+      });
+      res.json({ success: true, message: "Mot de passe modifié. Les autres sessions ont été déconnectées." });
     } catch (error: any) {
       res.status(500).json({ message: error.message || "Erreur serveur" });
     }

@@ -1,6 +1,7 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 import pg from "pg";
 import * as schema from "@shared/schema";
+import { supabaseTlsOptions } from "./supabase-tls";
 
 const { Pool } = pg;
 
@@ -12,6 +13,8 @@ if (!databaseUrl) {
 
 export const pool = new Pool({
   connectionString: databaseUrl,
-  ssl: { rejectUnauthorized: false },
+  ssl: process.env.SUPABASE_DATABASE_URL
+    ? supabaseTlsOptions
+    : { rejectUnauthorized: true },
 });
 export const db = drizzle(pool, { schema });

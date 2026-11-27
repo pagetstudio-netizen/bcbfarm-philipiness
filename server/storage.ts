@@ -504,6 +504,7 @@ export class DatabaseStorage implements IStorage {
       safeData.adminPin = await hashAdminPin(safeData.adminPin);
     }
     const invalidatesSessions = [
+      "password",
       "adminPin",
       "isAdmin",
       "isSuperAdmin",

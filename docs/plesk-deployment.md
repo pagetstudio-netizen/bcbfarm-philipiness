@@ -46,8 +46,8 @@ Configurez les valeurs dans l’environnement Node.js de Plesk. Ne les mettez ni
 
 ### Accès administrateur
 
-- `ADMIN_PHONE` : téléphone du compte administrateur à gérer (valeur par défaut dans le code : `99935673`).
-- `ADMIN_PASSWORD` : nécessaire seulement pour créer le premier administrateur ou réinitialiser son mot de passe. Si défini, le démarrage le réapplique au compte correspondant.
+- `ADMIN_PHONE` : numéro du compte super-administrateur à gérer. En production, cette variable doit être configurée explicitement; aucun numéro de secours n'est utilisé.
+- `ADMIN_PASSWORD` : nécessaire pour créer le premier administrateur et peut réinitialiser le mot de passe d'un compte déjà administrateur. Le démarrage ne promeut jamais un compte utilisateur existant.
 - `ADMIN_PIN` : facultatif, pour configurer ou mettre à jour le code PIN administrateur.
 
 Utilisez le téléphone correspondant au compte administrateur existant afin d’éviter de créer un autre compte par erreur.
@@ -73,4 +73,6 @@ Activer HTTPS dans Plesk avant de configurer ces URLs : certains fournisseurs re
 
 Supabase est l'unique base de données de l'application, partagée par les déploiements Replit et Plesk. Plesk a son propre environnement d'exécution : configurez-y `SUPABASE_DATABASE_URL` avec la connexion au même projet Supabase. Il n'y a pas de seconde base Plesk à migrer.
 
-`TELEGRAM_CHAT_ID` est maintenant configuré dans les Secrets Replit; Plesk a son propre environnement, il faut donc y ajouter cette variable séparément pour activer Telegram. `ADMIN_PHONE`, `ADMIN_PASSWORD` et `ADMIN_PIN` ne sont actuellement pas présents dans les Secrets Replit : les configurer dans Plesk pour conserver l’accès administrateur. Ne jamais mettre leurs valeurs dans Git ni dans un fichier `.env` versionné.
+Le certificat racine Supabase est copié automatiquement dans `dist/certs/` pendant `npm run build` et utilisé pour vérifier l'identité du serveur. Inclure ce dossier `dist/certs/` dans le push GitHub avec le reste de `dist/`; aucune variable de certificat supplémentaire n'est requise dans Plesk.
+
+Plesk a son propre environnement : configurez-y les variables nécessaires, notamment `SUPABASE_DATABASE_URL`, `ADMIN_PHONE`, `ADMIN_PASSWORD` et `ADMIN_PIN` selon le mode de connexion souhaité. `ADMIN_PHONE` est obligatoire pour le provisionnement administrateur en production; si elle manque, les rôles existants restent inchangés et aucun numéro par défaut n'est promu. Ne jamais mettre les valeurs des variables secrètes dans Git ni dans un fichier `.env` versionné.

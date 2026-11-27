@@ -1,11 +1,12 @@
 import pg from "pg";
+import { supabaseTlsOptions } from "./supabase-tls";
 
 const { Pool } = pg;
 
 const url = process.env.SUPABASE_DATABASE_URL;
 if (!url) throw new Error("SUPABASE_DATABASE_URL manquant");
 
-const pool = new Pool({ connectionString: url, ssl: { rejectUnauthorized: false } });
+const pool = new Pool({ connectionString: url, ssl: supabaseTlsOptions });
 
 async function run() {
   const client = await pool.connect();

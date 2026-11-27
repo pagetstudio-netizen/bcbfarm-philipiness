@@ -8,7 +8,11 @@ import {
 import { INVITATION_TASK_DEFAULTS, INVITATION_TASK_KEY_PREFIX } from "./invitation-tasks";
 import bcrypt from "bcrypt";
 import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
-import { hashAdminPin, isBcryptHash, verifyAdminPin } from "./password-utils";
+import { hashAdminPin, isBcryptHash, verifyAdminPin, verifyPassword } from "./password-utils";
+import {
+  mayProvisionExistingAdmin,
+  resolveAdminBootstrapPhone,
+} from "./admin-bootstrap-policy";
 
 export async function seed() {
   console.log("Seeding database...");
@@ -125,59 +129,70 @@ export async function seed() {
     )
   `);
 
-  // Check if admin already exists. Keep a development fallback for existing
-  // installations, while allowing deployments to configure the admin phone
-  // through the secret store.
-  const adminPhone = process.env.ADMIN_PHONE || "99935673";
-  const existingAdmin = await db.select().from(users).where(eq(users.phone, adminPhone));
-  const adminPassword = process.env.ADMIN_PASSWORD;
-
-  const adminPin = process.env.ADMIN_PIN;
-
-  if (existingAdmin.length === 0) {
-    if (!adminPassword) {
-      console.warn("No administrator exists yet; set ADMIN_PASSWORD to provision the initial admin.");
-    } else {
-      const hashedPassword = await bcrypt.hash(adminPassword, 12);
-      await db.insert(users).values({
-        fullName: "Super Admin",
-        phone: adminPhone,
-        country: "TG",
-        password: hashedPassword,
-        referralCode: "ADMIN1",
-        balance: "0",
-        isAdmin: true,
-        isSuperAdmin: true,
-        adminPin: adminPin ? await hashAdminPin(adminPin) : null,
-      });
-      console.log("Super admin created");
-      if (adminPin) console.log("Super admin PIN configured");
-    }
+  // Never promote a predictable fallback account in production. Missing
+  // configuration must leave stored administrator roles unchanged.
+  const adminPhone = resolveAdminBootstrapPhone(process.env.ADMIN_PHONE, process.env.NODE_ENV);
+  if (!adminPhone) {
+    console.warn("ADMIN_PHONE is required for production administrator provisioning; existing roles were left unchanged.");
   } else {
-    // Always update admin flags; also update password and PIN if env vars are set
-    const updateData: any = { country: "TG", isAdmin: true, isSuperAdmin: true };
-    let adminPinChanged = false;
-    if (adminPassword) {
-      updateData.password = await bcrypt.hash(adminPassword, 12);
-      console.log("Super admin password updated");
-    }
-    if (adminPin) {
-      const storedPinMatches = existingAdmin[0].adminPin
-        ? await verifyAdminPin(adminPin, existingAdmin[0].adminPin)
-        : false;
-      if (!storedPinMatches) {
-        updateData.adminPin = await hashAdminPin(adminPin);
-        adminPinChanged = true;
-        console.log("Super admin PIN updated");
+    const existingAdmin = await db.select().from(users).where(eq(users.phone, adminPhone));
+    const adminPassword = process.env.ADMIN_PASSWORD;
+    const adminPin = process.env.ADMIN_PIN;
+
+    if (existingAdmin.length === 0) {
+      if (!adminPassword) {
+        console.warn("No administrator exists yet; set ADMIN_PASSWORD to provision the initial admin.");
+      } else {
+        const hashedPassword = await bcrypt.hash(adminPassword, 12);
+        await db.insert(users).values({
+          fullName: "Super Admin",
+          phone: adminPhone,
+          country: "TG",
+          password: hashedPassword,
+          referralCode: "ADMIN1",
+          balance: "0",
+          isAdmin: true,
+          isSuperAdmin: true,
+          adminPin: adminPin ? await hashAdminPin(adminPin) : null,
+        });
+        console.log("Super admin created");
+        if (adminPin) console.log("Super admin PIN configured");
       }
+    } else if (!mayProvisionExistingAdmin(existingAdmin[0])) {
+      console.warn("ADMIN_PHONE matches a non-admin account; startup left its role and credentials unchanged.");
+    } else {
+      const updateData: any = { country: "TG" };
+      let adminPasswordChanged = false;
+      let adminPinChanged = false;
+      if (adminPassword) {
+        const passwordMatches = isBcryptHash(existingAdmin[0].password)
+          && await verifyPassword(adminPassword, existingAdmin[0].password);
+        if (!passwordMatches) {
+          updateData.password = await bcrypt.hash(adminPassword, 12);
+          adminPasswordChanged = true;
+          console.log("Super admin password updated");
+        }
+      }
+      if (adminPin) {
+        const storedPinMatches = existingAdmin[0].adminPin
+          ? await verifyAdminPin(adminPin, existingAdmin[0].adminPin)
+          : false;
+        if (!storedPinMatches) {
+          updateData.adminPin = await hashAdminPin(adminPin);
+          adminPinChanged = true;
+          console.log("Super admin PIN updated");
+        }
+      }
+      await db.update(users)
+        .set(updateData)
+        .where(eq(users.phone, adminPhone));
+      if (adminPinChanged || adminPasswordChanged) {
+        await db.execute(sql`DELETE FROM "session" WHERE sess->>'userId' = ${String(existingAdmin[0].id)}`);
+      }
+      console.log(existingAdmin[0].isSuperAdmin || adminPassword
+        ? "Super admin access verified"
+        : "Administrator access preserved");
     }
-    await db.update(users)
-      .set(updateData)
-      .where(eq(users.phone, adminPhone));
-    if (adminPinChanged) {
-      await db.execute(sql`DELETE FROM "session" WHERE sess->>'userId' = ${String(existingAdmin[0].id)}`);
-    }
-    console.log("Super admin access verified");
   }
 
   const configuredPins = await db.select({ id: users.id, adminPin: users.adminPin })

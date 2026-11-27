@@ -1,4 +1,5 @@
 import pg from "pg";
+import { supabaseTlsOptions } from "./supabase-tls";
 const { Pool } = pg;
 
 const url = process.env.SUPABASE_DATABASE_URL;
@@ -8,7 +9,7 @@ if (process.env.ALLOW_SUPABASE_SCHEMA_DELETION !== "YES") {
     "Opération bloquée : ce script supprime des colonnes Supabase. Après sauvegarde et revue, définissez ALLOW_SUPABASE_SCHEMA_DELETION=YES pour l'exécuter explicitement.",
   );
 }
-const pool = new Pool({ connectionString: url, ssl: { rejectUnauthorized: false } });
+const pool = new Pool({ connectionString: url, ssl: supabaseTlsOptions });
 
 async function fix() {
   const client = await pool.connect();

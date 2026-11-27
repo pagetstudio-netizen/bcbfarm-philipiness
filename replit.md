@@ -116,7 +116,7 @@ npm run build        # production build
 The separate `artifacts/mockup-sandbox` design preview is not required to run the application. Its dependency setup is independent and was not restored as part of the main app setup.
 
 ### Initial administrator
-The initial administrator is created only when `ADMIN_PASSWORD` is configured as a secret. Existing administrator records are preserved and are not reset during startup.
+In production, `ADMIN_PHONE` must be explicitly configured before administrator provisioning; no hardcoded phone fallback is promoted. If it is absent, startup leaves stored administrator roles unchanged. A missing administrator is created only when `ADMIN_PASSWORD` is configured as a secret. Existing accounts are never promoted by startup, and a non-admin account matching `ADMIN_PHONE` is left unchanged. Password changes revoke other sessions.
 
 ### Workflow
 The "Start application" workflow runs `npm run dev` and serves the app on port 5000 (mapped to external port 80).

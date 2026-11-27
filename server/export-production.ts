@@ -1,4 +1,5 @@
 import pg from "pg";
+import { supabaseTlsOptions } from "./supabase-tls";
 
 const { Pool } = pg;
 
@@ -9,7 +10,7 @@ if (!SUPABASE_URL) {
   process.exit(1);
 }
 
-const supabasePool = new Pool({ connectionString: SUPABASE_URL });
+const supabasePool = new Pool({ connectionString: SUPABASE_URL, ssl: supabaseTlsOptions });
 
 async function run() {
   const result = await supabasePool.query("SELECT COUNT(*) FROM users");

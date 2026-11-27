@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import pg from "pg";
+import { supabaseTlsOptions } from "./supabase-tls";
 
 const { Pool } = pg;
 const sourceUrl = process.env.DATABASE_URL;
@@ -44,7 +45,7 @@ if (sourceAddress.host === destinationAddress.host && sourceAddress.pathname ===
 const sourcePool = new Pool({ connectionString: sourceUrl });
 const destinationPool = new Pool({
   connectionString: destinationUrl,
-  ssl: { rejectUnauthorized: false },
+  ssl: supabaseTlsOptions,
 });
 
 type ColumnInfo = { column_name: string; udt_name: string };

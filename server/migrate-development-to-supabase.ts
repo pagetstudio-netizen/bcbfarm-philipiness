@@ -1,8 +1,15 @@
 import pg from "pg";
+import { supabaseTlsOptions } from "./supabase-tls";
 
 const { Pool } = pg;
 const sourceUrl = process.env.DATABASE_URL;
 const destinationUrl = process.env.SUPABASE_DATABASE_URL;
+
+if (process.env.CONFIRM_SUPABASE_DATA_MIGRATION !== "YES") {
+  throw new Error(
+    "Migration blocked: set CONFIRM_SUPABASE_DATA_MIGRATION=YES after reviewing the source and destination.",
+  );
+}
 
 if (!sourceUrl || !destinationUrl) {
   throw new Error("DATABASE_URL and SUPABASE_DATABASE_URL are required.");
@@ -42,7 +49,7 @@ type ColumnInfo = { column_name: string; udt_name: string };
 const sourcePool = new Pool({ connectionString: sourceUrl });
 const destinationPool = new Pool({
   connectionString: destinationUrl,
-  ssl: { rejectUnauthorized: false },
+  ssl: supabaseTlsOptions,
 });
 
 function quoteIdentifier(value: string) {

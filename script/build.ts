@@ -1,6 +1,6 @@
 import { build as esbuild } from "esbuild";
 import { build as viteBuild } from "vite";
-import { rm, readFile } from "fs/promises";
+import { copyFile, mkdir, rm, readFile } from "fs/promises";
 
 // server deps to bundle to reduce openat(2) syscalls
 // which helps cold start times
@@ -60,6 +60,12 @@ async function buildAll() {
     external: externals,
     logLevel: "info",
   });
+
+  await mkdir("dist/certs", { recursive: true });
+  await copyFile(
+    "server/certs/supabase-root-ca.crt",
+    "dist/certs/supabase-root-ca.crt",
+  );
 }
 
 buildAll().catch((err) => {

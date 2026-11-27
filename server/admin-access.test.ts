@@ -58,6 +58,7 @@ test("non-super admins can manage the admin tabs except settings", () => {
 test("current administrator deposit approval permissions stay unchanged", () => {
   assert.equal(canNonSuperAdminAccessAdminRoute("POST", "/api/admin/deposits/18/approve"), true);
   assert.equal(canNonSuperAdminAccessAdminRoute("POST", "/api/admin/deposits/18/reject"), true);
+  assert.equal(canNonSuperAdminAccessAdminRoute("POST", "/api/admin/users/18/balance"), true);
   assert.equal(canNonSuperAdminAccessAdminRoute("POST", "/api/admin/users/18/toggle-admin"), false);
   assert.equal(canNonSuperAdminAccessAdminRoute("POST", "/api/admin/users/18/toggle-super-admin"), false);
 });
