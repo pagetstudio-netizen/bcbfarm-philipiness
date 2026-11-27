@@ -17,13 +17,7 @@ Le serveur écoute sur `PORT` fourni par Plesk. Ne pas fixer le port dans le cod
 ## Première installation et mises à jour
 
 1. Connecter le dépôt GitHub à Plesk et vérifier que la branche déployée est la bonne.
-2. Installer les dépendances de production depuis le répertoire qui contient `package.json` :
-
-   ```bash
-   npm ci --omit=dev --workspaces=false --no-audit --no-fund
-   ```
-
-   Cette commande suit `package-lock.json` sans installer l’espace de prévisualisation `artifacts/mockup-sandbox`. Si le bouton **NPM Install** de Plesk échoue, exécuter cette commande dans le terminal SSH de Plesk, dans l’application root.
+2. Dans l’interface Plesk, ouvrir **Node.js**, sélectionner une version Node 20 LTS compatible, puis cliquer sur **NPM Install**. Si l’installation échoue encore avec une erreur interne de npm et qu’aucun terminal n’est disponible, demander à l’hébergeur de vérifier/réparer npm et son cache pour l’utilisateur du domaine.
 3. Avant chaque push contenant des changements d’application, exécuter localement :
 
    ```bash
