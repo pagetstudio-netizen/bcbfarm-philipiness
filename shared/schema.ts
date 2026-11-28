@@ -423,15 +423,17 @@ export const registerSchema = z.object({
   phone: phoneNumberSchema,
   country: z.string().trim().regex(/^[A-Z]{2,3}$/, "Pays invalide"),
   password: z.string().min(6, "Le mot de passe doit avoir au moins 6 caractères"),
+  confirmPassword: z.string().min(1, "Confirmez votre mot de passe"),
   invitationCode: z.string().optional(),
+}).refine((data) => data.password === data.confirmPassword, {
+  message: "Les mots de passe ne correspondent pas.",
+  path: ["confirmPassword"],
 });
 
 export const loginSchema = z.object({
   phone: phoneNumberSchema,
   country: z.string().trim().regex(/^[A-Z]{2,3}$/, "Pays invalide"),
   password: z.string().min(1, "Le mot de passe est requis"),
-  captchaChallengeId: z.string().min(1).max(100),
-  captchaCode: z.string().regex(/^\d{4}$/, "Saisissez les quatre chiffres affichés."),
 });
 
 export const depositSchema = z.object({

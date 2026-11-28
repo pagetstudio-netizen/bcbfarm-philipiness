@@ -11,12 +11,12 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useAuth } from "@/lib/auth";
 import { formatCurrency } from "@/lib/countries";
-import { Search, Check, X, LogOut, Loader2, ArrowDownCircle, ArrowUpCircle, History, RefreshCw, Users } from "lucide-react";
+import { Search, Check, X, LogOut, Loader2, ArrowDownCircle, ArrowUpCircle, History, RefreshCw, Users, MessageSquare } from "lucide-react";
 import type { Deposit, Withdrawal } from "@shared/schema";
 import EmptyState from "@/components/empty-state";
 
 interface DepositWithUser extends Deposit {
-  user: { id: number; fullName: string; phone: string; country: string; isPromoter: boolean };
+  user: { id: number; fullName: string; phone: string; country: string; email?: string | null; isPromoter: boolean };
 }
 interface WithdrawalWithUser extends Withdrawal {
   user: { id: number; fullName: string; phone: string; country: string; isPromoter: boolean };
@@ -140,6 +140,7 @@ export default function BankerPage() {
       d.user.phone.includes(q) ||
       d.accountNumber.includes(q) ||
       (d.reference && d.reference.toLowerCase().includes(q)) ||
+      (d.paymentMessage && d.paymentMessage.toLowerCase().includes(q)) ||
       String(d.id).includes(q)
     );
   };
@@ -182,6 +183,7 @@ export default function BankerPage() {
         item.accountNumber.includes(q) ||
         String(item.id).includes(q) ||
         (item.reference && item.reference.toLowerCase().includes(q)) ||
+        (item.paymentMessage && item.paymentMessage.toLowerCase().includes(q)) ||
         (item.accountName && item.accountName.toLowerCase().includes(q))
       );
     });
@@ -318,6 +320,7 @@ export default function BankerPage() {
                         <div>
                           <p className="font-semibold text-foreground">{deposit.user.fullName}</p>
                           <p className="text-sm text-muted-foreground">{deposit.user.phone} · {deposit.user.country}</p>
+                          {deposit.user.email && <p className="text-sm text-muted-foreground">{deposit.user.email}</p>}
                           {deposit.user.isPromoter && <Badge className="text-xs mt-1">Promoteur</Badge>}
                         </div>
                         <StatusBadge status={deposit.status} />
@@ -337,14 +340,24 @@ export default function BankerPage() {
                           <p className="font-mono font-medium">{deposit.accountNumber}</p>
                         </div>
                         <div>
-                          <p className="text-muted-foreground text-xs">Référence</p>
-                          <p className="font-mono text-sm">{deposit.reference || "—"}</p>
+                          <p className="text-muted-foreground text-xs">Référence / ID transaction</p>
+                          <p className="font-mono text-sm break-all">{deposit.reference?.trim() || "—"}</p>
                         </div>
                         <div className="col-span-2">
                           <p className="text-muted-foreground text-xs">Date</p>
                           <p className="text-sm">{new Date(deposit.createdAt).toLocaleString("fr-FR")}</p>
                         </div>
                       </div>
+
+                      {deposit.paymentMessage?.trim() && (
+                        <div className="mb-3 rounded-lg bg-orange-50 dark:bg-orange-950 p-3">
+                          <div className="flex items-center gap-1 mb-1">
+                            <MessageSquare className="w-3.5 h-3.5 text-orange-600" />
+                            <p className="text-xs font-medium text-orange-600">Message de paiement reçu</p>
+                          </div>
+                          <p className="text-sm text-foreground whitespace-pre-wrap break-words">{deposit.paymentMessage}</p>
+                        </div>
+                      )}
 
                       {deposit.status === "pending" && (
                         <div className="flex gap-2">

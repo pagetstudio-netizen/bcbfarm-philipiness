@@ -9,17 +9,14 @@ interface AuthContextType {
     phone: string,
     country: string,
     password: string,
-    captchaChallengeId: string,
-    captchaCode: string,
   ) => Promise<void>;
   register: (data: {
     fullName: string;
     phone: string;
     country: string;
     password: string;
+    confirmPassword: string;
     invitationCode?: string;
-    captchaChallengeId: string;
-    captchaCode: string;
   }) => Promise<void>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
@@ -55,15 +52,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     phone: string,
     country: string,
     password: string,
-    captchaChallengeId: string,
-    captchaCode: string,
   ) => {
     const response = await apiRequest("POST", "/api/auth/login", {
       phone,
       country,
       password,
-      captchaChallengeId,
-      captchaCode,
     });
     const data = await response.json();
     if (!response.ok) {
@@ -77,9 +70,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     phone: string;
     country: string;
     password: string;
+    confirmPassword: string;
     invitationCode?: string;
-    captchaChallengeId: string;
-    captchaCode: string;
   }) => {
     const response = await apiRequest("POST", "/api/auth/register", data);
     const result = await response.json();

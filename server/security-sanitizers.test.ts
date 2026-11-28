@@ -35,6 +35,19 @@ test("deposit responses omit provider credentials", () => {
   assert.equal("clapaySignature" in response, false);
 });
 
+test("deposit review responses retain the payer reference and confirmation message", () => {
+  const response = sanitizeDepositForClient({
+    id: 43,
+    reference: "TX-12345",
+    paymentMessage: "Paiement envoyé avec succès",
+    sendavapayToken: "private-token",
+  });
+
+  assert.equal(response.reference, "TX-12345");
+  assert.equal(response.paymentMessage, "Paiement envoyé avec succès");
+  assert.equal("sendavapayToken" in response, false);
+});
+
 test("withdrawal responses omit provider signatures", () => {
   const response = sanitizeWithdrawalForClient({
     id: 19,

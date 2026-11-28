@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { useLocation, useSearch } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -13,7 +13,6 @@ import { getReferralCodeFromHash, PENDING_REFERRAL_STORAGE_KEY } from "@/lib/ref
 import { ChevronDown, Loader2 } from "lucide-react";
 import phoneFieldIcon from "@assets/phone_1793195291747.png";
 import passwordFieldIcon from "@assets/password_1793195291656.png";
-import verificationFieldIcon from "@assets/fill_1793195291771.png";
 import invitationFieldIcon from "@assets/vip_(1)_1793195291791.png";
 import { normalizeBeninPhone } from "@shared/phone";
 
@@ -21,12 +20,17 @@ const registerSchema = z.object({
   phone: z.string().min(8, "Numéro de téléphone invalide"),
   country: z.string().min(2, "Sélectionnez un pays"),
   password: z.string().min(6, "Au moins 6 caractères"),
-  verificationCode: z.string().regex(/^\d{4}$/, "Saisissez les 4 chiffres affichés."),
+  confirmPassword: z.string().min(1, "Confirmez votre mot de passe"),
   invitationCode: z.string().optional(),
-}).refine((data) => data.country.toUpperCase() !== "BJ" || normalizeBeninPhone(data.phone) !== null, {
-  message: "Au Bénin, saisissez 8 chiffres locaux ou 01 suivi de 8 chiffres.",
-  path: ["phone"],
-});
+})
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Les mots de passe ne correspondent pas.",
+    path: ["confirmPassword"],
+  })
+  .refine((data) => data.country.toUpperCase() !== "BJ" || normalizeBeninPhone(data.phone) !== null, {
+    message: "Au Bénin, saisissez 8 chiffres locaux ou 01 suivi de 8 chiffres.",
+    path: ["phone"],
+  });
 
 type RegisterForm = z.infer<typeof registerSchema>;
 
@@ -37,12 +41,6 @@ export default function RegisterPage() {
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const [countryModalOpen, setCountryModalOpen] = useState(false);
-  const [captchaChallengeId, setCaptchaChallengeId] = useState("");
-  const [captchaImageUrl, setCaptchaImageUrl] = useState("");
-  const [captchaLoading, setCaptchaLoading] = useState(true);
-  const [captchaError, setCaptchaError] = useState("");
-  const [captchaRefreshKey, setCaptchaRefreshKey] = useState(0);
-  const currentCaptchaUrl = useRef<string | null>(null);
 
   const params = new URLSearchParams(searchString);
   // Keep accepting legacy invitation links that placed a second "?" before code.
@@ -68,7 +66,7 @@ export default function RegisterPage() {
       phone: "",
       country: "",
       password: "",
-      verificationCode: "",
+      confirmPassword: "",
       invitationCode: refCode,
     },
   });
@@ -112,62 +110,6 @@ export default function RegisterPage() {
     return null;
   })();
 
-  useEffect(() => {
-    let cancelled = false;
-    setCaptchaLoading(true);
-    setCaptchaError("");
-    setCaptchaChallengeId("");
-
-    async function loadCaptcha() {
-      try {
-        const response = await fetch("/api/auth/register-captcha", {
-          credentials: "include",
-          cache: "no-store",
-        });
-        if (!response.ok) {
-          const result = await response.json().catch(() => ({}));
-          throw new Error(result.message || "Le code de vérification est indisponible.");
-        }
-
-        const challengeId = response.headers.get("X-Registration-Captcha-Id");
-        if (!challengeId) throw new Error("Impossible de charger le code de vérification.");
-
-        const image = await response.blob();
-        const imageUrl = URL.createObjectURL(image);
-        if (cancelled) {
-          URL.revokeObjectURL(imageUrl);
-          return;
-        }
-
-        if (currentCaptchaUrl.current) URL.revokeObjectURL(currentCaptchaUrl.current);
-        currentCaptchaUrl.current = imageUrl;
-        setCaptchaImageUrl(imageUrl);
-        setCaptchaChallengeId(challengeId);
-        form.setValue("verificationCode", "");
-      } catch (error) {
-        if (!cancelled) {
-          setCaptchaError(error instanceof Error ? error.message : "Impossible de charger le code.");
-        }
-      } finally {
-        if (!cancelled) setCaptchaLoading(false);
-      }
-    }
-
-    void loadCaptcha();
-    return () => {
-      cancelled = true;
-    };
-  }, [captchaRefreshKey]);
-
-  useEffect(() => () => {
-    if (currentCaptchaUrl.current) URL.revokeObjectURL(currentCaptchaUrl.current);
-  }, []);
-
-  function refreshCaptcha() {
-    form.setValue("verificationCode", "");
-    setCaptchaRefreshKey((key) => key + 1);
-  }
-
   async function onSubmit(data: RegisterForm) {
     const phone = data.country.toUpperCase() === "BJ"
       ? normalizeBeninPhone(data.phone)
@@ -176,11 +118,6 @@ export default function RegisterPage() {
       form.setError("phone", { message: "Au Bénin, saisissez 8 chiffres locaux ou 01 suivi de 8 chiffres." });
       return;
     }
-    if (!captchaChallengeId) {
-      form.setError("verificationCode", { message: "Actualisez le code de vérification puis réessayez." });
-      return;
-    }
-
     setIsLoading(true);
     try {
       await register({
@@ -188,15 +125,13 @@ export default function RegisterPage() {
         phone,
         country: data.country,
         password: data.password,
+        confirmPassword: data.confirmPassword,
         invitationCode: data.invitationCode,
-        captchaChallengeId,
-        captchaCode: data.verificationCode,
       });
       toast({ title: "Inscription réussie", description: "Votre inscription est terminée. Bienvenue chez BCB Farm !" });
       navigate("/");
     } catch (error: any) {
       toast({ title: "Erreur d'inscription", description: error.message || "Une erreur est survenue", variant: "destructive" });
-      refreshCaptcha();
     } finally {
       setIsLoading(false);
     }
@@ -272,48 +207,24 @@ export default function RegisterPage() {
           </div>
           {form.formState.errors.password && <p className="auth-error">{form.formState.errors.password.message}</p>}
 
-          <div className="auth-field auth-field-stacked auth-verification-field">
+          <div className="auth-field auth-field-stacked auth-password-field">
             <div className="auth-field-heading">
-              <img className="auth-verification-icon auth-field-icon auth-gold-icon" src={verificationFieldIcon} alt="" aria-hidden="true" />
-              <span className="auth-field-caption">Code</span>
+              <img className="auth-leading-icon auth-field-icon auth-gold-icon" src={passwordFieldIcon} alt="" aria-hidden="true" />
+              <span className="auth-field-caption">Confirmer le mot de passe</span>
             </div>
-            <div className="auth-field-input-row auth-verification-row">
+            <div className="auth-field-input-row">
               <input
-                {...form.register("verificationCode")}
-                type="text"
-                inputMode="numeric"
-                maxLength={4}
-                autoComplete="off"
-                placeholder="Code de vérification"
-                aria-label="Code de vérification"
-                aria-invalid={Boolean(form.formState.errors.verificationCode)}
-                data-testid="input-verification-code"
+                {...form.register("confirmPassword")}
+                type="password"
+                autoComplete="new-password"
+                placeholder="Confirmer le mot de passe"
+                aria-label="Confirmer le mot de passe"
+                aria-invalid={Boolean(form.formState.errors.confirmPassword)}
+                data-testid="input-confirm-password"
               />
-              <button
-                type="button"
-                className="auth-visual-code"
-                onClick={refreshCaptcha}
-                disabled={captchaLoading}
-                aria-label="Actualiser le code de vérification"
-                aria-busy={captchaLoading}
-                data-testid="button-refresh-captcha"
-              >
-                {captchaImageUrl
-                  ? <img src={captchaImageUrl} alt="" aria-hidden="true" />
-                  : <span>{captchaLoading ? "…" : "Actualiser"}</span>}
-              </button>
             </div>
           </div>
-          {(form.formState.errors.verificationCode || captchaError) && (
-            <p className="auth-error">
-              {form.formState.errors.verificationCode?.message || captchaError}
-              {captchaError && (
-                <button type="button" className="auth-captcha-retry" onClick={refreshCaptcha}>
-                  Réessayer
-                </button>
-              )}
-            </p>
-          )}
+          {form.formState.errors.confirmPassword && <p className="auth-error">{form.formState.errors.confirmPassword.message}</p>}
 
           <div className="auth-field auth-field-stacked auth-invitation-field">
             <div className="auth-field-heading">
@@ -331,7 +242,7 @@ export default function RegisterPage() {
           </div>
         </div>
 
-        <button type="submit" disabled={isLoading || captchaLoading || !captchaChallengeId} className="auth-submit" data-testid="button-register">
+        <button type="submit" disabled={isLoading} className="auth-submit" data-testid="button-register">
           {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : "S’inscrire"}
         </button>
         <p className="auth-switch-copy">

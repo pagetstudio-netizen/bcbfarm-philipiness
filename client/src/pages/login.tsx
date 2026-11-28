@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -12,13 +12,11 @@ import { CountrySelector } from "@/components/country-selector";
 import { ChevronDown, Loader2 } from "lucide-react";
 import phoneFieldIcon from "@assets/phone_1793195291747.png";
 import passwordFieldIcon from "@assets/password_1793195291656.png";
-import verificationFieldIcon from "@assets/fill_1793195291771.png";
 
 const loginSchema = z.object({
   phone: z.string().min(8, "Numéro de téléphone invalide"),
   country: z.string().min(2, "Sélectionnez un pays"),
   password: z.string().min(1, "Le mot de passe est requis"),
-  verificationCode: z.string().regex(/^\d{4}$/, "Saisissez les 4 chiffres affichés."),
 });
 
 type LoginForm = z.infer<typeof loginSchema>;
@@ -29,12 +27,6 @@ export default function LoginPage() {
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const [countryModalOpen, setCountryModalOpen] = useState(false);
-  const [captchaChallengeId, setCaptchaChallengeId] = useState("");
-  const [captchaImageUrl, setCaptchaImageUrl] = useState("");
-  const [captchaLoading, setCaptchaLoading] = useState(true);
-  const [captchaError, setCaptchaError] = useState("");
-  const [captchaRefreshKey, setCaptchaRefreshKey] = useState(0);
-  const currentCaptchaUrl = useRef<string | null>(null);
 
   const form = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
@@ -42,7 +34,6 @@ export default function LoginPage() {
       phone: "",
       country: "",
       password: "",
-      verificationCode: "",
     },
   });
 
@@ -57,68 +48,6 @@ export default function LoginPage() {
     localStorage.removeItem("doosan_credentials");
     localStorage.removeItem("doosan_login_preferences");
   }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    setCaptchaLoading(true);
-    setCaptchaError("");
-    setCaptchaChallengeId("");
-    setCaptchaImageUrl("");
-    if (currentCaptchaUrl.current) {
-      URL.revokeObjectURL(currentCaptchaUrl.current);
-      currentCaptchaUrl.current = null;
-    }
-
-    async function loadCaptcha() {
-      try {
-        const response = await fetch("/api/auth/login-captcha", {
-          credentials: "include",
-          cache: "no-store",
-        });
-        if (!response.ok) {
-          const result = await response.json().catch(() => ({}));
-          throw new Error(result.message || "Le code de vérification est indisponible.");
-        }
-
-        const challengeId = response.headers.get("X-Login-Captcha-Id");
-        if (!challengeId) throw new Error("Impossible de charger le code de vérification.");
-
-        const image = await response.blob();
-        const imageUrl = URL.createObjectURL(image);
-        if (cancelled) {
-          URL.revokeObjectURL(imageUrl);
-          return;
-        }
-
-        if (currentCaptchaUrl.current) URL.revokeObjectURL(currentCaptchaUrl.current);
-        currentCaptchaUrl.current = imageUrl;
-        setCaptchaImageUrl(imageUrl);
-        setCaptchaChallengeId(challengeId);
-        form.setValue("verificationCode", "");
-      } catch (error) {
-        if (!cancelled) {
-          setCaptchaError(error instanceof Error ? error.message : "Impossible de charger le code.");
-        }
-      } finally {
-        if (!cancelled) setCaptchaLoading(false);
-      }
-    }
-
-    void loadCaptcha();
-    return () => {
-      cancelled = true;
-    };
-  }, [captchaRefreshKey]);
-
-  useEffect(() => () => {
-    if (currentCaptchaUrl.current) URL.revokeObjectURL(currentCaptchaUrl.current);
-  }, []);
-
-  function refreshCaptcha() {
-    form.setValue("verificationCode", "");
-    form.clearErrors("verificationCode");
-    setCaptchaRefreshKey((key) => key + 1);
-  }
 
   useEffect(() => {
     if (!apiCountries || apiCountries.length === 0) return;
@@ -148,18 +77,12 @@ export default function LoginPage() {
   })();
 
   async function onSubmit(data: LoginForm) {
-    if (!captchaChallengeId) {
-      form.setError("verificationCode", { message: "Actualisez le code de vérification puis réessayez." });
-      return;
-    }
-
     setIsLoading(true);
     try {
-      await login(data.phone, data.country, data.password, captchaChallengeId, data.verificationCode);
+      await login(data.phone, data.country, data.password);
       navigate("/");
     } catch (error: any) {
       toast({ title: "Erreur de connexion", description: error.message || "Vérifiez vos informations", variant: "destructive" });
-      refreshCaptcha();
     } finally {
       setIsLoading(false);
     }
@@ -226,53 +149,11 @@ export default function LoginPage() {
           </div>
           {form.formState.errors.password && <p className="auth-error">{form.formState.errors.password.message}</p>}
 
-          <div className="auth-field auth-field-stacked auth-verification-field">
-            <div className="auth-field-heading">
-              <img className="auth-verification-icon auth-field-icon auth-gold-icon" src={verificationFieldIcon} alt="" aria-hidden="true" />
-              <span className="auth-field-caption">Code</span>
-            </div>
-            <div className="auth-field-input-row auth-verification-row">
-              <input
-                {...form.register("verificationCode")}
-                type="text"
-                inputMode="numeric"
-                maxLength={4}
-                autoComplete="off"
-                placeholder="Saisir le code"
-                aria-label="Code de vérification"
-                aria-invalid={Boolean(form.formState.errors.verificationCode)}
-                data-testid="input-login-verification-code"
-              />
-              <button
-                type="button"
-                className="auth-visual-code"
-                onClick={refreshCaptcha}
-                disabled={captchaLoading}
-                aria-label="Actualiser le code de vérification"
-                aria-busy={captchaLoading}
-                data-testid="button-refresh-login-captcha"
-              >
-                {captchaImageUrl
-                  ? <img src={captchaImageUrl} alt="" aria-hidden="true" />
-                  : <span>{captchaLoading ? "…" : "Actualiser"}</span>}
-              </button>
-            </div>
-          </div>
-          {(form.formState.errors.verificationCode || captchaError) && (
-            <p className="auth-error">
-              {form.formState.errors.verificationCode?.message || captchaError}
-              {captchaError && (
-                <button type="button" className="auth-captcha-retry" onClick={refreshCaptcha}>
-                  Réessayer
-                </button>
-              )}
-            </p>
-          )}
         </div>
 
         <button
           type="submit"
-          disabled={isLoading || captchaLoading || !captchaChallengeId}
+          disabled={isLoading}
           className="auth-submit"
           data-testid="button-login"
         >

@@ -175,7 +175,8 @@ import { validateDepositResubmission } from "./deposit-resubmission-validation";
 import { invitationTaskUpdateSchema } from "./task-admin-validation";
 import { validateManualDepositProof } from "./manual-deposit-validation";
 import { normalizePaymentDestination } from "./payment-destination";
-import { registrationCaptchaService } from "./registration-captcha";
+import { authSubmissionRateLimiter } from "./auth-submission-rate-limit";
+import { getSessionPolicy } from "./session-policy";
 import express from "express";
 
 // --- Brute-force protection (in-memory) ---
@@ -615,8 +616,6 @@ declare module "express-session" {
   interface SessionData {
     userId: number;
     adminPinVerifiedForUserId?: number;
-    registrationCaptchaId?: string;
-    loginCaptchaId?: string;
     sendavapayOtpFlows?: Record<string, string>;
   }
 }
@@ -624,6 +623,7 @@ declare module "express-session" {
 const PgSession = ConnectPgSimple(session);
 const sessionDatabaseUrl = databaseUrl;
 const sessionSecret = process.env.SESSION_SECRET;
+const sessionPolicy = getSessionPolicy(process.env.NODE_ENV === "production");
 
 if (!sessionDatabaseUrl) {
   throw new Error("SUPABASE_DATABASE_URL or DATABASE_URL is not configured for session storage.");
@@ -760,7 +760,10 @@ function paymentUserSummary(user: User) {
 function sanitizeDepositReview(deposit: Deposit & { user: User }) {
   return {
     ...sanitizeDepositForClient(deposit),
-    user: paymentUserSummary(deposit.user),
+    user: {
+      ...paymentUserSummary(deposit.user),
+      email: deposit.user.email,
+    },
   };
 }
 
@@ -857,17 +860,14 @@ export async function registerRoutes(
         pool,
         tableName: "session",
         createTableIfMissing: true,
+        ttl: sessionPolicy.storeTtlSeconds,
         pruneSessionInterval: 60 * 60,
       }),
        secret: sessionSecret as string,
       resave: false,
       saveUninitialized: false,
-      cookie: {
-        secure: process.env.NODE_ENV === "production",
-        httpOnly: true,
-        maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
-        sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
-      },
+      rolling: sessionPolicy.rolling,
+      cookie: sessionPolicy.cookie,
     })
   );
 
@@ -973,50 +973,6 @@ export async function registerRoutes(
   });
 
   // Auth routes
-  app.get("/api/auth/register-captcha", (req, res) => {
-    registrationCaptchaService.invalidate(req.session.registrationCaptchaId);
-    const clientKey = req.ip || getClientKey(req);
-    const challenge = registrationCaptchaService.issue(req.sessionID, clientKey);
-    if (!challenge.ok) {
-      res.setHeader("Retry-After", String(challenge.retryAfterSeconds));
-      return res.status(429).json({ message: "Trop de demandes de code. Réessayez dans quelques minutes." });
-    }
-
-    req.session.registrationCaptchaId = challenge.challengeId;
-    res
-      .status(200)
-      .set({
-        "Cache-Control": "no-store, no-cache, must-revalidate, private",
-        "Content-Type": "image/svg+xml; charset=utf-8",
-        "Pragma": "no-cache",
-        "X-Content-Type-Options": "nosniff",
-        "X-Registration-Captcha-Id": challenge.challengeId,
-      })
-      .send(challenge.svg);
-  });
-
-  app.get("/api/auth/login-captcha", (req, res) => {
-    registrationCaptchaService.invalidate(req.session.loginCaptchaId);
-    const clientKey = req.ip || getClientKey(req);
-    const challenge = registrationCaptchaService.issue(req.sessionID, clientKey);
-    if (!challenge.ok) {
-      res.setHeader("Retry-After", String(challenge.retryAfterSeconds));
-      return res.status(429).json({ message: "Trop de demandes de code. Réessayez dans quelques minutes." });
-    }
-
-    req.session.loginCaptchaId = challenge.challengeId;
-    res
-      .status(200)
-      .set({
-        "Cache-Control": "no-store, no-cache, must-revalidate, private",
-        "Content-Type": "image/svg+xml; charset=utf-8",
-        "Pragma": "no-cache",
-        "X-Content-Type-Options": "nosniff",
-        "X-Login-Captcha-Id": challenge.challengeId,
-      })
-      .send(challenge.svg);
-  });
-
   app.post("/api/auth/register", async (req, res) => {
     try {
       const requestBody = req.body && typeof req.body === "object"
@@ -1027,7 +983,7 @@ export async function registerRoutes(
         requestBody.phone,
         requestBody.country,
       );
-      const registrationLimit = registrationCaptchaService.recordRegistrationSubmission(clientKey);
+      const registrationLimit = authSubmissionRateLimiter.recordRegistrationSubmission(clientKey);
       if (!registrationLimit.allowed) {
         res.setHeader("Retry-After", String(registrationLimit.retryAfterSeconds));
         return res.status(429).json({ message: "Trop de tentatives d’inscription. Réessayez plus tard." });
@@ -1044,21 +1000,6 @@ export async function registerRoutes(
         res.setHeader("Retry-After", String(sharedRegistrationLimit.retryAfterSeconds));
         return res.status(429).json({ message: "Trop de tentatives d’inscription. Réessayez plus tard." });
       }
-
-      const captchaChallengeId = typeof requestBody.captchaChallengeId === "string"
-        ? requestBody.captchaChallengeId
-        : "";
-      const captchaCode = typeof requestBody.captchaCode === "string"
-        ? requestBody.captchaCode
-        : "";
-      if (
-        !captchaChallengeId
-        || captchaChallengeId !== req.session.registrationCaptchaId
-        || !registrationCaptchaService.verify(captchaChallengeId, req.sessionID, captchaCode)
-      ) {
-        return res.status(400).json({ message: "Code de vérification incorrect ou expiré. Actualisez-le et réessayez." });
-      }
-      delete req.session.registrationCaptchaId;
 
       const country = typeof requestBody.country === "string"
         ? requestBody.country.trim().toUpperCase()
@@ -1081,6 +1022,7 @@ export async function registerRoutes(
         phone: normalizedPhone,
         country,
         password: requestBody.password,
+        confirmPassword: requestBody.confirmPassword,
         invitationCode: requestBody.invitationCode,
       });
 
@@ -1144,7 +1086,7 @@ export async function registerRoutes(
       requestBody.country,
     );
     try {
-      const loginLimit = registrationCaptchaService.recordLoginSubmission(clientKey);
+      const loginLimit = authSubmissionRateLimiter.recordLoginSubmission(clientKey);
       if (!loginLimit.allowed) {
         res.setHeader("Retry-After", String(loginLimit.retryAfterSeconds));
         return res.status(429).json({ message: "Trop de tentatives de connexion. Réessayez plus tard." });
@@ -1163,13 +1105,6 @@ export async function registerRoutes(
       }
 
       const data = loginSchema.parse(req.body);
-      if (
-        data.captchaChallengeId !== req.session.loginCaptchaId
-        || !registrationCaptchaService.verify(data.captchaChallengeId, req.sessionID, data.captchaCode)
-      ) {
-        return res.status(400).json({ message: "Code de vérification incorrect ou expiré. Actualisez-le et réessayez." });
-      }
-      delete req.session.loginCaptchaId;
 
       const country = data.country.toUpperCase();
       const phoneCandidates = new Set([data.phone]);

@@ -19,6 +19,7 @@ interface DepositWithUser extends Deposit {
     fullName: string;
     phone: string;
     country: string;
+    email?: string | null;
     isPromoter: boolean;
   };
 }
@@ -203,6 +204,7 @@ export default function AdminDeposits() {
                         )}
                       </div>
                       <p className="text-sm text-muted-foreground">{deposit.user.phone} · {deposit.user.country}</p>
+                      {deposit.user.email && <p className="text-sm text-muted-foreground">{deposit.user.email}</p>}
                     </div>
                     <Badge variant={deposit.status === "pending" || deposit.status === "processing" ? "secondary" : deposit.status === "approved" ? "default" : "destructive"}>
                       {deposit.status === "pending" ? "En attente" : deposit.status === "processing" ? "Vérification en cours" : deposit.status === "approved" ? "Approuvé" : "Rejeté"}
@@ -253,12 +255,10 @@ export default function AdminDeposits() {
                     )}
 
                     {/* Reference */}
-                    {(deposit as any).reference && (
-                      <div className="col-span-2">
-                        <p className="text-muted-foreground text-xs">Référence</p>
-                        <p className="font-mono font-medium">{(deposit as any).reference}</p>
-                      </div>
-                    )}
+                    <div className="col-span-2">
+                      <p className="text-muted-foreground text-xs">Référence / ID transaction</p>
+                      <p className="font-mono font-medium break-all">{deposit.reference?.trim() || "—"}</p>
+                    </div>
                     {(deposit as any).ashtechReference && (
                       <div className="col-span-2">
                         <p className="text-muted-foreground text-xs">Référence AshtechPay</p>
@@ -303,13 +303,13 @@ export default function AdminDeposits() {
                   </div>
 
                   {/* Payment message */}
-                  {(deposit as any).paymentMessage && (
+                  {deposit.paymentMessage?.trim() && (
                     <div className="bg-orange-50 dark:bg-orange-950 rounded-xl p-3">
                       <div className="flex items-center gap-1 mb-1">
                         <MessageSquare className="w-3.5 h-3.5 text-orange-600" />
                         <p className="text-xs font-medium text-orange-600">Message de paiement reçu</p>
                       </div>
-                      <p className="text-sm text-foreground whitespace-pre-wrap">{(deposit as any).paymentMessage}</p>
+                      <p className="text-sm text-foreground whitespace-pre-wrap break-words">{deposit.paymentMessage}</p>
                     </div>
                   )}
 
