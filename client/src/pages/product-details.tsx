@@ -7,6 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/lib/auth";
 import { getScotgoldProductDisplayName, getScotgoldProductImage } from "@/lib/john-deere-assets";
+import { getProductTitleParts } from "@/lib/product-title";
 import { isProductStockFull } from "@shared/product-purchase-limit";
 import { ProductPurchaseConfirmDialog } from "@/components/product-purchase-confirm-dialog";
 import "./product-details.css";
@@ -128,6 +129,7 @@ export default function ProductDetailsPage() {
   const cycleDays = Number(product.cycleDays) || 0;
   const totalReturn = Number(product.totalReturn) || dailyEarnings * cycleDays;
   const displayName = getScotgoldProductDisplayName(product.id, product.name);
+  const displayTitle = getProductTitleParts(displayName);
   const image = getScotgoldProductImage(product.imageUrl, product.id, product.name);
   const cannotClaimFree = Boolean(product.isFree && !product.canClaimFree);
   const stockFull = !product.isFree && isProductStockFull(product.stockLimit, product.stockCount || 0);
@@ -159,7 +161,10 @@ export default function ProductDetailsPage() {
         </section>
 
         <section className="product-detail-content">
-          <h1 className="product-detail-title">{displayName}</h1>
+          <h1 className="product-detail-title">
+            <span>{displayTitle.title}</span>
+            {displayTitle.subtitle && <small>{displayTitle.subtitle}</small>}
+          </h1>
 
           <div className="product-detail-metrics" aria-label="Détails des gains">
             <div className="product-detail-metric-row">

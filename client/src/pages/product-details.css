@@ -59,12 +59,21 @@
 }
 
 .product-detail-title {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   margin: 0 0 17px;
   color: #171a17;
   font-size: 25px;
   font-weight: 750;
   line-height: 1.2;
   overflow-wrap: anywhere;
+}
+
+.product-detail-title small {
+  color: #687066;
+  font-size: 15px;
+  font-weight: 500;
 }
 
 .product-detail-metrics {

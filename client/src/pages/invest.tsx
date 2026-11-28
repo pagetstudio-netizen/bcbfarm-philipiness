@@ -12,6 +12,7 @@ import { isProductStockFull } from "@shared/product-purchase-limit";
 import { ProductPurchaseConfirmDialog } from "@/components/product-purchase-confirm-dialog";
 
 import { getScotgoldProductDisplayName, getScotgoldProductImage } from "@/lib/john-deere-assets";
+import { getProductTitleParts } from "@/lib/product-title";
 import "./invest.css";
 
 interface ProductWithOwnership extends Omit<Product, "purchaseLimitPerUser"> {
@@ -40,6 +41,17 @@ function ProductMetric({ value, label }: { value: string; label: string }) {
       <strong>{value}</strong>
       <span>{label}</span>
     </div>
+  );
+}
+
+function ProductNameLabel({ name }: { name: string }) {
+  const { title, subtitle } = getProductTitleParts(name);
+
+  return (
+    <span className="scotgold-product-label">
+      <strong>{title}</strong>
+      {subtitle && <small>{subtitle}</small>}
+    </span>
   );
 }
 
@@ -197,7 +209,7 @@ export default function InvestPage() {
                           event.currentTarget.src = getScotgoldProductImage(null, product.id, product.name);
                         }}
                       />
-                      <span>{productDisplayName}</span>
+                      <ProductNameLabel name={productDisplayName} />
                     </div>
                     <div className="scotgold-product-metrics">
                       <ProductMetric value={formatMoney(product.price)} label="Prix d’achat" />
@@ -263,7 +275,7 @@ export default function InvestPage() {
                         event.currentTarget.src = getScotgoldProductImage(null, productId, product?.name);
                       }}
                     />
-                    <span>{productName}</span>
+                    <ProductNameLabel name={productName} />
                   </div>
                   <div className="scotgold-product-metrics">
                     <ProductMetric value={formatMoney(product?.price)} label="Prix d’achat" />

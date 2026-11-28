@@ -200,15 +200,27 @@
   pointer-events: none;
 }
 
-.scotgold-product-photo > span {
+.scotgold-product-photo > .scotgold-product-label {
   position: absolute;
   z-index: 1;
   bottom: 7px;
   left: 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
   color: #fff;
   font-size: 14px;
   line-height: 18px;
   text-shadow: 0 1px 3px #000;
+}
+
+.scotgold-product-label > strong {
+  font-weight: 750;
+}
+
+.scotgold-product-label > small {
+  font-size: 11px;
+  line-height: 14px;
 }
 
 .scotgold-product-metrics {
