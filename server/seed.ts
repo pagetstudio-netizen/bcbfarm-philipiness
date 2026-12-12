@@ -96,6 +96,16 @@ export async function seed() {
       ADD COLUMN IF NOT EXISTS "clapay_signature" text
   `);
   await db.execute(sql`
+    ALTER TABLE "deposits"
+      ADD COLUMN IF NOT EXISTS "claude_pay_order_id" text,
+      ADD COLUMN IF NOT EXISTS "claude_pay_status_check_count" integer NOT NULL DEFAULT 0
+  `);
+  await db.execute(sql`
+    ALTER TABLE "withdrawals"
+      ADD COLUMN IF NOT EXISTS "claude_pay_order_id" text,
+      ADD COLUMN IF NOT EXISTS "claude_pay_status_check_count" integer NOT NULL DEFAULT 0
+  `);
+  await db.execute(sql`
     CREATE INDEX IF NOT EXISTS "deposits_drimpay_reference_idx" ON "deposits" ("drimpay_reference")
   `);
   await db.execute(sql`
@@ -118,6 +128,12 @@ export async function seed() {
   `);
   await db.execute(sql`
     CREATE INDEX IF NOT EXISTS "withdrawals_clapay_signature_idx" ON "withdrawals" ("clapay_signature")
+  `);
+  await db.execute(sql`
+    CREATE UNIQUE INDEX IF NOT EXISTS "deposits_claude_pay_order_id_unique" ON "deposits" ("claude_pay_order_id")
+  `);
+  await db.execute(sql`
+    CREATE UNIQUE INDEX IF NOT EXISTS "withdrawals_claude_pay_order_id_unique" ON "withdrawals" ("claude_pay_order_id")
   `);
 
   // Ensure countries table exists
@@ -470,6 +486,11 @@ export async function seed() {
     { key: "clapayPayinCountries", value: "" },
     { key: "clapayPayoutEnabled", value: "false" },
     { key: "clapayPayoutCountries", value: "" },
+    { key: "claudePayPayinEnabled", value: "false" },
+    { key: "claudePayPayinCountries", value: "PH" },
+    { key: "claudePayPayoutEnabled", value: "false" },
+    { key: "claudePayPayoutCountries", value: "PH" },
+    { key: "claudePayPayoutPaymayaBankCode", value: "" },
   ];
 
   for (const settingData of requiredSettings) {

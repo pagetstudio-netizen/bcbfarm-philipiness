@@ -136,6 +136,20 @@ import {
   type ClapayMethod,
 } from "./clapay";
 import {
+  claudePayMerchantInfo,
+  claudePayPost,
+  claudePayQuery,
+  claudePaySiteSwitch,
+  getClaudePayConfig,
+  isClaudePayConfigured,
+  isClaudePayProductionRuntime,
+  mapClaudePayStatus,
+  matchesClaudePayTransaction,
+  validateClaudePayRedirectUrl,
+  verifyClaudePaySignature,
+  type ClaudePayResponse,
+} from "./claudepay";
+import {
   createDrimPayReference,
   drimPayGetBalance,
   drimPayGetPayin,
@@ -374,6 +388,85 @@ function isClapayCountryEnabled(
     .map((code) => code.trim().toUpperCase())
     .filter(Boolean);
   return enabled && countries.includes(normalizedCountry) && isClapayCountry(normalizedCountry);
+}
+
+function isClaudePayCountryEnabled(
+  settings: Record<string, string>,
+  kind: "Payin" | "Payout",
+  country: string,
+) {
+  const normalizedCountry = country.trim().toUpperCase();
+  const enabled = settings[`claudePay${kind}Enabled`] === "true";
+  const countries = (settings[`claudePay${kind}Countries`] || "")
+    .split(",")
+    .map((code) => code.trim().toUpperCase())
+    .filter(Boolean);
+  return enabled && countries.includes(normalizedCountry) && normalizedCountry === "PH";
+}
+
+function normalizeClaudePayOperator(value: unknown): "gcash" | "paymaya" | undefined {
+  const operator = String(value || "").trim().toLowerCase().replace(/[^a-z]/g, "");
+  if (operator === "gcash") return "gcash";
+  if (operator === "paymaya" || operator === "maya") return "paymaya";
+  return undefined;
+}
+
+function unwrapClaudePayResponse(response: ClaudePayResponse): ClaudePayResponse {
+  const data = response.data;
+  return data && typeof data === "object" && !Array.isArray(data)
+    ? data as ClaudePayResponse
+    : response;
+}
+
+function isClaudePaySwitchEnabled(value: unknown): boolean {
+  return ["1", "true", "on", "yes"].includes(String(value ?? "").trim().toLowerCase());
+}
+
+function normalizeClaudePayPhilippinesPhone(value: unknown, countryPrefix: string): string {
+  let digits = String(value || "").replace(/\D/g, "");
+  const prefix = countryPrefix.replace(/\D/g, "");
+  if (prefix && digits.startsWith(prefix)) digits = digits.slice(prefix.length);
+  if (digits.startsWith("0")) digits = digits.slice(1);
+  if (!/^9\d{9}$/.test(digits)) {
+    throw new Error("Enter a valid Philippine GCash or PayMaya mobile number.");
+  }
+  return digits;
+}
+
+async function reconcileClaudePayDeposit(deposit: Deposit, response: ClaudePayResponse) {
+  const { merchantId } = getClaudePayConfig();
+  if (
+    !deposit.claudePayOrderId ||
+    !matchesClaudePayTransaction(response, {
+      merchantId,
+      orderId: deposit.claudePayOrderId,
+      amount: deposit.amount,
+    })
+  ) {
+    throw new Error("Claude Pay deposit reference or amount did not match.");
+  }
+  const status = mapClaudePayStatus(response.status);
+  if (status === "approved") await creditApprovedDeposit(deposit.id, "Claude Pay deposit");
+  if (status === "rejected") await storage.claimDepositRejection(deposit.id);
+  return status;
+}
+
+async function reconcileClaudePayWithdrawal(withdrawal: Withdrawal, response: ClaudePayResponse) {
+  const { merchantId } = getClaudePayConfig();
+  if (
+    !withdrawal.claudePayOrderId ||
+    !matchesClaudePayTransaction(response, {
+      merchantId,
+      orderId: withdrawal.claudePayOrderId,
+      amount: withdrawal.netAmount,
+    })
+  ) {
+    throw new Error("Claude Pay withdrawal reference or amount did not match.");
+  }
+  const status = mapClaudePayStatus(response.status);
+  if (status === "approved") await storage.claimWithdrawalFinalization(withdrawal.id, "approved");
+  if (status === "rejected") await storage.claimWithdrawalFinalization(withdrawal.id, "rejected");
+  return status;
 }
 
 function getRouteParam(value: string | string[]): string {
@@ -708,6 +801,9 @@ const ADMIN_SETTING_KEYS = new Set([
   "sendavapayWebhookSecret", "omnipayCallbackKey",
   "westpayWebhookSecret",
   "ashtechWebhookSecret",
+  "claudePayPayinEnabled", "claudePayPayinCountries",
+  "claudePayPayoutEnabled", "claudePayPayoutCountries",
+  "claudePayPayoutPaymayaBankCode",
   ...Array.from(INPAY_MERCHANT_SETTING_KEYS),
 ]);
 const MASKED_SETTING_VALUE = "********";
@@ -897,14 +993,16 @@ export async function registerRoutes(
       /^\/api\/deposit\/provider(?:\/|$)/.test(path) ||
       /^\/api\/drimpay\/(?:operators|payin)(?:\/|$)/.test(path) ||
       /^\/api\/clapay\/(?:operators|payin)(?:\/|$)/.test(path) ||
+      /^\/api\/claudepay\/(?:operators|payin)(?:\/|$)/.test(path) ||
       /^\/api\/deposits\/\d+\/drimpay-status$/.test(path) ||
       /^\/api\/deposits\/\d+\/clapay-status$/.test(path) ||
+      /^\/api\/deposits\/\d+\/claudepay-status$/.test(path) ||
       (isRobotPaySource && /^\/api\/(?:deposits|payment-numbers|ashtechpay|sendavapay)(?:\/|$)/.test(path));
     const isPaymentRequest =
       /^\/api\/deposits(?:\/|$)/.test(path) ||
       /^\/api\/(?:payment-channels|payment-numbers)(?:\/|$)/.test(path) ||
       /^\/api\/deposit\/provider(?:\/|$)/.test(path) ||
-      /^\/api\/(?:drimpay|clapay|ashtechpay|sendavapay)(?:\/|$)/.test(path);
+      /^\/api\/(?:drimpay|clapay|claudepay|ashtechpay|sendavapay)(?:\/|$)/.test(path);
     if (!isPaymentRequest) return next();
 
     const originalJson = res.json.bind(res);
@@ -2508,6 +2606,288 @@ export async function registerRoutes(
     }
   });
 
+  // Claude Pay uses the production Galaxy API documented for Philippines Mobile Money.
+  app.get("/api/claudepay/operators/:country", requireAuth, async (req, res) => {
+    try {
+      const country = getRouteParam(req.params.country).trim().toUpperCase();
+      const settings = await storage.getSettings();
+      if (!isClaudePayConfigured()) {
+        return res.status(503).json({ message: "Claude Pay production credentials are not configured." });
+      }
+      if (!isClaudePayCountryEnabled(settings, "Payin", country)) {
+        return res.status(403).json({ message: "Claude Pay deposits are not enabled for this country." });
+      }
+      const countryRecord = (await storage.getActiveCountries()).find(
+        (item) => item.code.trim().toUpperCase() === country,
+      );
+      if (!countryRecord || country !== "PH") {
+        return res.status(404).json({ message: "Philippines is not active for Claude Pay." });
+      }
+
+      const configuredNames = parseDrimPayOperators(countryRecord.operators)
+        .map((item) => String(item.name || item.operator || item.id || item).trim().toLowerCase());
+      const switchData = unwrapClaudePayResponse(await claudePaySiteSwitch());
+      if (switchData.status !== undefined && Number(switchData.status) !== 1) {
+        return res.status(503).json({ message: "Claude Pay currently reports payment service unavailable." });
+      }
+      const operators: Array<{ id: string; name: string; provider: "claudepay" }> = [];
+      if (
+        configuredNames.some((name) => name.includes("gcash")) &&
+        isClaudePaySwitchEnabled(switchData.gcash_direct)
+      ) {
+        operators.push({ id: "gcash", name: "GCash", provider: "claudepay" });
+      }
+      if (
+        configuredNames.some((name) => name.includes("paymaya") || name === "maya") &&
+        isClaudePaySwitchEnabled(switchData.maya)
+      ) {
+        operators.push({ id: "paymaya", name: "PayMaya", provider: "claudepay" });
+      }
+      return res.json({ country, operators });
+    } catch (error: any) {
+      console.error("[claudepay] operator catalog error:", error?.message || error);
+      return res.status(502).json({ message: error.message || "Could not load Claude Pay operators." });
+    }
+  });
+
+  app.post("/api/claudepay/payin", requireAuth, async (req, res) => {
+    let deposit: Deposit | undefined;
+    try {
+      const user = await storage.getUser(req.session.userId!);
+      if (!user) return res.status(401).json({ message: "Not authenticated." });
+      if (!isClaudePayProductionRuntime()) {
+        return res.status(503).json({ message: "Claude Pay live payments are available only on the published production app." });
+      }
+      if (!isClaudePayConfigured()) {
+        return res.status(503).json({ message: "Claude Pay production credentials are not configured." });
+      }
+
+      const settings = await storage.getSettings();
+      const country = String(req.body?.country || "").trim().toUpperCase();
+      if (country !== user.country.trim().toUpperCase()) {
+        return res.status(403).json({ message: "The payment country does not match your account." });
+      }
+      if (!isClaudePayCountryEnabled(settings, "Payin", country)) {
+        return res.status(403).json({ message: "Claude Pay deposits are not enabled for this country." });
+      }
+      const countryRecord = (await storage.getActiveCountries()).find(
+        (item) => item.code.trim().toUpperCase() === country,
+      );
+      if (!countryRecord || country !== "PH") {
+        return res.status(404).json({ message: "Philippines is not active for Claude Pay." });
+      }
+
+      const operator = normalizeClaudePayOperator(req.body?.operator);
+      if (!operator) return res.status(400).json({ message: "Choose GCash or PayMaya." });
+      const configuredNames = parseDrimPayOperators(countryRecord.operators)
+        .map((item) => String(item.name || item.operator || item.id || item).trim().toLowerCase());
+      if (
+        (operator === "gcash" && !configuredNames.some((name) => name.includes("gcash"))) ||
+        (operator === "paymaya" && !configuredNames.some((name) => name.includes("paymaya") || name === "maya"))
+      ) {
+        return res.status(400).json({ message: "This operator is not active in the Philippines settings." });
+      }
+
+      const amount = Number(req.body?.amount);
+      const minDeposit = Number.parseInt(settings.minDeposit || "300", 10);
+      if (!Number.isSafeInteger(amount) || amount <= 0 || amount < minDeposit) {
+        return res.status(400).json({ message: `Minimum deposit: PHP ${minDeposit.toLocaleString("en-PH")}.` });
+      }
+      const phone = normalizeClaudePayPhilippinesPhone(req.body?.phone, countryRecord.phonePrefix);
+      const baseUrl = getPaymentWebhookBaseUrl(req);
+      if (!baseUrl.startsWith("https://")) {
+        return res.status(400).json({ message: "Claude Pay requires public HTTPS callback and return URLs." });
+      }
+
+      const switchData = unwrapClaudePayResponse(await claudePaySiteSwitch());
+      const switchKey = operator === "gcash" ? "gcash_direct" : "maya";
+      if (!isClaudePaySwitchEnabled(switchData[switchKey])) {
+        return res.status(503).json({ message: `${operator === "gcash" ? "GCash" : "PayMaya"} is currently unavailable.` });
+      }
+
+      deposit = await storage.createDeposit({
+        userId: user.id,
+        amount,
+        accountName: user.fullName,
+        accountNumber: `+${countryRecord.phonePrefix}${phone}`,
+        country,
+        paymentMethod: `Claude Pay ${operator === "gcash" ? "GCash" : "PayMaya"}`,
+        channelName: "Claude Pay",
+        status: "processing",
+      });
+      const orderId = `CP-PAYIN-${deposit.id}`;
+      await storage.updateDeposit(deposit.id, { claudePayOrderId: orderId });
+      deposit = { ...deposit, claudePayOrderId: orderId };
+
+      const submitted = unwrapClaudePayResponse(await claudePayPost("transfer", {
+        payment_type: "3",
+        amount: amount.toFixed(2),
+        order_id: orderId,
+        bank_code: operator === "gcash" ? "gcash" : "PMP",
+        callback_url: `${baseUrl}/api/webhooks/claudepay`,
+        return_url: `${baseUrl}/robotpay?amount=${amount}&country=${encodeURIComponent(country)}&depositId=${deposit.id}&claudepay_return=1`,
+      }));
+      if (Number(submitted.status) === 0) {
+        await storage.claimDepositRejection(deposit.id);
+        return res.status(400).json({ message: String(submitted.message || "Claude Pay rejected the deposit request.") });
+      }
+      if (submitted.order_id && String(submitted.order_id) !== orderId) {
+        return res.status(202).json({
+          depositId: deposit.id,
+          orderId,
+          status: "processing",
+          paymentLinkUnavailable: true,
+          message: "Claude Pay returned a different reference. Do not submit again; an administrator must verify this payment.",
+        });
+      }
+      if (
+        submitted.amount !== undefined &&
+        Math.round(Number(submitted.amount) * 100) !== amount * 100
+      ) {
+        return res.status(202).json({
+          depositId: deposit.id,
+          orderId,
+          status: "processing",
+          paymentLinkUnavailable: true,
+          message: "Claude Pay returned an unexpected amount. Do not submit again; an administrator must verify this payment.",
+        });
+      }
+
+      const paymentUrl = validateClaudePayRedirectUrl(submitted.redirect_url || submitted.qrcode_url);
+      const invalidPaymentUrl = Boolean((submitted.redirect_url || submitted.qrcode_url) && !paymentUrl);
+      if (Number(submitted.status) === 5) {
+        await reconcileClaudePayDeposit(deposit, submitted);
+      }
+      return res.status(202).json({
+        depositId: deposit.id,
+        orderId,
+        status: Number(submitted.status) === 5 ? "approved" : "processing",
+        paymentUrl: paymentUrl || "",
+        paymentLinkUnavailable: invalidPaymentUrl,
+        message: paymentUrl
+          ? "Open the secure Claude Pay page to complete the payment."
+          : "Your payment request was submitted. Do not submit it again; its status is being checked.",
+      });
+    } catch (error: any) {
+      const definitiveRejection = error?.definitiveRejection === true;
+      if (deposit && definitiveRejection) {
+        await storage.claimDepositRejection(deposit.id).catch(() => undefined);
+      }
+      console.error("[claudepay] payin error:", error?.message || error);
+      if (deposit && !definitiveRejection) {
+        return res.status(202).json({
+          depositId: deposit.id,
+          orderId: deposit.claudePayOrderId,
+          status: "processing",
+          paymentLinkUnavailable: true,
+          message: "The provider response is uncertain. Do not submit again; an administrator can verify this reference.",
+        });
+      }
+      return res.status(definitiveRejection ? 400 : 502).json({
+        message: error.message || "Could not start the Claude Pay deposit.",
+      });
+    }
+  });
+
+  app.post("/api/deposits/:id/claudepay-status", requireAuth, async (req, res) => {
+    try {
+      const depositId = Number.parseInt(getRouteParam(req.params.id), 10);
+      const deposit = await storage.getDeposit(depositId);
+      if (!deposit || !deposit.claudePayOrderId) {
+        return res.status(404).json({ message: "Claude Pay deposit not found." });
+      }
+      if (deposit.userId !== req.session.userId) return res.status(403).json({ message: "Access denied." });
+      if (isClaudePayFinalized(deposit.status)) return res.json({ status: deposit.status });
+      if (!isClaudePayConfigured()) {
+        return res.json({ status: deposit.status, checkUnavailable: true });
+      }
+
+      const attempt = await storage.incrementClaudePayStatusCheckCount(deposit.id);
+      if (attempt > 5) {
+        return res.json({ status: deposit.status, checkLimitReached: true });
+      }
+      const providerResponse = unwrapClaudePayResponse(await claudePayQuery(deposit.claudePayOrderId));
+      const providerStatus = await reconcileClaudePayDeposit(deposit, providerResponse);
+      const updated = await storage.getDeposit(deposit.id);
+      return res.json({
+        status: updated?.status || deposit.status,
+        providerStatus,
+        checkLimitReached: attempt >= 5 && !isClaudePayFinalized(updated?.status || deposit.status),
+      });
+    } catch (error: any) {
+      console.warn("[claudepay] user status query unavailable:", error?.message || error);
+      const depositId = Number.parseInt(getRouteParam(req.params.id), 10);
+      const deposit = Number.isSafeInteger(depositId) ? await storage.getDeposit(depositId).catch(() => undefined) : undefined;
+      return res.json({
+        status: deposit?.status || "processing",
+        checkUnavailable: true,
+      });
+    }
+  });
+
+  app.post("/api/webhooks/claudepay", async (req, res) => {
+    try {
+      if (!isClaudePayConfigured()) return res.status(503).send("FAIL");
+      const { merchantId, secretKey } = getClaudePayConfig();
+      const payload = req.body && typeof req.body === "object" && !Array.isArray(req.body)
+        ? req.body as Record<string, unknown>
+        : {};
+      if (!verifyClaudePaySignature(payload, secretKey)) {
+        return res.status(401).send("FAIL");
+      }
+      if (String(payload.merchant || "") !== merchantId) return res.status(401).send("FAIL");
+      const orderId = String(payload.order_id || "").trim();
+      if (!orderId) return res.status(400).send("FAIL");
+      const deposit = await storage.getDepositByClaudePayOrderId(orderId);
+      const withdrawal = await storage.getWithdrawalByClaudePayOrderId(orderId);
+      if (deposit && withdrawal) return res.status(409).send("FAIL");
+      if (!deposit && !withdrawal) return res.send("SUCCESS");
+
+      const response = payload as ClaudePayResponse;
+      if (deposit) {
+        if (!matchesClaudePayTransaction(response, { merchantId, orderId, amount: deposit.amount })) {
+          return res.status(400).send("FAIL");
+        }
+        if (!isClaudePayFinalized(deposit.status)) await reconcileClaudePayDeposit(deposit, response);
+      } else if (withdrawal) {
+        if (!matchesClaudePayTransaction(response, { merchantId, orderId, amount: withdrawal.netAmount })) {
+          return res.status(400).send("FAIL");
+        }
+        if (!isClaudePayFinalized(withdrawal.status)) await reconcileClaudePayWithdrawal(withdrawal, response);
+      }
+      return res.send("SUCCESS");
+    } catch (error: any) {
+      console.error("[claudepay webhook] processing error:", error?.message || error);
+      return res.status(502).send("FAIL");
+    }
+  });
+
+  app.get("/api/admin/claudepay/status", requireAdmin, async (_req, res) => {
+    try {
+      if (!isClaudePayConfigured()) {
+        return res.status(503).json({ message: "Claude Pay production credentials are not configured." });
+      }
+      const [merchant, switches] = await Promise.all([
+        claudePayMerchantInfo(),
+        claudePaySiteSwitch(),
+      ]);
+      const merchantData = unwrapClaudePayResponse(merchant);
+      const switchData = unwrapClaudePayResponse(switches);
+      if (switchData.status !== undefined && Number(switchData.status) !== 1) {
+        return res.status(502).json({ message: "Claude Pay could not load the live payment channels." });
+      }
+      return res.json({
+        balance: merchantData.balance ?? merchantData.money ?? "—",
+        gcash_direct: switchData.gcash_direct ?? "—",
+        maya: switchData.maya ?? "—",
+        payout: switchData.payout ?? "—",
+      });
+    } catch (error: any) {
+      console.error("[claudepay] merchant status error:", error?.message || error);
+      return res.status(502).json({ message: error.message || "Could not verify Claude Pay production status." });
+    }
+  });
+
   // ── AshtechPay Direct API ───────────────────────────────────────────────────
   app.get("/api/ashtechpay/countries", requireAuth, async (_req, res) => {
     try {
@@ -3406,12 +3786,118 @@ export async function registerRoutes(
 
   app.post("/api/withdrawals", requireAuth, async (req, res) => {
     try {
+      const userId = req.session.userId!;
+      const settings = await storage.getSettings();
+      const candidateUser = await storage.getUser(userId);
+      const candidateWallet = await storage.getDefaultWallet(userId);
+      const candidateOperator = normalizeClaudePayOperator(candidateWallet?.paymentMethod);
+      const automaticClaudePayPayout = Boolean(
+        candidateUser &&
+        candidateUser.country.trim().toUpperCase() === "PH" &&
+        isClaudePayCountryEnabled(settings, "Payout", "PH") &&
+        candidateOperator,
+      );
+      let claudePayBankCode = "";
+      let webhookBase = "";
+
+      if (automaticClaudePayPayout && candidateOperator) {
+        if (!isClaudePayProductionRuntime()) {
+          return res.status(503).json({
+            message: "Claude Pay live withdrawals are available only on the published production app.",
+          });
+        }
+        try {
+          getClaudePayConfig();
+        } catch {
+          return res.status(503).json({ message: "Claude Pay production credentials are not configured." });
+        }
+        claudePayBankCode = candidateOperator === "gcash"
+          ? "gcash"
+          : String(settings.claudePayPayoutPaymayaBankCode || "").trim();
+        if (!claudePayBankCode) {
+          return res.status(503).json({
+            message: "The provider-confirmed PayMaya payout bank code must be configured before withdrawing.",
+          });
+        }
+        webhookBase = getPaymentWebhookBaseUrl(req);
+        if (!webhookBase.startsWith("https://")) {
+          return res.status(503).json({ message: "Claude Pay requires a public HTTPS callback URL." });
+        }
+        const switchData = unwrapClaudePayResponse(await claudePaySiteSwitch());
+        if (
+          (switchData.status !== undefined && Number(switchData.status) !== 1) ||
+          !isClaudePaySwitchEnabled(switchData.payout)
+        ) {
+          return res.status(503).json({ message: "Claude Pay automatic payouts are currently unavailable." });
+        }
+      }
+
       const result = await requestWithdrawal(
-        req.session.userId!,
+        userId,
         req.body?.amount,
         storage,
         req.body?.walletId,
       );
+      let withdrawal = result.withdrawal;
+      let payoutStatus: string | undefined;
+      let payoutReference: string | undefined;
+      const actualOperator = normalizeClaudePayOperator(result.wallet.paymentMethod);
+      if (
+        automaticClaudePayPayout &&
+        candidateOperator &&
+        actualOperator === candidateOperator &&
+        candidateWallet?.id === result.wallet.id
+      ) {
+        const orderId = `CP-PAYOUT-${withdrawal.id}`;
+        payoutReference = orderId;
+        withdrawal = await storage.updateWithdrawal(withdrawal.id, {
+          status: "processing",
+          claudePayOrderId: orderId,
+        });
+        try {
+          const payout = unwrapClaudePayResponse(await claudePayPost("daifu", {
+            total_amount: result.netAmount.toFixed(2),
+            callback_url: `${webhookBase}/api/webhooks/claudepay`,
+            order_id: orderId,
+            bank: claudePayBankCode,
+            bank_card_name: candidateOperator === "gcash"
+              ? result.wallet.accountNumber
+              : result.wallet.accountName,
+            bank_card_account: result.wallet.accountNumber,
+            bank_card_remark: candidateOperator === "gcash"
+              ? result.wallet.accountNumber
+              : "no",
+          }));
+          const returnedOrder = String(payout.order_id || "").trim();
+          const returnedAmount = payout.total_amount ?? payout.amount;
+          const hasMismatchedOrder = returnedOrder !== "" && returnedOrder !== orderId;
+          const hasMismatchedAmount = returnedAmount !== undefined &&
+            Math.round(Number(returnedAmount) * 100) !== result.netAmount * 100;
+          if (Number(payout.status) === 0) {
+            const rejected = await storage.claimWithdrawalFinalization(withdrawal.id, "rejected");
+            if (rejected) withdrawal = rejected;
+            payoutStatus = "rejected";
+          } else if (hasMismatchedOrder || hasMismatchedAmount) {
+            payoutStatus = "processing";
+            console.error("[claudepay] payout response mismatch; keeping withdrawal processing:", orderId);
+          } else if (Number(payout.status) === 3 || Number(payout.status) === 5) {
+            await reconcileClaudePayWithdrawal(withdrawal, payout);
+            withdrawal = await storage.getWithdrawal(withdrawal.id) || withdrawal;
+            payoutStatus = withdrawal.status;
+          } else {
+            payoutStatus = "processing";
+          }
+        } catch (error: any) {
+          if (error?.definitiveRejection) {
+            const rejected = await storage.claimWithdrawalFinalization(withdrawal.id, "rejected");
+            if (rejected) withdrawal = rejected;
+            payoutStatus = "rejected";
+          } else {
+            payoutStatus = "processing";
+            console.warn("[claudepay] payout submission outcome is uncertain:", error?.message || error);
+          }
+        }
+      }
 
       void sendTelegramMessage(
         [
@@ -3425,7 +3911,14 @@ export async function registerRoutes(
         ].join("\n"),
       ).catch((error) => console.error("[telegram] withdrawal notification failed:", error.message));
 
-      res.json(sanitizeWithdrawalForClient(result.withdrawal));
+      res.status(payoutReference ? 202 : 200).json({
+        ...sanitizeWithdrawalForClient(withdrawal),
+        ...(payoutReference ? {
+          payoutProvider: "Claude Pay",
+          payoutReference,
+          payoutStatus: payoutStatus || "processing",
+        } : {}),
+      });
     } catch (error: any) {
       res.status(error.statusCode || 400).json({ message: error.message });
     }
@@ -3987,6 +4480,38 @@ export async function registerRoutes(
     }
   });
 
+  app.post("/api/admin/deposits/:id/claudepay/status", requireAdmin, async (req, res) => {
+    const depositId = Number.parseInt(getRouteParam(req.params.id), 10);
+    try {
+      if (!isClaudePayConfigured()) {
+        return res.status(503).json({ message: "Claude Pay production credentials are not configured." });
+      }
+      const deposit = await storage.getDeposit(depositId);
+      if (!deposit || !deposit.claudePayOrderId) {
+        return res.status(404).json({ message: "Claude Pay deposit not found." });
+      }
+      if (isClaudePayFinalized(deposit.status)) return res.json({ status: deposit.status });
+      const response = unwrapClaudePayResponse(await claudePayQuery(deposit.claudePayOrderId));
+      const providerStatus = mapClaudePayStatus(response.status);
+      await reconcileClaudePayDeposit(deposit, response);
+      const updated = await storage.getDeposit(deposit.id);
+      await storage.logAdminAction(
+        req.session.userId!,
+        "check_claude_pay_deposit_status",
+        deposit.userId,
+        `Claude Pay deposit ${deposit.id} checked.`,
+      );
+      return res.json({
+        status: updated?.status || deposit.status,
+        providerStatus,
+        orderId: deposit.claudePayOrderId,
+      });
+    } catch (error: any) {
+      console.error("[claudepay] admin deposit status error:", error?.message || error);
+      return res.status(502).json({ message: error.message || "Could not verify the Claude Pay deposit." });
+    }
+  });
+
   app.post("/api/admin/deposits/:id/approve", requireAdmin, async (req, res) => {
     try {
       const deposit = await creditApprovedDeposit(
@@ -4459,6 +4984,35 @@ export async function registerRoutes(
     } catch (error: any) {
       console.error("[clapay] admin payout status error:", error?.message || error);
       return res.status(502).json({ message: error.message || "Could not verify the Clapay withdrawal." });
+    }
+  });
+
+  app.post("/api/admin/withdrawals/:id/claudepay/status", requireAdmin, async (req, res) => {
+    const withdrawalId = Number.parseInt(getRouteParam(req.params.id), 10);
+    try {
+      if (!isClaudePayConfigured()) {
+        return res.status(503).json({ message: "Claude Pay production credentials are not configured." });
+      }
+      const withdrawal = await storage.getWithdrawal(withdrawalId);
+      if (!withdrawal || !withdrawal.claudePayOrderId) {
+        return res.status(404).json({ message: "Claude Pay withdrawal not found." });
+      }
+      if (isClaudePayFinalized(withdrawal.status)) {
+        return res.json(sanitizeWithdrawalForClient(withdrawal));
+      }
+      const response = unwrapClaudePayResponse(await claudePayQuery(withdrawal.claudePayOrderId));
+      await reconcileClaudePayWithdrawal(withdrawal, response);
+      const updated = await storage.getWithdrawal(withdrawal.id);
+      await storage.logAdminAction(
+        req.session.userId!,
+        "check_claude_pay_withdrawal_status",
+        withdrawal.userId,
+        `Claude Pay withdrawal ${withdrawal.id} checked.`,
+      );
+      return res.json(updated ? sanitizeWithdrawalForClient(updated) : updated);
+    } catch (error: any) {
+      console.error("[claudepay] admin payout status error:", error?.message || error);
+      return res.status(502).json({ message: error.message || "Could not verify the Claude Pay withdrawal." });
     }
   });
 
@@ -5669,7 +6223,7 @@ export async function registerRoutes(
       const enabledCodes = (value: string | undefined) =>
         (value || "").split(",").map(code => code.trim().toUpperCase()).filter(Boolean);
       const ashtechCountries = enabledCodes(settings.ashtechCountries);
-      const providers: Array<{ provider: "ashtech" | "sendavapay" | "drimpay" | "clapay"; name: string }> = [];
+      const providers: Array<{ provider: "ashtech" | "sendavapay" | "drimpay" | "clapay" | "claudepay"; name: string }> = [];
       if (settings.ashtechEnabled === "true" && ashtechCountries.includes(country)) {
         providers.push({ provider: "ashtech", name: settings.ashtechChannelName || "AshtechPay" });
       }
@@ -5689,6 +6243,13 @@ export async function registerRoutes(
         isClapayCountryEnabled(settings, "Payin", country)
       ) {
         providers.unshift({ provider: "clapay", name: "Clapay" });
+      }
+      if (
+        isClaudePayProductionRuntime() &&
+        isClaudePayConfigured() &&
+        isClaudePayCountryEnabled(settings, "Payin", country)
+      ) {
+        providers.unshift({ provider: "claudepay", name: "Claude Pay" });
       }
       if (providers.length > 0) {
         return res.json({ ...providers[0], providers });

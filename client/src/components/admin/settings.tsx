@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Loader2, Save, Link, Clock, Users, Zap } from "lucide-react";
+import { Loader2, Save, Link, Clock, Users, Zap, RefreshCw } from "lucide-react";
 import AdminAuditLog from "./audit-log";
 import {
   DEFAULT_HOME_POPUP_BUTTON_LABEL,
@@ -121,6 +121,11 @@ const settingsSchema = z.object({
   clapayPayinCountries: z.string(),
   clapayPayoutEnabled: z.boolean(),
   clapayPayoutCountries: z.string(),
+  claudePayPayinEnabled: z.boolean(),
+  claudePayPayinCountries: z.string(),
+  claudePayPayoutEnabled: z.boolean(),
+  claudePayPayoutCountries: z.string(),
+  claudePayPayoutPaymayaBankCode: z.string(),
   inpayEnabled: z.boolean(),
   inpayChannelName: z.string().min(1, "Name required"),
   inpayCountries: z.string(),
@@ -220,6 +225,11 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
       clapayPayinCountries: "",
       clapayPayoutEnabled: false,
       clapayPayoutCountries: "",
+      claudePayPayinEnabled: false,
+      claudePayPayinCountries: "PH",
+      claudePayPayoutEnabled: false,
+      claudePayPayoutCountries: "PH",
+      claudePayPayoutPaymayaBankCode: "",
       inpayEnabled: false,
       inpayChannelName: "InPay",
       inpayCountries: "",
@@ -286,6 +296,11 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
         clapayPayinCountries: settings.clapayPayinCountries || "",
         clapayPayoutEnabled: settings.clapayPayoutEnabled === "true",
         clapayPayoutCountries: settings.clapayPayoutCountries || "",
+        claudePayPayinEnabled: settings.claudePayPayinEnabled === "true",
+        claudePayPayinCountries: settings.claudePayPayinCountries || "PH",
+        claudePayPayoutEnabled: settings.claudePayPayoutEnabled === "true",
+        claudePayPayoutCountries: settings.claudePayPayoutCountries || "PH",
+        claudePayPayoutPaymayaBankCode: settings.claudePayPayoutPaymayaBankCode || "",
         inpayEnabled: settings.inpayEnabled === "true",
         inpayChannelName: settings.inpayChannelName || "InPay",
         inpayCountries: settings.inpayCountries || "",
@@ -320,6 +335,8 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
         drimpayPayoutEnabled: String(data.drimpayPayoutEnabled),
         clapayPayinEnabled: String(data.clapayPayinEnabled),
         clapayPayoutEnabled: String(data.clapayPayoutEnabled),
+        claudePayPayinEnabled: String(data.claudePayPayinEnabled),
+        claudePayPayoutEnabled: String(data.claudePayPayoutEnabled),
         inpayEnabled: String(data.inpayEnabled),
       };
       for (const key of HIDDEN_PROVIDER_SETTING_KEYS) {
@@ -354,6 +371,20 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
   const [inpayBalances, setInpayBalances] = useState<Record<string, string>>({});
   const [drimpayBalances, setDrimpayBalances] = useState<Record<string, string>>({});
   const [clapayBalances, setClapayBalances] = useState<Record<string, string>>({});
+  const [claudePayStatus, setClaudePayStatus] = useState<Record<string, unknown> | null>(null);
+  const claudePayStatusMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("GET", "/api/admin/claudepay/status");
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Claude Pay production status is unavailable.");
+      return data as Record<string, unknown>;
+    },
+    onSuccess: setClaudePayStatus,
+    onError: (error: any) => {
+      setClaudePayStatus(null);
+      toast({ title: "Claude Pay error", description: error.message, variant: "destructive" });
+    },
+  });
   const clapayBalanceCountries = Array.from(new Set([
     ...form.watch("clapayPayinCountries").split(","),
     ...form.watch("clapayPayoutCountries").split(","),
@@ -879,6 +910,92 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
                 </FormItem>
               )} />
             </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base flex items-center gap-2">
+              <Zap className="w-5 h-5 text-emerald-600" />
+              Claude Pay — Philippines production
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-xs text-muted-foreground">
+              Live production API only; the development preview cannot initiate real payments. Add the production domain and credentials as Replit environment secrets before enabling this provider.
+            </p>
+            <div className="flex items-center justify-between rounded-xl border p-3">
+              <div>
+                <p className="text-sm font-semibold text-gray-800">Enable GCash and PayMaya deposits</p>
+                <p className="text-xs text-gray-500">Uses the documented direct-payment endpoint and signed status checks.</p>
+              </div>
+              <FormField control={form.control} name="claudePayPayinEnabled" render={({ field }) => (
+                <FormItem className="flex items-center gap-2 space-y-0">
+                  <FormLabel className="text-xs text-gray-500">{field.value ? "Active" : "Disabled"}</FormLabel>
+                  <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl>
+                </FormItem>
+              )} />
+            </div>
+            <FormField control={form.control} name="claudePayPayinCountries" render={({ field }) => (
+              <FormItem>
+                <FormLabel>Deposit countries</FormLabel>
+                <FormControl><Input {...field} placeholder="PH" /></FormControl>
+                <FormDescription className="text-xs">Use PH only for the current Philippines setup.</FormDescription>
+                <FormMessage />
+              </FormItem>
+            )} />
+            <div className="flex items-center justify-between rounded-xl border p-3">
+              <div>
+                <p className="text-sm font-semibold text-gray-800">Enable automatic GCash and PayMaya withdrawals</p>
+                <p className="text-xs text-gray-500">The app submits payouts and confirms them by signed callback or status query.</p>
+              </div>
+              <FormField control={form.control} name="claudePayPayoutEnabled" render={({ field }) => (
+                <FormItem className="flex items-center gap-2 space-y-0">
+                  <FormLabel className="text-xs text-gray-500">{field.value ? "Active" : "Disabled"}</FormLabel>
+                  <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl>
+                </FormItem>
+              )} />
+            </div>
+            <FormField control={form.control} name="claudePayPayoutCountries" render={({ field }) => (
+              <FormItem>
+                <FormLabel>Withdrawal countries</FormLabel>
+                <FormControl><Input {...field} placeholder="PH" /></FormControl>
+                <FormDescription className="text-xs">Use PH only for the current Philippines setup.</FormDescription>
+                <FormMessage />
+              </FormItem>
+            )} />
+            <FormField control={form.control} name="claudePayPayoutPaymayaBankCode" render={({ field }) => (
+              <FormItem>
+                <FormLabel>PayMaya payout bank code</FormLabel>
+                <FormControl><Input {...field} placeholder="Enter the provider-confirmed payout code" /></FormControl>
+                <FormDescription className="text-xs">The documents identify GCash as gcash but do not specify a PayMaya payout code. PayMaya auto-withdrawals stay unavailable until you enter the verified code.</FormDescription>
+                <FormMessage />
+              </FormItem>
+            )} />
+            <div className="flex flex-wrap items-center gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => claudePayStatusMutation.mutate()}
+                disabled={claudePayStatusMutation.isPending}
+              >
+                {claudePayStatusMutation.isPending
+                  ? <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                  : <RefreshCw className="w-4 h-4 mr-2" />}
+                Check live merchant status
+              </Button>
+              {claudePayStatus && (
+                <p className="text-sm text-muted-foreground">
+                  Balance: {String(claudePayStatus.balance ?? "—")} PHP
+                  {" · "}GCash: {String(claudePayStatus.gcash_direct ?? "—")}
+                  {" · "}Maya: {String(claudePayStatus.maya ?? "—")}
+                  {" · "}Payouts: {String(claudePayStatus.payout ?? "—")}
+                </p>
+              )}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Production secrets: CLAUDE_PAY_API_BASE_URL, CLAUDE_PAY_MERCHANT_ID, and CLAUDE_PAY_SECRET_KEY. Callback path: /api/webhooks/claudepay.
+            </p>
           </CardContent>
         </Card>
 

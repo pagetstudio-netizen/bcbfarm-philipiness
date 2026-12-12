@@ -190,6 +190,7 @@ export interface IStorage {
   // Deposits
   createDeposit(data: Partial<Deposit>): Promise<Deposit>;
   getDeposit(id: number): Promise<Deposit | undefined>;
+  getDepositByClaudePayOrderId(orderId: string): Promise<Deposit | undefined>;
   getDepositBySendavapayReference(reference: string): Promise<Deposit | undefined>;
   getDepositByDrimPayReference(reference: string): Promise<Deposit | undefined>;
   getDepositByDrimPayOrderId(orderId: string): Promise<Deposit | undefined>;
@@ -205,6 +206,8 @@ export interface IStorage {
   clearDrimPayStatusCheckCount(depositId: number): Promise<void>;
   incrementClapayStatusCheckCount(depositId: number): Promise<number>;
   clearClapayStatusCheckCount(depositId: number): Promise<void>;
+  incrementClaudePayStatusCheckCount(depositId: number): Promise<number>;
+  clearClaudePayStatusCheckCount(depositId: number): Promise<void>;
   approveAndCreditDeposit(
     id: number,
     options: {
@@ -261,6 +264,7 @@ export interface IStorage {
   ): Promise<{ proof: WithdrawalProof; balance: string } | undefined>;
   submitWithdrawalProof(userId: number, withdrawalId: number, comment: string, screenshot: string): Promise<WithdrawalProof>;
   getWithdrawal(id: number): Promise<Withdrawal | undefined>;
+  getWithdrawalByClaudePayOrderId(orderId: string): Promise<Withdrawal | undefined>;
   getWithdrawalByInpayOutTradeNo(reference: string): Promise<Withdrawal | undefined>;
   getWithdrawalByDrimPayReference(reference: string): Promise<Withdrawal | undefined>;
   getWithdrawalByClapaySignature(signature: string): Promise<Withdrawal | undefined>;
@@ -1413,6 +1417,11 @@ export class DatabaseStorage implements IStorage {
     return deposit;
   }
 
+  async getDepositByClaudePayOrderId(orderId: string): Promise<Deposit | undefined> {
+    const [deposit] = await db.select().from(deposits).where(eq(deposits.claudePayOrderId, orderId));
+    return deposit;
+  }
+
   async getDepositBySendavapayReference(reference: string): Promise<Deposit | undefined> {
     const [deposit] = await db.select().from(deposits).where(eq(deposits.sendavapayReference, reference));
     return deposit;
@@ -1513,6 +1522,20 @@ export class DatabaseStorage implements IStorage {
   async clearClapayStatusCheckCount(depositId: number): Promise<void> {
     const key = `${CLAPAY_STATUS_CHECK_SETTING_PREFIX}${depositId}`;
     await db.delete(platformSettings).where(eq(platformSettings.key, key));
+  }
+
+  async incrementClaudePayStatusCheckCount(depositId: number): Promise<number> {
+    const [deposit] = await db.update(deposits)
+      .set({ claudePayStatusCheckCount: sql`${deposits.claudePayStatusCheckCount} + 1` })
+      .where(eq(deposits.id, depositId))
+      .returning({ count: deposits.claudePayStatusCheckCount });
+    return deposit?.count ?? 0;
+  }
+
+  async clearClaudePayStatusCheckCount(depositId: number): Promise<void> {
+    await db.update(deposits)
+      .set({ claudePayStatusCheckCount: 0 })
+      .where(eq(deposits.id, depositId));
   }
 
   async approveAndCreditDeposit(
@@ -1924,6 +1947,11 @@ export class DatabaseStorage implements IStorage {
 
   async getWithdrawal(id: number): Promise<Withdrawal | undefined> {
     const [withdrawal] = await db.select().from(withdrawals).where(eq(withdrawals.id, id));
+    return withdrawal;
+  }
+
+  async getWithdrawalByClaudePayOrderId(orderId: string): Promise<Withdrawal | undefined> {
+    const [withdrawal] = await db.select().from(withdrawals).where(eq(withdrawals.claudePayOrderId, orderId));
     return withdrawal;
   }
 

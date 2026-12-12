@@ -152,11 +152,14 @@ export const deposits = pgTable("deposits", {
   drimpayOrderId: text("drimpay_order_id"),
   clapayTransactionId: text("clapay_transaction_id"),
   clapaySignature: text("clapay_signature"),
+  claudePayOrderId: text("claude_pay_order_id"),
+  claudePayStatusCheckCount: integer("claude_pay_status_check_count").notNull().default(0),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   processedAt: timestamp("processed_at"),
   processedBy: integer("processed_by"),
 }, (table) => [
   uniqueIndex("deposits_resubmitted_from_deposit_unique").on(table.resubmittedFromDepositId),
+  uniqueIndex("deposits_claude_pay_order_id_unique").on(table.claudePayOrderId),
 ]);
 
 // Withdrawals
@@ -179,10 +182,14 @@ export const withdrawals = pgTable("withdrawals", {
   drimpayExternalRef: text("drimpay_external_ref"),
   clapayTransactionId: text("clapay_transaction_id"),
   clapaySignature: text("clapay_signature"),
+  claudePayOrderId: text("claude_pay_order_id"),
+  claudePayStatusCheckCount: integer("claude_pay_status_check_count").notNull().default(0),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   processedAt: timestamp("processed_at"),
   processedBy: integer("processed_by"),
-});
+}, (table) => [
+  uniqueIndex("withdrawals_claude_pay_order_id_unique").on(table.claudePayOrderId),
+]);
 
 export const withdrawalProofs = pgTable("withdrawal_proofs", {
   id: serial("id").primaryKey(),

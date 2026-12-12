@@ -12,7 +12,7 @@ import { resolvePaymentUssdCode } from "@shared/payment-ussd";
 import { getDefaultPaymentOperator } from "@shared/payment-operator-selection";
 import { getTransactionOrderNumber } from "@shared/transaction-order-number";
 
-type Provider = "ashtech" | "sendavapay" | "drimpay" | "clapay";
+type Provider = "ashtech" | "sendavapay" | "drimpay" | "clapay" | "claudepay";
 type Operator = { id?: string; name?: string; operator?: string; slug?: string; code?: string; requiresOtp?: boolean; status?: string; provider?: Provider; manualNumber?: PaymentNumber };
 type ProviderInfo = { provider?: Provider; name?: string; providers?: Array<{ provider: Provider; name: string }> };
 const BANK_CLOSED_MESSAGE = "Payment service is currently unavailable.";
@@ -25,22 +25,25 @@ export default function RobotPayPage() {
   const params = useMemo(() => new URLSearchParams(window.location.search), []);
   const amount = Number(params.get("amount") || 0);
   const country = (params.get("country") || "").toUpperCase();
+  const returnDepositId = Number(params.get("depositId") || 0);
+  const isClaudePayReturn = params.get("claudepay_return") === "1" &&
+    Number.isSafeInteger(returnDepositId) && returnDepositId > 0;
   // 1 = operator + payer account, 2 = manual instructions/API status, 3 = success
-  const [step, setStep] = useState(1);
+  const [step, setStep] = useState(isClaudePayReturn ? 2 : 1);
   const [phone, setPhone] = useState("");
   const [operator, setOperator] = useState<Operator | null>(null);
-  const [depositId, setDepositId] = useState<number | null>(null);
+  const [depositId, setDepositId] = useState<number | null>(isClaudePayReturn ? returnDepositId : null);
   const [paymentToken, setPaymentToken] = useState("");
   const [otpToken, setOtpToken] = useState("");
   const [otp, setOtp] = useState("");
   const [ashtechOtp, setAshtechOtp] = useState("");
   const [ashtechOtpRequired, setAshtechOtpRequired] = useState(false);
   const [ussd, setUssd] = useState("");
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState(isClaudePayReturn ? "Your payment is being verified. Please wait." : "");
   const [redirectUrl, setRedirectUrl] = useState("");
   const [clapayPaymentOtp, setClapayPaymentOtp] = useState("");
   const [paymentLinkUnavailable, setPaymentLinkUnavailable] = useState(false);
-  const [status, setStatus] = useState("pending");
+  const [status, setStatus] = useState(isClaudePayReturn ? "processing" : "pending");
   const [paymentProof, setPaymentProof] = useState("");
   const [manualSubmitted, setManualSubmitted] = useState(false);
 
@@ -90,7 +93,7 @@ export default function RobotPayPage() {
     enabled: !!country,
   });
   const provider = providerInfo?.provider || "sendavapay";
-  const activeProvider = operator?.provider || provider;
+  const activeProvider = isClaudePayReturn ? "claudepay" : operator?.provider || provider;
   const availableProviders = providerInfo?.providers || (providerInfo ? [{ provider: providerInfo.provider, name: providerInfo.name }] : []);
   const countryInfo = countries.find(c => c.code === country && c.isActive);
   const currency = countryInfo?.currency || "PHP";
@@ -153,6 +156,16 @@ export default function RobotPayPage() {
     },
     enabled: !!providerInfo && availableProviders.some(item => item.provider === "clapay") && !!country,
   });
+  const { data: claudePayData, isLoading: claudePayLoading, error: claudePayError } = useQuery<{ country: string; operators: Operator[] }>({
+    queryKey: ["/api/claudepay/operators", country],
+    queryFn: async () => {
+      const response = await fetch(`/api/claudepay/operators/${encodeURIComponent(country)}`, { credentials: "include" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Could not load Claude Pay operators.");
+      return data;
+    },
+    enabled: !!providerInfo && availableProviders.some(item => item.provider === "claudepay") && !!country,
+  });
   const ashtechCountryList = Array.isArray(ashtechData)
     ? ashtechData
     : Array.isArray((ashtechData as any)?.countries)
@@ -173,9 +186,12 @@ export default function RobotPayPage() {
   const clapayOperators: Operator[] = availableProviders.some(item => item.provider === "clapay")
     ? (clapayData?.operators || []).map(operator => ({ ...operator, provider: "clapay" as const }))
     : [];
+  const claudePayOperators: Operator[] = availableProviders.some(item => item.provider === "claudepay")
+    ? (claudePayData?.operators || []).map(operator => ({ ...operator, provider: "claudepay" as const }))
+    : [];
   // When enabled for the country, DrimPay is selected automatically for its
   // supported operators. AshTechPay and SendavaPay remain the existing fallbacks.
-  const automaticOperators: Operator[] = [...clapayOperators, ...drimpayOperators, ...ashtechOperators, ...sendavaOperators];
+  const automaticOperators: Operator[] = [...claudePayOperators, ...clapayOperators, ...drimpayOperators, ...ashtechOperators, ...sendavaOperators];
   const normalizeOperatorName = (value: unknown) =>
     String(value || "")
       .normalize("NFD")
@@ -208,7 +224,7 @@ export default function RobotPayPage() {
   const automaticManualMatches = new Set<number>();
   const operators: Operator[] = [
     ...uniqueAutomaticOperators.map(automatic => {
-      const manualNumber = automatic.provider === "drimpay" || automatic.provider === "clapay"
+      const manualNumber = automatic.provider === "drimpay" || automatic.provider === "clapay" || automatic.provider === "claudepay"
         ? undefined
         : manualNumbers.find(number =>
             !automaticManualMatches.has(number.id) && matchesManualOperator(automatic, number),
@@ -227,9 +243,9 @@ export default function RobotPayPage() {
   useEffect(() => {
     setOperator(current => getDefaultPaymentOperator(operators, current));
   }, [operators]);
-  const loadingOperators = manualNumbersLoading || providerLoading || sendavaLoading || ashtechLoading || drimpayLoading || clapayLoading;
+  const loadingOperators = manualNumbersLoading || providerLoading || sendavaLoading || ashtechLoading || drimpayLoading || clapayLoading || claudePayLoading;
   const lastPaymentQueryError = useRef<unknown>(null);
-  const paymentQueryError = providerInfoError || manualNumbersError || sendavaError || ashtechError || drimpayError || clapayError;
+  const paymentQueryError = providerInfoError || manualNumbersError || sendavaError || ashtechError || drimpayError || clapayError || claudePayError;
 
   useEffect(() => {
     if (!paymentQueryError) {
@@ -371,6 +387,37 @@ export default function RobotPayPage() {
       variant: "destructive",
     }),
   });
+  const claudePayMutation = useMutation({
+    mutationFn: async () => {
+      if (!operator?.id) throw new Error("Select an operator.");
+      const response = await apiRequest("POST", "/api/claudepay/payin", {
+        amount,
+        country,
+        operator: operator.id,
+        phone: paymentPhone,
+        paymentSource: "robotpay",
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || "Could not start Claude Pay.");
+      return data;
+    },
+    onSuccess: (data) => {
+      setDepositId(data.depositId);
+      setRedirectUrl(typeof data.paymentUrl === "string" ? data.paymentUrl : "");
+      setPaymentLinkUnavailable(Boolean(data.paymentLinkUnavailable));
+      setMessage(data.message || "");
+      setStatus(data.status || "processing");
+      setStep(data.status === "approved" ? 3 : 2);
+      if (data.status === "approved") {
+        queryClient.invalidateQueries({ queryKey: ["/api/deposits/history"] });
+      }
+    },
+    onError: (error: any) => toast({
+      title: "Payment error",
+      description: error.message || BANK_CLOSED_MESSAGE,
+      variant: "destructive",
+    }),
+  });
   const manualMutation = useMutation({
     mutationFn: async () => {
       const number = operator?.manualNumber;
@@ -413,8 +460,10 @@ export default function RobotPayPage() {
           ? `/api/deposits/${depositId}/drimpay-status`
           : activeProvider === "clapay"
             ? `/api/deposits/${depositId}/clapay-status`
-            : `/api/deposits/${depositId}/sendavapay-status?source=robotpay`;
-      const res = await fetch(url, activeProvider === "clapay"
+            : activeProvider === "claudepay"
+              ? `/api/deposits/${depositId}/claudepay-status`
+              : `/api/deposits/${depositId}/sendavapay-status?source=robotpay`;
+      const res = await fetch(url, activeProvider === "clapay" || activeProvider === "claudepay"
         ? { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}", credentials: "include" }
         : { credentials: "include" });
       const data = await res.json();
@@ -458,6 +507,7 @@ export default function RobotPayPage() {
       if (activeProvider === "ashtech") ashtechMutation.mutate(undefined);
       else if (activeProvider === "drimpay") drimpayMutation.mutate();
       else if (activeProvider === "clapay") clapayMutation.mutate();
+      else if (activeProvider === "claudepay") claudePayMutation.mutate();
       else sendavaMutation.mutate();
     }
   };
@@ -493,7 +543,7 @@ export default function RobotPayPage() {
     if (!res.ok) { toast({ title: "Payment error", description: BANK_CLOSED_MESSAGE, variant: "destructive" }); return; }
     setStep(2); setStatus("processing");
   };
-  const busy = sendavaMutation.isPending || ashtechMutation.isPending || drimpayMutation.isPending || clapayMutation.isPending || manualMutation.isPending;
+  const busy = sendavaMutation.isPending || ashtechMutation.isPending || drimpayMutation.isPending || clapayMutation.isPending || claudePayMutation.isPending || manualMutation.isPending;
 
   const copyPaymentNumber = async () => {
     const number = operator?.manualNumber;
