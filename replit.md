@@ -99,7 +99,7 @@ Complete already-open work directly when its requirements are clear. Do not crea
 
 ### First-time setup
 ```bash
-npm install          # install dependencies
+npm ci               # install the locked dependencies
 npm run db:push      # apply the current schema to the configured application database
 npm run dev          # start the development server on port 5000
 ```

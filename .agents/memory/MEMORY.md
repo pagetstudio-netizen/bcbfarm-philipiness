@@ -54,3 +54,4 @@
 - [Announcement storage](announcement-storage.md) — Keep the small admin announcement feed in a bounded platform setting until a larger volume justifies a dedicated table.
 - [Withdrawal proof privacy](withdrawal-proof-privacy.md) — Restrict the published proof feed to the receipt image and comment, never the associated withdrawal or account details.
 - [Optional profile email](optional-profile-email.md) — Keep email optional on the Personal Information page.
+- [Imported asset recovery](imported-asset-recovery.md) — When imported source images are missing, check existing build output for exact copies before substituting artwork.
