@@ -64,10 +64,10 @@ export default function AdminDeposits() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/deposits"] });
       queryClient.invalidateQueries({ queryKey: ["/api/admin/stats"] });
-      toast({ title: "Dépôt traité !" });
+      toast({ title: "Deposit processed" });
     },
     onError: (error: any) => {
-      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+      toast({ title: "Error", description: error.message, variant: "destructive" });
     },
     onSettled: () => setProcessingId(null),
   });
@@ -87,11 +87,11 @@ export default function AdminDeposits() {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/deposits"] });
       queryClient.invalidateQueries({ queryKey: ["/api/admin/stats"] });
       const checkedStatus = providerStatus || status;
-      const label = checkedStatus === "approved" ? "confirmé" : checkedStatus === "rejected" ? "refusé" : "toujours en traitement";
-      toast({ title: "Statut DrimPay vérifié", description: `Le dépôt est ${label}.` });
+      const label = checkedStatus === "approved" ? "approved" : checkedStatus === "rejected" ? "rejected" : "still processing";
+      toast({ title: "DrimPay status checked", description: `The deposit is ${label}.` });
     },
     onError: (error: any) => {
-      toast({ title: "Erreur DrimPay", description: error.message, variant: "destructive" });
+      toast({ title: "DrimPay error", description: error.message, variant: "destructive" });
     },
     onSettled: () => setProcessingId(null),
   });
@@ -111,11 +111,11 @@ export default function AdminDeposits() {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/deposits"] });
       queryClient.invalidateQueries({ queryKey: ["/api/admin/stats"] });
       const checkedStatus = providerStatus || status;
-      const label = checkedStatus === "approved" ? "confirmé" : checkedStatus === "rejected" ? "refusé" : "toujours en traitement";
-      toast({ title: "Statut ClaPay vérifié", description: `Le dépôt est ${label}.` });
+      const label = checkedStatus === "approved" ? "approved" : checkedStatus === "rejected" ? "rejected" : "still processing";
+      toast({ title: "ClaPay status checked", description: `The deposit is ${label}.` });
     },
     onError: (error: any) => {
-      toast({ title: "Erreur ClaPay", description: error.message, variant: "destructive" });
+      toast({ title: "ClaPay error", description: error.message, variant: "destructive" });
     },
     onSettled: () => setProcessingId(null),
   });
@@ -145,7 +145,7 @@ export default function AdminDeposits() {
         <div className="bg-yellow-50 dark:bg-yellow-950 border border-yellow-200 dark:border-yellow-800 rounded-xl p-3 flex items-center gap-2">
           <span className="w-2 h-2 bg-yellow-500 rounded-full animate-pulse" />
           <p className="text-sm font-medium text-yellow-700 dark:text-yellow-300">
-            {pendingCount} dépôt{pendingCount > 1 ? "s" : ""} en attente de validation
+            {pendingCount} deposit{pendingCount === 1 ? "" : "s"} awaiting review
           </p>
         </div>
       )}
@@ -154,7 +154,7 @@ export default function AdminDeposits() {
         <div className="flex-1 relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
-            placeholder="Rechercher par nom, numéro, référence..."
+            placeholder="Search by name, number, or reference..."
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
             className="pl-10"
@@ -173,7 +173,7 @@ export default function AdminDeposits() {
             className="whitespace-nowrap"
             data-testid={`button-filter-${status}`}
           >
-            {status === "all" ? "Tous" : status === "pending" ? `En attente${pendingCount > 0 ? ` (${pendingCount})` : ""}` : status === "approved" ? "Approuvés" : "Rejetés"}
+            {status === "all" ? "All" : status === "pending" ? `Pending${pendingCount > 0 ? ` (${pendingCount})` : ""}` : status === "approved" ? "Approved" : "Rejected"}
           </Button>
         ))}
       </div>
@@ -207,67 +207,67 @@ export default function AdminDeposits() {
                       {deposit.user.email && <p className="text-sm text-muted-foreground">{deposit.user.email}</p>}
                     </div>
                     <Badge variant={deposit.status === "pending" || deposit.status === "processing" ? "secondary" : deposit.status === "approved" ? "default" : "destructive"}>
-                      {deposit.status === "pending" ? "En attente" : deposit.status === "processing" ? "Vérification en cours" : deposit.status === "approved" ? "Approuvé" : "Rejeté"}
+                      {deposit.status === "pending" ? "Pending" : deposit.status === "processing" ? "Checking" : deposit.status === "approved" ? "Approved" : "Rejected"}
                     </Badge>
                   </div>
 
                   {/* Main info */}
                   <div className="grid grid-cols-2 gap-2 text-sm bg-secondary/50 rounded-xl p-3">
                     <div className="col-span-2">
-                      <p className="text-muted-foreground text-xs">Numéro de commande</p>
+                      <p className="text-muted-foreground text-xs">Order number</p>
                       <p className="font-mono font-medium">{getTransactionOrderNumber("deposit", deposit.id)}</p>
                     </div>
                     {deposit.resubmittedFromDepositId && (
                       <div className="col-span-2 rounded-lg bg-amber-50 dark:bg-amber-950 p-2">
-                        <p className="text-muted-foreground text-xs">Justificatif envoyé après un dépôt échoué</p>
+                        <p className="text-muted-foreground text-xs">Proof submitted after a failed deposit</p>
                         <p className="font-mono text-sm font-medium">
-                          Dépôt d’origine : {getTransactionOrderNumber("deposit", deposit.resubmittedFromDepositId)}
+                          Original deposit: {getTransactionOrderNumber("deposit", deposit.resubmittedFromDepositId)}
                         </p>
                       </div>
                     )}
                     <div>
                       <p className="text-muted-foreground text-xs">Montant</p>
-                      <p className="font-bold text-lg text-primary">{deposit.amount.toLocaleString()} F</p>
+                      <p className="font-bold text-lg text-primary">{deposit.amount.toLocaleString("en-PH")} PHP</p>
                     </div>
                     <div>
-                      <p className="text-muted-foreground text-xs">Opérateur</p>
+                      <p className="text-muted-foreground text-xs">Operator</p>
                       <p className="font-medium">{deposit.paymentMethod}</p>
                     </div>
                     <div>
-                      <p className="text-muted-foreground text-xs">Numéro payeur</p>
+                      <p className="text-muted-foreground text-xs">Payer number</p>
                       <p className="font-mono font-medium">{deposit.accountNumber}</p>
                     </div>
                     <div>
                       <p className="text-muted-foreground text-xs">Date</p>
                       <p className="font-medium text-xs">
-                        {new Date(deposit.createdAt).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric" })}
+                        {new Date(deposit.createdAt).toLocaleDateString("en-PH", { day: "2-digit", month: "2-digit", year: "numeric" })}
                         {" "}
-                        {new Date(deposit.createdAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+                        {new Date(deposit.createdAt).toLocaleTimeString("en-PH", { hour: "2-digit", minute: "2-digit" })}
                       </p>
                     </div>
 
                     {/* Payment number (channel) used */}
                     {(deposit as any).channelName && (
                       <div className="col-span-2">
-                        <p className="text-muted-foreground text-xs">Numéro destinataire utilisé</p>
+                        <p className="text-muted-foreground text-xs">Recipient number used</p>
                         <p className="font-bold text-red-600">{(deposit as any).channelName}</p>
                       </div>
                     )}
 
                     {/* Reference */}
                     <div className="col-span-2">
-                      <p className="text-muted-foreground text-xs">Référence / ID transaction</p>
+                      <p className="text-muted-foreground text-xs">Transaction reference / ID</p>
                       <p className="font-mono font-medium break-all">{deposit.reference?.trim() || "—"}</p>
                     </div>
                     {(deposit as any).ashtechReference && (
                       <div className="col-span-2">
-                        <p className="text-muted-foreground text-xs">Référence AshtechPay</p>
+                        <p className="text-muted-foreground text-xs">AshtechPay reference</p>
                         <p className="font-mono font-medium">{(deposit as any).ashtechReference}</p>
                       </div>
                     )}
                     {(deposit as any).inpayOutTradeNo && (
                       <div className="col-span-2">
-                        <p className="text-muted-foreground text-xs">Référence marchand InPay</p>
+                        <p className="text-muted-foreground text-xs">InPay merchant reference</p>
                         <p className="font-mono font-medium">{(deposit as any).inpayOutTradeNo}</p>
                       </div>
                     )}
@@ -279,7 +279,7 @@ export default function AdminDeposits() {
                     )}
                     {(deposit as any).drimpayReference && (
                       <div className="col-span-2">
-                        <p className="text-muted-foreground text-xs">Référence DrimPay</p>
+                        <p className="text-muted-foreground text-xs">DrimPay reference</p>
                         <p className="font-mono font-medium">{(deposit as any).drimpayReference}</p>
                       </div>
                     )}
@@ -291,13 +291,13 @@ export default function AdminDeposits() {
                     )}
                     {deposit.clapayTransactionId && (
                       <div className="col-span-2">
-                        <p className="text-muted-foreground text-xs">Référence ClaPay</p>
+                        <p className="text-muted-foreground text-xs">ClaPay reference</p>
                         <p className="font-mono font-medium">{deposit.clapayTransactionId}</p>
                       </div>
                     )}
                     {isAshtech && ashtechExpired && deposit.status !== "approved" && (
                       <div className="col-span-2 rounded-lg bg-red-50 dark:bg-red-950 p-2 text-xs text-red-700 dark:text-red-300">
-                        Transaction non confirmée après 3 heures. Vous pouvez la valider manuellement après vérification.
+                        The transaction is still unconfirmed after 3 hours. Verify it before approving manually.
                       </div>
                     )}
                   </div>
@@ -307,7 +307,7 @@ export default function AdminDeposits() {
                     <div className="bg-orange-50 dark:bg-orange-950 rounded-xl p-3">
                       <div className="flex items-center gap-1 mb-1">
                         <MessageSquare className="w-3.5 h-3.5 text-orange-600" />
-                        <p className="text-xs font-medium text-orange-600">Message de paiement reçu</p>
+                        <p className="text-xs font-medium text-orange-600">Payment message received</p>
                       </div>
                       <p className="text-sm text-foreground whitespace-pre-wrap break-words">{deposit.paymentMessage}</p>
                     </div>
@@ -318,7 +318,7 @@ export default function AdminDeposits() {
                     <div>
                       <div className="flex items-center gap-1 mb-2">
                         <ImageIcon className="w-3.5 h-3.5 text-muted-foreground" />
-                        <p className="text-xs font-medium text-muted-foreground">Capture d'écran</p>
+                        <p className="text-xs font-medium text-muted-foreground">Screenshot</p>
                       </div>
                       <button
                         onClick={() => setScreenshotModal((deposit as any).screenshot)}
@@ -348,7 +348,7 @@ export default function AdminDeposits() {
                         >
                           {processingId === deposit.id
                             ? <Loader2 className="w-4 h-4 animate-spin" />
-                            : <><RefreshCw className="w-4 h-4 mr-1" />Vérifier DrimPay</>}
+                            : <><RefreshCw className="w-4 h-4 mr-1" />Check DrimPay</>}
                         </Button>
                       )}
                       {isClapay && (
@@ -362,7 +362,7 @@ export default function AdminDeposits() {
                         >
                           {processingId === deposit.id
                             ? <Loader2 className="w-4 h-4 animate-spin" />
-                            : <><RefreshCw className="w-4 h-4 mr-1" />Vérifier ClaPay</>}
+                            : <><RefreshCw className="w-4 h-4 mr-1" />Check ClaPay</>}
                         </Button>
                       )}
                       <Button
@@ -372,7 +372,7 @@ export default function AdminDeposits() {
                         disabled={processingId === deposit.id}
                         data-testid={`button-approve-${deposit.id}`}
                       >
-                        {processingId === deposit.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Check className="w-4 h-4 mr-1" />{(isAshtech || isDrimPay || isClapay) && deposit.status === "rejected" ? "Valider malgré l'échec" : "Valider"}</>}
+                        {processingId === deposit.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Check className="w-4 h-4 mr-1" />{(isAshtech || isDrimPay || isClapay) && deposit.status === "rejected" ? "Approve despite failure" : "Approve"}</>}
                       </Button>
                       <Button
                         size="sm"
@@ -401,7 +401,7 @@ export default function AdminDeposits() {
           })
         ) : (
           <EmptyState className="py-8">
-            Aucun dépôt trouvé
+            No deposits found.
           </EmptyState>
         )}
       </div>
@@ -410,7 +410,7 @@ export default function AdminDeposits() {
       <Dialog open={!!screenshotModal} onOpenChange={() => setScreenshotModal(null)}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>Capture d'écran du paiement</DialogTitle>
+            <DialogTitle>Payment screenshot</DialogTitle>
           </DialogHeader>
           {screenshotModal && (
             <img src={screenshotModal} alt="Capture" className="w-full rounded-xl object-contain max-h-[70vh]" />

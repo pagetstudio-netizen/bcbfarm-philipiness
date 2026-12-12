@@ -79,7 +79,7 @@ export default function InvestPage() {
       const response = await apiRequest("POST", `/api/products/${productId}/purchase`, {});
       if (!response.ok) {
         const data = await response.json();
-        throw new Error(data.message || "Erreur");
+        throw new Error(data.message || "Error");
       }
       return response.json();
     },
@@ -90,13 +90,13 @@ export default function InvestPage() {
       refreshUser();
       setConfirmProduct(null);
       toast({
-        title: "Produit acheté !",
-        description: "Les gains sont crédités toutes les 24 heures ; ceux des produits d’activité sont versés à l’échéance.",
+        title: "Product purchased",
+        description: "Earnings are credited every 24 hours; activity product earnings are paid at maturity.",
       });
     },
     onError: (error: any) => {
       setConfirmProduct(null);
-      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+      toast({ title: "Error", description: error.message, variant: "destructive" });
     },
   });
 
@@ -110,15 +110,14 @@ export default function InvestPage() {
 
   const balance     = parseFloat(user.balance || "0");
   const country     = getCountryByCode(user.country);
-  const storedCurrency = country?.currency || "FCFA";
-  const currency = /^(XOF|XAF|FCFA)$/i.test(storedCurrency) ? "FCFA" : storedCurrency;
+  const currency = country?.currency || "PHP";
   const formatAmount = (value: number | string | null | undefined) => {
     const amount = Number(value);
-    return Math.round(Number.isFinite(amount) ? amount : 0).toLocaleString("fr-FR");
+    return Math.round(Number.isFinite(amount) ? amount : 0).toLocaleString("en-PH");
   };
   const formatStatAmount = (value: number | string | null | undefined) => {
     const amount = Number(value);
-    return (Number.isFinite(amount) ? amount : 0).toLocaleString("fr-FR", {
+    return (Number.isFinite(amount) ? amount : 0).toLocaleString("en-PH", {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     });
@@ -152,7 +151,7 @@ export default function InvestPage() {
           </div>
         </section>
 
-        <div className="scotgold-invest-tabs" role="tablist" aria-label="Produits">
+        <div className="scotgold-invest-tabs" role="tablist" aria-label="Products">
           <button
             type="button"
             role="tab"
@@ -191,8 +190,8 @@ export default function InvestPage() {
                 const purchaseLimitReached = product.purchaseLimitReached === true;
                 const launchAlreadyPurchased = product.productType === "activity"
                   && product.canPurchaseThisLaunch === false;
-                const dailyLabel = product.productType === "stable" ? "Gain quotidien" : "Gain calculé/jour";
-                const totalLabel = product.productType === "stable" ? "Gain total" : "Gain à l’échéance";
+                const dailyLabel = product.productType === "stable" ? "Daily earnings" : "Calculated daily earnings";
+                const totalLabel = product.productType === "stable" ? "Total earnings" : "Earnings at maturity";
 
                 return (
                   <article
@@ -216,7 +215,7 @@ export default function InvestPage() {
                       <ProductMetric value={formatMoney(product.dailyEarnings)} label={dailyLabel} />
                       <ProductMetric
                         value={`${formatAmount(product.cycleDays)} jours`}
-                        label="Durée"
+                        label="Duration"
                       />
                       <ProductMetric value={formatMoney(product.totalReturn)} label={totalLabel} />
                     </div>
@@ -228,9 +227,9 @@ export default function InvestPage() {
                       data-testid={`button-purchase-${product.id}`}
                     >
                       {stockFull || purchaseLimitReached
-                        ? "Stock épuisé"
+                        ? "Out of stock"
                         : launchAlreadyPurchased
-                          ? "Déjà acheté"
+                          ? "Already purchased"
                           : "Acheter"}
                     </button>
                   </article>
@@ -248,7 +247,7 @@ export default function InvestPage() {
           ) : userProductsError ? (
             <div className="scotgold-invest-empty scotgold-invest-error" role="alert">
               <p>Impossible de charger vos produits.</p>
-              <button type="button" onClick={() => void refetchUserProducts()}>Réessayer</button>
+              <button type="button" onClick={() => void refetchUserProducts()}>Try again</button>
             </div>
           ) : userProducts.length > 0 ? (
             userProducts.map((userProduct, index) => {
@@ -256,9 +255,9 @@ export default function InvestPage() {
               const productId = product?.id ?? index + 2;
               const productName = product
                 ? getScotgoldProductDisplayName(product.id, product.name)
-                : "Produit acheté";
+                : "Product purchased";
               const image = getScotgoldProductImage(product?.imageUrl, productId, product?.name);
-              const dailyLabel = product?.productType === "activity" ? "Gain calculé/jour" : "Gain quotidien";
+              const dailyLabel = product?.productType === "activity" ? "Calculated daily earnings" : "Daily earnings";
 
               return (
                 <article
@@ -281,7 +280,7 @@ export default function InvestPage() {
                     <ProductMetric value={formatMoney(product?.price)} label="Prix d’achat" />
                     <ProductMetric value={formatMoney(product?.dailyEarnings)} label={dailyLabel} />
                     <ProductMetric value={formatAmount(userProduct.daysRemaining)} label="Jours restants" />
-                    <ProductMetric value={formatMoney(userProduct.totalEarned ?? 0)} label="Gains cumulés" />
+                    <ProductMetric value={formatMoney(userProduct.totalEarned ?? 0)} label="Total earnings" />
                   </div>
                 </article>
               );
@@ -313,9 +312,9 @@ export default function InvestPage() {
               purchaseMutation.isPending
                 ? "Traitement…"
                 : stockFull || purchaseLimitReached
-                  ? "Stock épuisé"
+                  ? "Out of stock"
                   : launchAlreadyPurchased
-                    ? "Déjà acheté"
+                    ? "Already purchased"
                     : "OUI"
             }
           />

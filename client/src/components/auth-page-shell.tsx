@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { ChevronLeft } from "lucide-react";
 import { useLocation } from "wouter";
 import serviceClientIcon from "@assets/home-main-icon-cs-TBZ05BAA_1791498686920.png";
@@ -13,8 +13,6 @@ interface AuthPageShellProps {
 
 export function AuthPageShell({ children, mode }: AuthPageShellProps) {
   const [, navigate] = useLocation();
-  const [languageModalOpen, setLanguageModalOpen] = useState(false);
-
   useEffect(() => {
     const html = document.documentElement;
     const body = document.body;
@@ -64,19 +62,6 @@ export function AuthPageShell({ children, mode }: AuthPageShellProps) {
     };
   }, []);
 
-  useEffect(() => {
-    if (!languageModalOpen) return;
-
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setLanguageModalOpen(false);
-    };
-    window.addEventListener("keydown", closeOnEscape);
-
-    return () => {
-      window.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [languageModalOpen]);
-
   return (
     <main className="auth-redesign auth-screenshot" data-mode={mode}>
       <div className={`auth-shell auth-shell-${mode}`}>
@@ -88,7 +73,7 @@ export function AuthPageShell({ children, mode }: AuthPageShellProps) {
           <button
             type="button"
             className="auth-back-button"
-            aria-label="Retour"
+            aria-label="Back"
             onClick={() => {
               if (window.history.length > 1) window.history.back();
               else navigate("/");
@@ -97,53 +82,32 @@ export function AuthPageShell({ children, mode }: AuthPageShellProps) {
             <ChevronLeft aria-hidden="true" />
           </button>
           <div className="auth-topbar-actions">
-            <a className="auth-support-button" href="/service" aria-label="Service client">
+            <a className="auth-support-button" href="/service" aria-label="Customer support">
               <img src={serviceClientIcon} alt="" aria-hidden="true" />
             </a>
             <button
               type="button"
               className="auth-language-label"
-              aria-label="Langue : français"
-              aria-haspopup="dialog"
-              aria-expanded={languageModalOpen}
-              onClick={() => setLanguageModalOpen(true)}
+              aria-label="English"
+              aria-haspopup="false"
+              aria-expanded={false}
               data-testid="button-auth-language"
             >
-              <span aria-hidden="true">🇫🇷</span>
-              <span>FR</span>
+              <span aria-hidden="true">🇵🇭</span>
+              <span>EN</span>
             </button>
           </div>
         </header>
 
         <img className="auth-brand-logo" src="/bcb-farm-logo.png" alt="BCB Farm" />
 
-        <section className="auth-card" aria-label="Formulaire d’authentification">
+        <section className="auth-card" aria-label="Authentication form">
           <h1 className="auth-screen-reader-title">
-            {mode === "login" ? "Connexion" : "Inscription"}
+            {mode === "login" ? "Log in" : "Sign up"}
           </h1>
           {children}
         </section>
       </div>
-      {languageModalOpen && (
-        <div
-          className="auth-language-overlay"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) setLanguageModalOpen(false);
-          }}
-        >
-          <section
-            className="auth-language-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="auth-language-message"
-          >
-            <p id="auth-language-message">暂不支持翻译，请使用 Google 翻译。</p>
-            <button type="button" onClick={() => setLanguageModalOpen(false)}>
-              知道了
-            </button>
-          </section>
-        </div>
-      )}
     </main>
   );
 }

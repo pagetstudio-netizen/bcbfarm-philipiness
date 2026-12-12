@@ -33,7 +33,7 @@ interface SubmissionResponse {
 
 function formatMoney(value: string | number, currency: string) {
   const amount = Number(value || 0);
-  return `${(Number.isFinite(amount) ? amount : 0).toLocaleString("fr-FR", {
+  return `${(Number.isFinite(amount) ? amount : 0).toLocaleString("en-PH", {
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
   })} ${currency}`;
@@ -41,8 +41,8 @@ function formatMoney(value: string | number, currency: string) {
 
 function formatDateTime(value: string) {
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Date indisponible";
-  return date.toLocaleString("fr-FR", {
+  if (Number.isNaN(date.getTime())) return "Date unavailable";
+  return date.toLocaleString("en-PH", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
@@ -58,7 +58,7 @@ async function imageFileToDataUrl(file: File) {
     throw new Error("Choisissez une image PNG, JPEG ou WebP.");
   }
   if (file.size > MAX_DEPOSIT_RESUBMISSION_FILE_SIZE) {
-    throw new Error("La capture ne peut pas dépasser 3 Mo.");
+    throw new Error("The screenshot must not exceed 3 MB.");
   }
   return new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
@@ -67,7 +67,7 @@ async function imageFileToDataUrl(file: File) {
         typeof reader.result !== "string" ||
         reader.result.length > MAX_DEPOSIT_RESUBMISSION_IMAGE_LENGTH
       ) {
-        reject(new Error("La capture dépasse la taille autorisée."));
+        reject(new Error("The screenshot exceeds the allowed size."));
         return;
       }
       resolve(reader.result);
@@ -80,12 +80,12 @@ async function imageFileToDataUrl(file: File) {
 function getStatusLabel(status: string) {
   switch (status.toLowerCase()) {
     case "rejected":
-      return "Refusé";
+      return "Rejected";
     case "failed":
-      return "Échoué";
+      return "Failed";
     case "canceled":
     case "cancelled":
-      return "Annulé";
+      return "Cancelled";
     default:
       return status;
   }
@@ -118,9 +118,7 @@ export default function DepositResubmissionPage() {
     : user
       ? getCountryByCode(user.country)
       : null;
-  const currency = countryInfo?.currency === "XOF" || countryInfo?.currency === "XAF"
-    ? "FCFA"
-    : countryInfo?.currency || "FCFA";
+  const currency = countryInfo?.currency || "PHP";
 
   const submitMutation = useMutation({
     mutationFn: async () => {
@@ -139,13 +137,13 @@ export default function DepositResubmissionPage() {
       queryClient.invalidateQueries({ queryKey: ["/api/deposits/history"] });
       if (result.telegramNotificationSent) {
         toast({
-          title: "Dépôt soumis",
-          description: "Votre justificatif de dépôt a été transmis à notre équipe pour vérification.",
+          title: "Deposit submitted",
+          description: "Your deposit proof was sent to our team for review.",
         });
       } else {
         toast({
-          title: "Demande enregistrée",
-          description: "Le justificatif est enregistré, mais la notification à notre équipe n’a pas pu être confirmée.",
+          title: "Request saved",
+          description: "The proof was saved, but we could not confirm that our team was notified.",
           variant: "destructive",
         });
       }
@@ -168,7 +166,7 @@ export default function DepositResubmissionPage() {
     } catch (error) {
       input.value = "";
       toast({
-        title: "Capture non ajoutée",
+        title: "Screenshot not added",
         description: error instanceof Error ? error.message : "Impossible de lire cette capture.",
         variant: "destructive",
       });
@@ -182,7 +180,7 @@ export default function DepositResubmissionPage() {
     if (!description.trim()) {
       toast({
         title: "Description obligatoire",
-        description: "Décrivez le paiement avant de l’envoyer.",
+        description: "Describe the payment before submitting it.",
         variant: "destructive",
       });
       return;
@@ -201,7 +199,7 @@ export default function DepositResubmissionPage() {
   return (
     <main className="deposit-resubmission-page">
       <header className="deposit-resubmission-header">
-        <Link href="/deposit-history" className="deposit-resubmission-back" aria-label="Retour à l’historique des dépôts">
+        <Link href="/deposit-history" className="deposit-resubmission-back" aria-label="Back to deposit history">
           <ChevronLeft aria-hidden="true" />
           <span>Retour</span>
         </Link>
@@ -211,34 +209,34 @@ export default function DepositResubmissionPage() {
 
       <section className="deposit-resubmission-content">
         {isLoading ? (
-          <div className="deposit-resubmission-status" role="status" aria-label="Chargement du dépôt">
+          <div className="deposit-resubmission-status" role="status" aria-label="Loading deposit">
             <Loader2 className="h-8 w-8 animate-spin text-[#15975a]" />
           </div>
         ) : isError ? (
           <div className="deposit-resubmission-status deposit-resubmission-status--message" role="alert">
-            <p>Impossible de charger ce dépôt.</p>
-            <Button variant="outline" onClick={() => void refetch()}>Réessayer</Button>
+            <p>Could not load this deposit.</p>
+            <Button variant="outline" onClick={() => void refetch()}>Try again</Button>
           </div>
         ) : !deposit ? (
           <div className="deposit-resubmission-status deposit-resubmission-status--message" role="alert">
-            <p>Dépôt introuvable dans votre historique.</p>
-            <Link href="/deposit-history">Retour à l’historique</Link>
+            <p>Deposit not found in your history.</p>
+            <Link href="/deposit-history">Back to history</Link>
           </div>
         ) : !canResubmitDeposit(deposit.status) ? (
           <div className="deposit-resubmission-status deposit-resubmission-status--message" role="alert">
-            <p>Un justificatif peut être envoyé uniquement pour un dépôt échoué ou annulé.</p>
-            <Link href="/deposit-history">Retour à l’historique</Link>
+            <p>Proof can only be submitted for a failed or cancelled deposit.</p>
+            <Link href="/deposit-history">Back to history</Link>
           </div>
         ) : deposit.resubmissionSubmitted ? (
           <div className="deposit-resubmission-status deposit-resubmission-status--message">
-            <p>Un justificatif a déjà été envoyé pour ce dépôt.</p>
-            <Link href="/deposit-history">Retour à l’historique</Link>
+            <p>Proof has already been submitted for this deposit.</p>
+            <Link href="/deposit-history">Back to history</Link>
           </div>
         ) : (
           <>
-            <article className="deposit-resubmission-summary" aria-label="Dépôt sélectionné">
+            <article className="deposit-resubmission-summary" aria-label="Selected deposit">
               <div className="deposit-resubmission-order">
-                Numéro de commande : {getTransactionOrderNumber("deposit", deposit.id)}
+                Order number: {getTransactionOrderNumber("deposit", deposit.id)}
               </div>
               <div className="deposit-resubmission-summary-rows">
                 <div>
@@ -246,7 +244,7 @@ export default function DepositResubmissionPage() {
                   <strong className="deposit-resubmission-amount">{formatMoney(deposit.amount, currency)}</strong>
                 </div>
                 <div>
-                  <span>État</span>
+                  <span>Status</span>
                   <strong className="deposit-resubmission-failure">{getStatusLabel(deposit.status)}</strong>
                 </div>
                 <div>
@@ -265,7 +263,7 @@ export default function DepositResubmissionPage() {
                   value={description}
                   onChange={(event) => setDescription(event.target.value)}
                   maxLength={MAX_DEPOSIT_RESUBMISSION_DESCRIPTION_LENGTH}
-                  placeholder="Décrivez le paiement effectué…"
+                  placeholder="Describe the payment you made…"
                   required
                   data-testid="input-deposit-resubmission-description"
                 />
@@ -307,7 +305,7 @@ export default function DepositResubmissionPage() {
                   )}
                 </div>
                 {screenshot && (
-                  <img className="deposit-resubmission-preview" src={screenshot} alt="Aperçu de la capture du paiement" />
+                  <img className="deposit-resubmission-preview" src={screenshot} alt="Payment screenshot preview" />
                 )}
               </div>
               <Button

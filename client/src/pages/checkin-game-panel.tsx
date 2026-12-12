@@ -40,7 +40,7 @@ const DEMO_ACTIVITY = [
 const WHEEL_COLORS = ["#f6d45c", "#fffdf5"];
 
 function formatAmount(value: number) {
-  return new Intl.NumberFormat("fr-FR", {
+  return new Intl.NumberFormat("en-PH", {
     maximumFractionDigits: 0,
   }).format(Number.isFinite(value) ? value : 0);
 }
@@ -93,15 +93,15 @@ export default function CheckinGamePanel({
     : isSpinning
       ? "La roue tourne"
       : hasFreeSpins
-        ? `Jouer à la roue, ${availableSpins} tour${availableSpins === 1 ? "" : "s"} disponible${availableSpins === 1 ? "" : "s"}`
-        : "Aucun tour disponible, consulter les règles du jeu";
+        ? `Play the wheel, ${availableSpins} spin${availableSpins === 1 ? "" : "s"} available`
+        : "No spins available. See the game rules.";
   const statusMessage = isClaiming
     ? "Confirmation du tirage…"
     : isSpinning
       ? "La roue tourne…"
       : hasFreeSpins
-        ? `${availableSpins} tour${availableSpins === 1 ? "" : "s"} gratuit${availableSpins === 1 ? "" : "s"} disponible${availableSpins === 1 ? "" : "s"}`
-        : "Aucun tour gratuit disponible pour le moment.";
+        ? `${availableSpins} free spin${availableSpins === 1 ? "" : "s"} available`
+        : "No free spins are available right now.";
 
   const dialogKind =
     resultAmount !== null || isLossResult
@@ -125,7 +125,7 @@ export default function CheckinGamePanel({
 
     setInvitationCopyError(false);
     try {
-      if (!navigator.clipboard?.writeText) throw new Error("Clipboard indisponible");
+      if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable");
       await navigator.clipboard.writeText(invitationLink);
     } catch {
       try {
@@ -153,7 +153,7 @@ export default function CheckinGamePanel({
 
     setIsInvitationOpen(false);
     setInvitationCopyError(false);
-    toast({ title: "Lien copié avec succès" });
+    toast({ title: "Link copied" });
   };
 
   useEffect(() => {
@@ -264,11 +264,11 @@ export default function CheckinGamePanel({
             onClick={() => setIsRulesOpen(true)}
             aria-haspopup="dialog"
           >
-            <span>Règles du jeu</span>
+            <span>Game rules</span>
             <span className="wheel-game-help" aria-hidden="true">?</span>
           </button>
 
-          <section className="wheel-game-account" aria-label="Votre solde et vos tours gratuits">
+          <section className="wheel-game-account" aria-label="Your balance and free spins">
             <div className="wheel-game-account-item">
               <span>Solde</span>
               <strong>{formatAmount(accountBalance)} <small>{currencyLabel}</small></strong>
@@ -291,7 +291,7 @@ export default function CheckinGamePanel({
             </button>
           </section>
 
-          <section className="wheel-game-history" aria-label="Défilement d’exemples">
+          <section className="wheel-game-history" aria-label="Scrolling examples">
             <div className="wheel-game-history-window">
               <div className="wheel-game-history-track">
                 {DEMO_ACTIVITY.map((entry) => (
@@ -328,32 +328,32 @@ export default function CheckinGamePanel({
             <div className="wheel-game-modal-content">
               <h2 id="wheel-game-modal-title">
                 {dialogKind === "result"
-                  ? isLossResult ? "Aucun gain cette fois" : "Tirage terminé"
+                  ? isLossResult ? "No prize this time" : "Spin complete"
                   : dialogKind === "no-spins"
-                    ? "Aucun tour disponible"
-                    : "Règles du jeu"}
+                    ? "No spins available"
+                    : "Game rules"}
               </h2>
               {dialogKind === "result" ? (
                 <>
                   <p id="wheel-game-modal-description" className="wheel-game-modal-message">
                     {resultMessage ||
                       (isLossResult
-                        ? "Désolé, vous n’avez rien gagné cette fois-ci."
-                        : `Vous avez gagné ${formatPrize(resultAmount ?? 0)} ${currencyLabel}.`)}
+                        ? "Sorry, you did not win a prize this time."
+                        : `You won ${formatPrize(resultAmount ?? 0)} ${currencyLabel}.`)}
                   </p>
                   <p className="wheel-game-modal-detail">
                     {isLossResult
-                      ? "Aucun montant n’a été crédité."
-                      : "Votre gain a été crédité sur votre solde."}
+                      ? "No amount was credited."
+                      : "Your prize was credited to your balance."}
                   </p>
                 </>
               ) : (
                 <>
                   <p id="wheel-game-modal-description" className="wheel-game-modal-message">
-                    Chaque investissement réussi vous donne droit à une participation au tirage au sort.
+                    Each paid stable-product purchase gives you one wheel spin.
                   </p>
                   <p className="wheel-game-modal-detail">
-                    Si vous invitez un utilisateur à s’inscrire, vous gagnez un tour de roue chanceux.
+                    You also get a spin when a referred user makes their first paid stable-product purchase.
                   </p>
                   {dialogKind === "no-spins" && (
                     <p className="wheel-game-modal-detail">
@@ -377,9 +377,9 @@ export default function CheckinGamePanel({
         onOpenChange={setIsRulesOpen}
       >
         <DialogContent className="wheel-game-rules-dialog">
-          <DialogTitle className="sr-only">Règles du jeu</DialogTitle>
+          <DialogTitle className="sr-only">Game rules</DialogTitle>
           <DialogDescription className="wheel-game-rules-copy">
-            Chaque investissement réussi vous donne droit à une participation au tirage au sort. Si vous parvenez à inviter un utilisateur à s’inscrire, vous gagnez un tour de roue chanceux.
+            Each paid stable-product purchase gives you one wheel spin. You also get a spin when a referred user makes their first paid stable-product purchase.
           </DialogDescription>
           <div className="wheel-game-rules-footer">
             <button type="button" onClick={() => setIsRulesOpen(false)} autoFocus>
@@ -399,7 +399,7 @@ export default function CheckinGamePanel({
         <DialogContent className="wheel-game-invitation-dialog">
           <DialogTitle className="sr-only">Inviter un ami</DialogTitle>
           <DialogDescription className="wheel-game-invitation-copy">
-            Invitez un ami à s’inscrire pour lui faire découvrir BCB Farm et obtenir des tours selon les règles du jeu.
+            Invite a friend to join BCB Farm. Spin rewards follow the game rules.
           </DialogDescription>
           <button
             className="wheel-game-invitation-copy-button"
@@ -411,7 +411,7 @@ export default function CheckinGamePanel({
           </button>
           {invitationCopyError && (
             <p className="wheel-game-invitation-status is-error" role="alert">
-              La copie a échoué. Réessayez depuis la page Partage.
+              Copy failed. Try again from the Share page.
             </p>
           )}
         </DialogContent>

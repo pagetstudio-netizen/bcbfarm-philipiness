@@ -32,49 +32,48 @@ export default function AboutPage() {
     <main className="bcb-page bcb-anufarm-layout">
       <header className="bcb-header">
         <div className="bcb-header-inner">
-          <Link href="/account" className="bcb-back" aria-label="Retour au compte">
+          <Link href="/account" className="bcb-back" aria-label="Back to account">
             <ChevronLeft aria-hidden="true" />
-            <span>Retour</span>
+            <span>Back</span>
           </Link>
-          <h1 className="bcb-header-title">à propos de nous</h1>
+          <h1 className="bcb-header-title">About us</h1>
         </div>
       </header>
 
       <article id="top" className="bcb-content">
         <section className="bcb-hero">
           <div className="bcb-intro">
-            <SectionLabel>PROFIL DE L’ENTREPRISE</SectionLabel>
-            <h2>BCB Farm<br /><em>l’élevage moderne.</em></h2>
+            <SectionLabel>COMPANY PROFILE</SectionLabel>
+            <h2>BCB Farm<br /><em>modern farming.</em></h2>
             <p className="bcb-lede">
-              La société BCB Farm a été fondée en 2016 et est un leader dans l’élevage moderne de
-              volailles, grâce à une technologie d’élevage avancée et une chaîne de vente complète.
+              BCB Farm was founded in 2016 and is a leader in modern poultry farming, supported by
+              advanced farming technology and a complete sales network.
             </p>
-            <div className="bcb-origin"><span className="bcb-origin-dot" /> Depuis 2016</div>
+            <div className="bcb-origin"><span className="bcb-origin-dot" /> Since 2016</div>
           </div>
           <div className="bcb-hero-image-wrap">
             <img
               src={poultryPhoto}
-              alt="Poules dans un élevage et présentation de l’application BCB Farm"
+              alt="Chickens at a farm and a presentation of the BCB Farm app"
               className="bcb-hero-image"
               fetchPriority="high"
             />
-            <span className="bcb-image-caption">BCB FARM · ÉLEVAGE MODERNE</span>
+            <span className="bcb-image-caption">BCB FARM · MODERN FARMING</span>
           </div>
         </section>
 
         <section className="bcb-story">
           <div className="bcb-story-copy">
-            <SectionLabel>NOTRE ACTIVITÉ</SectionLabel>
-            <h2>Élevage moderne<br />de volailles.</h2>
+            <SectionLabel>OUR BUSINESS</SectionLabel>
+            <h2>Modern poultry<br />farming.</h2>
             <p>
-              Nous sommes une entreprise leader dans l’élevage moderne de volailles, forte de
-              nombreuses années d’expérience dans la technologie avicole et disposant également
-              d’une chaîne de vente complète.
+              We are a modern poultry farming company with years of experience in poultry
+              technology and a complete sales network.
             </p>
           </div>
           <img
             src={productionCollage}
-            alt="Collage de volailles, d’œufs, de bovins et de produits carnés"
+            alt="Collage of poultry, eggs, cattle, and meat products"
             className="bcb-story-image"
             loading="lazy"
           />
@@ -82,24 +81,24 @@ export default function AboutPage() {
 
         <section className="bcb-products">
           <div className="bcb-products-heading">
-            <SectionLabel>SOURCES DE REVENUS</SectionLabel>
-            <h2>Nos produits.</h2>
+            <SectionLabel>REVENUE SOURCES</SectionLabel>
+            <h2>Our products.</h2>
           </div>
           <div className="bcb-product-list">
-            <ProductMark>Œufs</ProductMark>
-            <ProductMark>Viande</ProductMark>
-            <ProductMark>Produits laitiers</ProductMark>
+            <ProductMark>Eggs</ProductMark>
+            <ProductMark>Meat</ProductMark>
+            <ProductMark>Dairy products</ProductMark>
           </div>
         </section>
 
         <section className="bcb-team">
           <div className="bcb-team-copy">
             <SectionLabel>BCB FARM</SectionLabel>
-            <h2>Élevage moderne<br />de volailles.</h2>
+            <h2>Modern poultry<br />farming.</h2>
           </div>
           <img
             src={teamPhoto}
-            alt="Personnes réunies devant une bannière BCB Farms"
+            alt="People gathered in front of a BCB Farms banner"
             className="bcb-team-image"
             loading="lazy"
           />
@@ -108,78 +107,74 @@ export default function AboutPage() {
         <section className="bcb-sharing">
           <div className="bcb-company-heading">
             <SectionLabel>BCB FARMS, LLC</SectionLabel>
-            <h2>Excavation et préparation de terrains.</h2>
+            <h2>Excavation and site preparation.</h2>
           </div>
           <p>
-            BCB Farms, LLC est une entreprise locale d’excavation et de préparation de terrains
-            basée à Savannah, dans le Tennessee. Elle possède plus de 16 ans d’expérience dans ce
-            secteur.
+            BCB Farms, LLC is a local excavation and site-preparation company based in Savannah,
+            Tennessee, with more than 16 years of experience.
           </p>
           <img
             src={companyPoultryPhoto}
-            alt="Poules dans un grand bâtiment d’élevage"
+            alt="Chickens inside a large poultry building"
             className="bcb-company-image"
             loading="lazy"
           />
-          <h3>Services proposés</h3>
+          <h3>Services offered</h3>
           <ul className="bcb-company-list">
             <li>
-              <strong>Défrichage et paillage forestier :</strong> nettoyage de terrains envahis par
-              la végétation, abattage d’arbres, broyage et préparation de parcelles pour la
-              construction.
+              <strong>Land clearing and forestry mulching:</strong> clearing overgrown land, tree
+              removal, mulching, and preparing lots for construction.
             </li>
             <li>
-              <strong>Terrassement et nivellement :</strong> préparation de sites de construction,
-              nivellement de terrain, creusement et remodelage de pentes.
+              <strong>Earthwork and grading:</strong> preparing construction sites, leveling land,
+              excavation, and slope reshaping.
             </li>
             <li>
-              <strong>Drainage et accès :</strong> installation de systèmes de drainage, pose de
-              ponceaux, construction d’allées et de routes, et pose de gravier.
+              <strong>Drainage and access:</strong> installing drainage systems and culverts,
+              building driveways and roads, and laying gravel.
             </li>
             <li>
-              <strong>Démolition et urgences :</strong> travaux de démolition légère et services
-              d’intervention d’urgence. L’entreprise ne réalise pas de travaux de béton ni
-              d’asphalte.
+              <strong>Demolition and emergency services:</strong> light demolition and emergency
+              response. The company does not perform concrete or asphalt work.
             </li>
           </ul>
           <img
             src={companyCertificatesPhoto}
-            alt="Certificats encadrés de BCB Farms, LLC"
+            alt="Framed BCB Farms, LLC certificates"
             className="bcb-company-image"
             loading="lazy"
           />
-          <h3>Réputation et retours clients</h3>
+          <h3>Reputation and customer feedback</h3>
           <p>
-            L’entreprise affiche une note de 5,0/5 sur HomeAdvisor et reçoit des recommandations
-            positives sur Angi. Les clients soulignent l’honnêteté de l’équipe dirigée par Casey et
-            Cassie, le respect des budgets et le suivi régulier des chantiers, avec des photos
-            envoyées chaque jour.
+            The company has a 5.0/5 rating on HomeAdvisor and positive recommendations on Angi.
+            Customers highlight the honesty of Casey and Cassie's team, its respect for budgets,
+            and regular project updates with daily photos.
           </p>
         </section>
 
         <section className="bcb-payout">
           <div className="bcb-payout-heading">
-            <SectionLabel>VOS BÉNÉFICES</SectionLabel>
-            <h2>Crédités toutes les<br /><em>24 heures.</em></h2>
+            <SectionLabel>YOUR EARNINGS</SectionLabel>
+            <h2>Credited every<br /><em>24 hours.</em></h2>
           </div>
           <div className="bcb-flow">
             <div className="bcb-flow-step">
               <div>
-                <h3>Sur le compte ferme</h3>
-                <p>Les bénéfices sont crédités sur le solde de votre compte ferme toutes les 24 heures.</p>
+                <h3>In your farm account</h3>
+                <p>Earnings are credited to your farm account balance every 24 hours.</p>
               </div>
             </div>
             <div className="bcb-flow-step">
               <div>
-                <h3>Retrait quotidien</h3>
-                <p>Vous pouvez retirer les bénéfices vers votre portefeuille Mobile Money quotidiennement.</p>
+                <h3>Daily withdrawals</h3>
+                <p>You can withdraw your earnings to your Mobile Money wallet daily.</p>
               </div>
             </div>
           </div>
         </section>
 
-        <section className="bcb-native-video" aria-label="Vidéo de présentation BCB Farm">
-          <CompanyVideo title="BCB Farm en vidéo" />
+        <section className="bcb-native-video" aria-label="BCB Farm introduction video">
+          <CompanyVideo title="BCB Farm video" />
         </section>
       </article>
       <FloatingPageActions showGift={false} />

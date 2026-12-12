@@ -57,7 +57,7 @@ export default function ProofPage() {
   return (
     <main className={`withdrawal-proof-page proof-feed-page${isFixedState ? " proof-feed-page--fixed" : ""}`}>
       <header className="withdrawal-proof-header">
-        <Link href="/" className="withdrawal-proof-back" aria-label="Retour à l’accueil">
+        <Link href="/" className="withdrawal-proof-back" aria-label="Back to home">
           <ChevronLeft aria-hidden="true" />
           <span>Retour</span>
         </Link>
@@ -65,19 +65,19 @@ export default function ProofPage() {
         <span className="withdrawal-proof-header-spacer" aria-hidden="true" />
       </header>
 
-      <section className="withdrawal-proof-content proof-feed-content" aria-label="Captures et commentaires publiés">
+      <section className="withdrawal-proof-content proof-feed-content" aria-label="Published screenshots and comments">
         {isLoading ? (
-          <div className="withdrawal-proof-status" role="status" aria-label="Chargement des preuves">
+          <div className="withdrawal-proof-status" role="status" aria-label="Loading proof">
             <Loader2 className="h-8 w-8 animate-spin text-[#15975a]" />
           </div>
         ) : isError ? (
           <div className="withdrawal-proof-status withdrawal-proof-status--message" role="alert">
             <p>Impossible de charger les preuves.</p>
-            <Button variant="outline" onClick={() => void refetch()}>Réessayer</Button>
+            <Button variant="outline" onClick={() => void refetch()}>Try again</Button>
           </div>
         ) : proofs.length === 0 ? (
           <EmptyState className="proof-feed-empty" fixedPage>
-            <p>Aucune preuve publiée pour le moment.</p>
+            <p>No proof has been published yet.</p>
           </EmptyState>
         ) : (
           <div className="proof-feed-list">
@@ -95,12 +95,12 @@ export default function ProofPage() {
                   type="button"
                   className="proof-feed-image-trigger"
                   onClick={() => setExpandedImage(proof.screenshot)}
-                  aria-label="Afficher la capture d’écran en grand"
+                  aria-label="View the screenshot larger"
                 >
                   <img
                     className="proof-feed-image"
                     src={proof.screenshot}
-                    alt="Capture d’écran reçue"
+                    alt="Submitted screenshot"
                     loading="lazy"
                   />
                 </button>
@@ -133,12 +133,12 @@ export default function ProofPage() {
           closeLabel="Fermer la capture"
           aria-describedby={undefined}
         >
-          <DialogTitle className="sr-only">Capture d’écran agrandie</DialogTitle>
+          <DialogTitle className="sr-only">Expanded screenshot</DialogTitle>
           {expandedImage && (
             <img
               className="proof-feed-lightbox-image"
               src={expandedImage}
-              alt="Capture d’écran agrandie"
+              alt="Expanded screenshot"
             />
           )}
         </DialogContent>

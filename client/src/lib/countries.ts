@@ -76,7 +76,7 @@ export function getPaymentMethodsForCountry(code: string, apiCountries?: ApiCoun
 }
 
 export function formatCurrency(amount: number, countryCode: string, apiCountries?: ApiCountry[]): string {
-  const country = getCountryByCode(countryCode, apiCountries);
-  const currency = country?.currency || "FCFA";
-  return `${amount.toLocaleString()} ${currency}`;
+  void countryCode;
+  void apiCountries;
+  return `${amount.toLocaleString("en-PH")} PHP`;
 }

@@ -60,7 +60,7 @@ export default function DepositModal({ open, onClose }: DepositModalProps) {
       });
       if (!response.ok) {
         const result = await response.json();
-        throw new Error(result.message || "Erreur");
+        throw new Error(result.message || "Error");
       }
       return response.json();
     },
@@ -70,11 +70,11 @@ export default function DepositModal({ open, onClose }: DepositModalProps) {
       if (data.redirectUrl) {
         window.open(data.redirectUrl, "_blank");
       }
-      toast({ title: "Demande envoyée!", description: "Votre dépôt est en attente de validation." });
+      toast({ title: "Request submitted", description: "Your deposit is awaiting approval." });
       handleClose();
     },
     onError: (error: any) => {
-      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+      toast({ title: "Error", description: error.message, variant: "destructive" });
     },
   });
 
@@ -97,7 +97,7 @@ export default function DepositModal({ open, onClose }: DepositModalProps) {
       setSelectedAmount(amount);
       setStep("details");
     } else {
-      toast({ title: "Montant invalide", description: "Le montant minimum est de 2000 FCFA", variant: "destructive" });
+      toast({ title: "Invalid amount", description: "The minimum deposit is PHP 2,000.", variant: "destructive" });
     }
   };
 
@@ -138,7 +138,7 @@ export default function DepositModal({ open, onClose }: DepositModalProps) {
             <div className="flex gap-2">
               <Input
                 type="number"
-                placeholder="Montant personnalisé"
+                placeholder="Custom amount"
                 value={form.watch("amount")}
                 onChange={(e) => form.setValue("amount", e.target.value)}
                 data-testid="input-custom-amount"
@@ -167,7 +167,7 @@ export default function DepositModal({ open, onClose }: DepositModalProps) {
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
                         <SelectTrigger data-testid="select-channel">
-                          <SelectValue placeholder="Choisir un canal" />
+                          <SelectValue placeholder="Select a channel" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
@@ -192,7 +192,7 @@ export default function DepositModal({ open, onClose }: DepositModalProps) {
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
                         <SelectTrigger data-testid="select-payment-method">
-                          <SelectValue placeholder="Choisir" />
+                          <SelectValue placeholder="Select" />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
@@ -216,7 +216,7 @@ export default function DepositModal({ open, onClose }: DepositModalProps) {
                   {depositMutation.isPending ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
                   ) : (
-                    "Procéder au paiement"
+                    "Continue to payment"
                   )}
                 </Button>
               </div>

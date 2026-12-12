@@ -15,7 +15,7 @@ import "./wallet-form.css";
 
 const walletSchema = z.object({
   accountName: z.string().min(2, "Nom du titulaire requis"),
-  accountNumber: z.string().min(8, "Numéro requis"),
+  accountNumber: z.string().min(8, "Account number is required"),
   paymentMethod: z.string().min(2, "Moyen de paiement requis"),
 });
 
@@ -98,13 +98,13 @@ export default function WalletPage() {
       });
       if (!response.ok) {
         const result = await response.json();
-        throw new Error(result.message || "Erreur");
+        throw new Error(result.message || "Error");
       }
       return response.json();
     },
     onSuccess: (savedWallet: WithdrawalWallet) => {
       queryClient.invalidateQueries({ queryKey: ["/api/wallets"] });
-      toast({ title: "Compte de retrait enregistré" });
+      toast({ title: "Withdrawal account saved" });
       form.reset({
         accountName: savedWallet.accountName,
         accountNumber: savedWallet.accountNumber,
@@ -117,7 +117,7 @@ export default function WalletPage() {
       }
     },
     onError: (error: any) => {
-      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+      toast({ title: "Error", description: error.message, variant: "destructive" });
     },
   });
 
@@ -126,16 +126,16 @@ export default function WalletPage() {
       const response = await apiRequest("DELETE", `/api/wallets/${walletId}`, {});
       if (!response.ok) {
         const result = await response.json();
-        throw new Error(result.message || "Erreur");
+        throw new Error(result.message || "Error");
       }
       return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/wallets"] });
-      toast({ title: "Portefeuille supprimé !" });
+      toast({ title: "Wallet removed" });
     },
     onError: (error: any) => {
-      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+      toast({ title: "Error", description: error.message, variant: "destructive" });
     },
   });
 
@@ -144,7 +144,7 @@ export default function WalletPage() {
       const response = await apiRequest("PATCH", `/api/wallets/${walletId}/default`, {});
       if (!response.ok) {
         const result = await response.json();
-        throw new Error(result.message || "Erreur");
+        throw new Error(result.message || "Error");
       }
       return response.json();
     },
@@ -152,7 +152,7 @@ export default function WalletPage() {
       queryClient.invalidateQueries({ queryKey: ["/api/wallets"] });
     },
     onError: (error: any) => {
-      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+      toast({ title: "Error", description: error.message, variant: "destructive" });
     },
   });
 
@@ -187,7 +187,7 @@ export default function WalletPage() {
               type="button"
               onClick={() => navigate(backLink)}
               className="wallet-form-back"
-              aria-label="Retour"
+              aria-label="Back"
               data-testid="button-back-form"
             >
               <ChevronLeft aria-hidden="true" />
@@ -218,13 +218,13 @@ export default function WalletPage() {
                   ref={operatorTriggerRef}
                   onClick={() => setShowBankSheet((open) => !open)}
                   className={`wallet-form-select${selectedMethod ? " has-value" : ""}`}
-                  aria-label="Sélectionner un opérateur"
+                  aria-label="Select an operator"
                   aria-haspopup="listbox"
                   aria-expanded={showBankSheet}
                   aria-controls="wallet-operator-options"
                   data-testid="button-select-bank"
                 >
-                  <span>{selectedMethod || "Choisir un opérateur"}</span>
+                  <span>{selectedMethod || "Select an operator"}</span>
                    <ChevronDown aria-hidden="true" />
                 </button>
                 {showBankSheet && (
@@ -248,11 +248,11 @@ export default function WalletPage() {
                       </button>
                     )) : isCountriesLoading ? (
                       <p className="wallet-operator-empty">
-                        Chargement des opérateurs…
+                        Loading operators…
                       </p>
                     ) : (
                       <EmptyState size="compact" className="wallet-operator-empty">
-                        <span>Aucun opérateur disponible pour ce pays.</span>
+                        <span>No operator is available for this country.</span>
                       </EmptyState>
                     )}
                   </div>
@@ -263,7 +263,7 @@ export default function WalletPage() {
               </div>
 
               <div className="wallet-form-field">
-                  <label htmlFor="wallet-account-number">Numéro de compte</label>
+                  <label htmlFor="wallet-account-number">Account number</label>
                 <input
                   {...form.register("accountNumber")}
                   id="wallet-account-number"
@@ -313,7 +313,7 @@ export default function WalletPage() {
           </button>
         </Link>
         <h1 className="flex-1 text-center text-white font-bold text-base">
-          {selectMode ? "Sélectionner un compte" : "Liste des comptes bancaires"}
+          {selectMode ? "Select an account" : "Saved accounts"}
         </h1>
         <div className="w-9" />
       </div>
@@ -347,7 +347,7 @@ export default function WalletPage() {
                 {wallet.isDefault && (
                   <div className="flex items-center gap-1 mt-1">
                     <Shield className="w-3 h-3 text-[#17845B]" />
-                    <span className="text-xs text-[#17845B] font-medium">Par défaut</span>
+                    <span className="text-xs text-[#17845B] font-medium">Default</span>
                   </div>
                 )}
               </div>
@@ -383,7 +383,7 @@ export default function WalletPage() {
           ))
         ) : (
            <EmptyState className="text-center py-10 flex flex-col items-center gap-2">
-            <p className="text-gray-500 text-sm">Aucun compte bancaire enregistré</p>
+            <p className="text-gray-500 text-sm">No bank account saved</p>
             <p className="text-gray-400 text-xs mt-1">Ajoutez un compte pour effectuer des retraits</p>
            </EmptyState>
         )}

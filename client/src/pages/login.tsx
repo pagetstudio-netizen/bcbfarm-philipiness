@@ -14,9 +14,9 @@ import phoneFieldIcon from "@assets/phone_1793195291747.png";
 import passwordFieldIcon from "@assets/password_1793195291656.png";
 
 const loginSchema = z.object({
-  phone: z.string().min(8, "Numéro de téléphone invalide"),
-  country: z.string().min(2, "Sélectionnez un pays"),
-  password: z.string().min(1, "Le mot de passe est requis"),
+  phone: z.string().min(8, "Enter a valid phone number"),
+  country: z.string().min(2, "Select a country"),
+  password: z.string().min(1, "Password is required"),
 });
 
 type LoginForm = z.infer<typeof loginSchema>;
@@ -82,7 +82,7 @@ export default function LoginPage() {
       await login(data.phone, data.country, data.password);
       navigate("/");
     } catch (error: any) {
-      toast({ title: "Erreur de connexion", description: error.message || "Vérifiez vos informations", variant: "destructive" });
+      toast({ title: "Login failed", description: error.message || "Check your details and try again.", variant: "destructive" });
     } finally {
       setIsLoading(false);
     }
@@ -98,15 +98,15 @@ export default function LoginPage() {
           <div className="auth-field auth-field-stacked auth-phone-field">
             <div className="auth-field-heading">
               <img className="auth-phone-icon auth-field-icon auth-gold-icon" src={phoneFieldIcon} alt="" aria-hidden="true" />
-              <span className="auth-field-caption">Téléphone</span>
+              <span className="auth-field-caption">Phone</span>
               <button
                 type="button"
                 className="auth-country-button"
                 onClick={() => setCountryModalOpen(true)}
                 aria-haspopup="dialog"
                 aria-expanded={countryModalOpen}
-                aria-label={`Choisir le pays : ${countryData?.name || "non sélectionné"}, indicatif +${displayedPrefix}`}
-                title="Choisir un autre pays"
+                aria-label={`Select country: ${countryData?.name || "not selected"}, calling code +${displayedPrefix}`}
+                title="Choose another country"
                 data-testid="button-select-country"
               >
                 <span className="auth-country-value">
@@ -121,8 +121,8 @@ export default function LoginPage() {
                 type="tel"
                 inputMode="tel"
                 autoComplete="tel"
-                placeholder="Numéro de téléphone"
-                aria-label="Numéro de téléphone"
+                placeholder="Phone number"
+                aria-label="Phone number"
                 aria-invalid={Boolean(form.formState.errors.phone)}
                 data-testid="input-phone"
               />
@@ -140,8 +140,8 @@ export default function LoginPage() {
                 {...form.register("password")}
                 type="password"
                 autoComplete="current-password"
-                placeholder="Mot de passe"
-                aria-label="Mot de passe"
+                placeholder="Password"
+                aria-label="Password"
                 aria-invalid={Boolean(form.formState.errors.password)}
                 data-testid="input-password"
               />
@@ -157,12 +157,12 @@ export default function LoginPage() {
           className="auth-submit"
           data-testid="button-login"
         >
-          {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Se connecter"}
+          {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Log in"}
         </button>
         <p className="auth-switch-copy">
-          <span>Pas de compte ?</span>
+          <span>Don’t have an account?</span>
           <button type="button" className="auth-switch-link" onClick={() => navigate("/register")} data-testid="link-register">
-            S’inscrire
+            Sign up
           </button>
         </p>
       </form>

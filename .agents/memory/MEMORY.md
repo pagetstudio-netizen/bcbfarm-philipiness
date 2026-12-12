@@ -7,11 +7,12 @@
 - [Plesk GitHub deployment](plesk-github-deployment.md) — Plesk pulls dist; the user manages secret values and must not be asked to share them.
 - [Login privacy](login-privacy.md) — Do not persist passwords or phone numbers in browser storage; privacy scans classify remembered phone numbers as sensitive.
 - [Brand theme isolation](brand-theme-isolation.md) — Apply Scotgold branding throughout the app except `/robotpay`; preserve RobotPay’s original theme.
-- [Dashboard language and catalog](dashboard-language-and-catalog.md) — Keep French UI, page-name-only titles, English meta descriptions, and the five French tabs.
+- [Dashboard language and catalog](dashboard-language-and-catalog.md) — Keep the customer experience in English, use PHP directly, and preserve the database-managed product catalog.
 - [BCB company profile](company-profile-and-contract.md) — Keep `/about` focused on supplied BCB Farm facts and images; show the configured withdrawal minimum without contract or Chad-project claims.
-- [Chad availability copy](chad-availability-copy.md) — Welcome popup should say the platform is available in Chad; keep country and operator availability database-managed.
+- [Philippines availability](chad-availability-copy.md) — Keep Philippines as the sole active customer country and do not invent payment operators or recipient accounts.
 - [WhatsApp popup content](whatsapp-brand-icon.md) — Text or image overrides change only the popup body; restoring defaults must preserve the WhatsApp button and destination.
-- [Home transaction showcase](home-transaction-showcase.md) — Keep the scrolling homepage transaction sample visibly fictional, English, FCFA-only, and isolated from live account data.
+- [Support chat routing](external-chat-widget.md) — Keep the app’s customer-support widget and route; remove third-party chat embeds and use the administrator’s support link on the service page.
+- [Home transaction showcase](home-transaction-showcase.md) — Keep the scrolling homepage sample fictional, English, PHP-denominated, and isolated from live account data.
 - [Scotgold product artwork](robot-product-art.md) — Use the authorized Scotgold logo and gold imagery for the brand and customer-facing product offers.
 - [Empty-state illustration](empty-state-illustration.md) — Use the user's uploaded illustration for genuine empty results across user, Admin, Banker, and RobotPay views; leave loading, errors, and payment progress unchanged.
 - [InPay callback classification](inpay-callbacks.md) — InPay payin and payout callbacks can both include order_number; classify using the merchant reference prefix first.
@@ -48,7 +49,7 @@
 - [Weekly team bonus](weekly-team-bonus.md) — Admin-triggered bonus uses paid product purchases by direct referrals, from the last confirmed payout.
 - [Payment finalization security](payment-finalization-security.md) — Bind payment actions to the owner and finalize deposit or withdrawal state and balance effects atomically.
 - [Manual deposit references](manual-deposit-reference-notifications.md) — Number-based manual deposits require a transaction reference, no screenshot, and notify the configured Telegram group.
-- [Telegram alert wording](telegram-alert-copy.md) — Keep bot messages in clear French; omit raw API paths, HTTP statuses, and request payloads.
+- [Telegram alert wording](telegram-alert-copy.md) — Keep bot messages clear and in English, use PHP for amounts, and omit technical payloads.
 - [Bottom navigation scope](bottom-navigation-scope.md) — Preserve the existing five tabs, labels, and icons; change only requested destinations or behavior.
 - [Existing task workflow](existing-task-workflow.md) — Complete clearly specified open work directly; do not create extra project tasks or repeat answered questions.
 - [Announcement storage](announcement-storage.md) — Keep the small admin announcement feed in a bounded platform setting until a larger volume justifies a dedicated table.

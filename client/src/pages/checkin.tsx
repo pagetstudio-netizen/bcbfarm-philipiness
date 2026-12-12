@@ -28,7 +28,7 @@ interface ClaimResponse {
 const SPIN_DURATION_MS = 5_450;
 
 function formatAmount(value: number) {
-  return new Intl.NumberFormat("fr-FR", {
+  return new Intl.NumberFormat("en-PH", {
     maximumFractionDigits: 0,
   }).format(Number.isFinite(value) ? value : 0);
 }
@@ -86,7 +86,7 @@ export default function CheckinPage() {
         result.lossBoundaryIndex < FORTUNE_WHEEL_PRIZES.length;
 
       if (!result.success || (!validWin && !validLoss)) {
-        setErrorMessage("Le résultat du tirage n'a pas pu être vérifié.");
+        setErrorMessage("The spin result could not be verified.");
         void refreshUser();
         void queryClient.invalidateQueries({ queryKey: ["/api/fortune-wheel/status"] });
         return;
@@ -111,8 +111,8 @@ export default function CheckinPage() {
         setResultMessage(
           result.message ||
             (result.won
-              ? `Vous avez gagné ${formatAmount(result.amount ?? 0)} FCFA !`
-              : "Désolé, vous n'avez rien gagné cette fois-ci."),
+              ? `You won ${formatAmount(result.amount ?? 0)} PHP!`
+              : "Sorry, you did not win a prize this time."),
         );
         void Promise.allSettled([
           queryClient.invalidateQueries({ queryKey: ["/api/fortune-wheel/status"] }),
@@ -129,7 +129,7 @@ export default function CheckinPage() {
         return;
       }
       setErrorMessage(
-        error.message || "Impossible de lancer la roue. Réessayez.",
+        error.message || "Could not spin the wheel. Try again.",
       );
     },
   });
@@ -140,10 +140,9 @@ export default function CheckinPage() {
   const visibleError =
     errorMessage ||
     (statusQuery.isError
-      ? "Impossible de vérifier vos tours gratuits pour le moment."
+      ? "Could not verify your free spins right now."
       : null);
-  const currency = getCountryByCode(user.country)?.currency || "XOF";
-  const currencyLabel = /^(XOF|XAF|FCFA)$/i.test(currency) ? "FCFA" : currency;
+  const currencyLabel = getCountryByCode(user.country)?.currency || "PHP";
   const accountBalance = Number(user.balance);
   const invitationLink = user.referralCode
     ? buildReferralLink(window.location.origin, user.referralCode)
@@ -173,7 +172,7 @@ export default function CheckinPage() {
       onPlay={() => {
         if (claimMutation.isPending || isSpinning || statusQuery.isLoading) return;
         if (statusQuery.isError) {
-          setErrorMessage("Impossible de vérifier vos tours gratuits pour le moment.");
+          setErrorMessage("Could not verify your free spins right now.");
           return;
         }
         if (availableSpins < 1) {

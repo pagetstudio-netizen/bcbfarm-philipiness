@@ -22,7 +22,7 @@ export default function RewardsPage() {
       const res = await apiRequest("POST", `/api/tasks/${taskId}/claim`);
       if (!res.ok) {
         const data = await res.json();
-        throw new Error(data.message || "Erreur");
+        throw new Error(data.message || "Error");
       }
       return res.json();
     },
@@ -30,13 +30,13 @@ export default function RewardsPage() {
       queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
       queryClient.invalidateQueries({ queryKey: ["/api/user"] });
       toast({
-        title: "Récompense reçue",
-        description: "Félicitations ! Votre récompense a bien été reçue.",
+        title: "Reward received",
+        description: "Congratulations! Your reward has been received.",
       });
     },
     onError: (error: Error) => {
       toast({
-        title: "Erreur",
+        title: "Error",
         description: error.message,
         variant: "destructive",
       });
@@ -46,7 +46,7 @@ export default function RewardsPage() {
   if (!user) return null;
 
   const country = getCountryByCode(user.country);
-  const currency = country?.currency || "FCFA";
+  const currency = country?.currency || "PHP";
 
   const totalReward = tasks?.reduce((sum, t) => sum + t.reward, 0) || 0;
   const claimedReward = tasks?.filter(t => t.isCompleted).reduce((sum: number, t: any) => sum + t.reward, 0) || 0;
@@ -60,16 +60,16 @@ export default function RewardsPage() {
           <button onClick={() => navigate("/account")} className="mb-3" data-testid="button-back">
             <ArrowLeft className="w-6 h-6 text-white" />
           </button>
-          <h1 className="text-xl font-bold text-white mb-4">Recevoir</h1>
+          <h1 className="text-xl font-bold text-white mb-4">Rewards</h1>
 
           <div className="relative rounded-2xl overflow-hidden" style={{ backgroundColor: "#0b1733" }}>
             <img src={SCOTGOLD_LOGO} alt="" className="absolute inset-0 w-full h-full object-cover opacity-20" />
             <div className="relative z-10 flex items-center justify-between px-5 py-5">
               <div>
                 <p className="text-white/80 text-sm">{currency}</p>
-                <p className="text-white text-3xl font-black" data-testid="text-claimed-reward">{claimedReward.toLocaleString()}</p>
+                <p className="text-white text-3xl font-black" data-testid="text-claimed-reward">{claimedReward.toLocaleString("en-PH")}</p>
                 <p className="text-white/70 text-xs mt-1">
-                  Remplissez ces taches pour obtenir {totalReward.toLocaleString()} {currency}
+                  Complete these tasks to earn {totalReward.toLocaleString("en-PH")} {currency}
                 </p>
               </div>
               <div className="flex flex-col items-center gap-2">
@@ -82,12 +82,12 @@ export default function RewardsPage() {
         <div className="px-4 mt-2">
           <div className="flex items-center gap-2 mb-3">
             <div className="w-1 h-5 rounded-full" style={{ backgroundColor: "#FFDE00" }} />
-            <h2 className="text-base font-bold text-gray-900">Liste des taches</h2>
+            <h2 className="text-base font-bold text-gray-900">Task list</h2>
           </div>
 
           {isLoading ? (
             <div className="bg-white rounded-xl p-6 text-center text-gray-400 text-sm">
-              Chargement...
+              Loading...
             </div>
           ) : (
             <div className="bg-white rounded-xl overflow-hidden shadow-sm border border-gray-100">

@@ -26,7 +26,7 @@ export function getScotgoldProductDisplayName(
   _productId: number,
   productName?: string | null,
 ) {
-  return productName?.trim() || "Produit";
+  return productName?.trim() || "Product";
 }
 
 export function getScotgoldProductImage(

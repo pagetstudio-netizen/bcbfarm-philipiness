@@ -21,15 +21,15 @@ const finiteValue = (value: unknown): number | null => {
 };
 
 const formatCount = (value: number | null) =>
-  value === null ? "—" : Math.round(value).toLocaleString("fr-FR");
+  value === null ? "—" : Math.round(value).toLocaleString("en-PH");
 
 const formatMoney = (value: number | null) =>
   value === null
     ? "—"
-    : `${new Intl.NumberFormat("fr-FR", {
+    : `${new Intl.NumberFormat("en-PH", {
         minimumFractionDigits: 0,
         maximumFractionDigits: 2,
-      }).format(value)} FCFA`;
+      }).format(value)} PHP`;
 
 export default function TeamPage() {
   const { user } = useAuth();
@@ -74,13 +74,13 @@ export default function TeamPage() {
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(invitationLink);
       } else {
-        throw new Error("Clipboard indisponible");
+        throw new Error("Clipboard unavailable");
       }
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1600);
       toast({
-        title: "Lien copié",
-        description: "Votre lien d’invitation a été copié. Vous pouvez maintenant le partager.",
+        title: "Link copied",
+        description: "Your invitation link was copied. You can now share it.",
       });
     } catch {
       try {
@@ -101,13 +101,13 @@ export default function TeamPage() {
         setCopied(true);
         window.setTimeout(() => setCopied(false), 1600);
         toast({
-          title: "Lien copié",
-          description: "Votre lien d’invitation a été copié. Vous pouvez maintenant le partager.",
+          title: "Link copied",
+          description: "Your invitation link was copied. You can now share it.",
         });
       } catch {
         toast({
           title: "Copie impossible",
-          description: "Impossible de copier le lien automatiquement. Sélectionnez-le pour le copier manuellement.",
+          description: "Could not copy the link automatically. Select it and copy it manually.",
           variant: "destructive",
         });
       }
@@ -120,7 +120,7 @@ export default function TeamPage() {
   const formattedDepositCommissionRate =
     depositCommissionRate === null
       ? null
-      : new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 })
+      : new Intl.NumberFormat("en-PH", { maximumFractionDigits: 2 })
           .format(depositCommissionRate);
 
   return (
@@ -128,21 +128,21 @@ export default function TeamPage() {
       <div className="team-page-shell">
         <section className="team-summary" aria-labelledby="team-title">
           <div className="team-summary-inset">
-            <h1 className="team-visually-hidden" id="team-title">Mon équipe</h1>
+            <h1 className="team-visually-hidden" id="team-title">My team</h1>
             <div className="team-stat">
               {statsLoading ? (
-                <span className="team-stat-value team-skeleton" aria-label="Chargement" />
+                <span className="team-stat-value team-skeleton" aria-label="Loading" />
               ) : (
                 <strong className="team-stat-value" data-testid="team-member-count">
                   {formatCount(teamCount)}
                 </strong>
               )}
-              <span className="team-stat-label">Taille de l&apos;équipe</span>
+              <span className="team-stat-label">Team size</span>
             </div>
             <span className="team-stat-divider" aria-hidden="true" />
             <div className="team-stat">
               {statsLoading ? (
-                <span className="team-stat-value team-skeleton" aria-label="Chargement" />
+                <span className="team-stat-value team-skeleton" aria-label="Loading" />
               ) : (
                 <strong className="team-stat-value" data-testid="team-total-commission">
                   {formatMoney(totalCommission)}
@@ -155,16 +155,16 @@ export default function TeamPage() {
 
         {statsError && (
           <div className="team-data-error" role="alert">
-            <p>Les résultats de votre équipe ne sont pas disponibles pour le moment.</p>
+            <p>Your team information is not available right now.</p>
             <button type="button" onClick={() => void refetchStats()}>
-              Réessayer
+              Try again
             </button>
           </div>
         )}
 
         {settingsError && (
           <p className="team-settings-note" role="status">
-            Le taux de commission sur les dépôts ne peut pas être affiché actuellement.
+            The deposit commission rate is not available right now.
           </p>
         )}
 
@@ -172,7 +172,7 @@ export default function TeamPage() {
           <div className="team-referral-copy">
             <h2 id="team-referral-title">Code d&apos;invitation de compte</h2>
             <strong className="team-referral-code">
-              {referralCode || "Code indisponible"}
+              {referralCode || "Code unavailable"}
             </strong>
           </div>
           <button
@@ -180,42 +180,36 @@ export default function TeamPage() {
             type="button"
             onClick={() => void copyInvitationLink()}
             disabled={!invitationLink}
-            aria-label={copied ? "Lien copié" : "Copier le lien d’invitation"}
+            aria-label={copied ? "Link copied" : "Copy invitation link"}
           >
-            <span>{copied ? "Lien copié" : "Copier le lien"}</span>
+            <span>{copied ? "Link copied" : "Copy link"}</span>
           </button>
         </section>
 
         <section className="team-guide" aria-labelledby="team-guide-title">
           <h2 id="team-guide-title">
-            Gagnez un revenu supplémentaire en faisant la promotion de votre ferme :
+            Earn rewards by inviting friends to BCB Farm:
           </h2>
           <ol>
             <li>
-              Copiez votre lien de parrainage et partagez-le avec vos amis ; ils
-              deviendront vos filleuls.
+              Copy your referral link and share it with friends who may want to join.
             </li>
             <li>
-              Pour chaque filleul qui ouvre un compte BCBFarm, vous recevrez une
-              chance de gagner au tirage au sort.
+              Your referral rewards follow the current program rules shown in the app.
             </li>
             <li>
-              Vous recevrez une prime supplémentaire de 500 à 30 000 francs
-              lorsqu’une personne que vous aurez parrainée investira dans des
-              produits avicoles.
+              A referral qualifies for commission only after their first paid stable-product purchase.
             </li>
             <li>
               {formattedDepositCommissionRate === null
-                ? "La commission sur les dépôts suit le taux configuré."
-                : `Vous recevrez également une commission de ${formattedDepositCommissionRate} % sur les dépôts.`}
+                ? "Current reward rates are set by the administrator."
+                : `The configured deposit commission rate is ${formattedDepositCommissionRate}%.`}
             </li>
             <li>
-              Dès maintenant, vous recevrez un bonus quotidien de 2 %.
+              Paid stable-product purchases may also qualify for a wheel turn under the program rules.
             </li>
             <li>
-              Par la suite, vous continuerez à percevoir des commissions et des
-              dividendes tant que vos clients continueront d&apos;investir dans des
-              produits.
+              Check the rewards and product pages for the current terms and eligibility.
             </li>
           </ol>
         </section>

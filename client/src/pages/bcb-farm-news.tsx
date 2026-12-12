@@ -18,7 +18,7 @@ function NewsHeader({
         type="button"
         className="bcb-news-back"
         onClick={onBack}
-        aria-label={isList ? "Retour à l’accueil" : "Retour aux nouvelles"}
+        aria-label={isList ? "Back to home" : "Back to news"}
       >
         <ChevronLeft aria-hidden="true" size={25} strokeWidth={2.5} />
       </button>
@@ -29,7 +29,7 @@ function NewsHeader({
 }
 
 function formatViews(views: number) {
-  return views.toLocaleString("fr-FR");
+  return views.toLocaleString("en-PH");
 }
 
 export default function BcbFarmNewsPage() {
@@ -42,7 +42,7 @@ export default function BcbFarmNewsPage() {
   const headerTitle = isList
     ? "nouvelles"
     : isFaq
-      ? "Questions/Réponses fréquemment posées"
+      ? "Frequently asked questions"
       : article?.headerTitle || "nouvelles";
 
   const handleBack = () => {
@@ -76,7 +76,7 @@ export default function BcbFarmNewsPage() {
           ))}
         </section>
       ) : isFaq ? (
-        <section className="bcb-news-faq" aria-label="Questions et réponses">
+        <section className="bcb-news-faq" aria-label="Questions and answers">
           {newsFaq.map(({ question, answerHeading, answer }) => (
             <article className="bcb-news-faq-item" key={question}>
               <h2>

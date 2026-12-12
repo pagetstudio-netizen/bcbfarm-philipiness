@@ -46,7 +46,7 @@ function formatToday(): string {
 }
 
 function formatAmount(value: number): string {
-  return new Intl.NumberFormat("fr-FR", {
+  return new Intl.NumberFormat("en-PH", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(Number(value) || 0);
@@ -70,8 +70,7 @@ export default function TeamDetailsPage() {
   });
 
   const country = getCountryByCode(user?.country || "TG");
-  const rawCurrency = country?.currency || "FCFA";
-  const currency = ["XOF", "XAF", "FCFA"].includes(rawCurrency) ? "FCFA" : rawCurrency;
+  const currency = country?.currency || "PHP";
 
   const membersByLevel = {
     1: team?.level1 ?? [],
@@ -101,12 +100,12 @@ export default function TeamDetailsPage() {
           className="team-details-back"
           onClick={() => navigate(returnPath)}
           data-testid="button-back-team"
-          aria-label={returnToAccount ? "Retour à Mon équipe" : "Retour à la page Partager"}
+          aria-label={returnToAccount ? "Back to My team" : "Back to Share"}
         >
           <ChevronLeft aria-hidden="true" />
           <span>Retour</span>
         </button>
-        <h1 data-testid="text-page-title">Détails de l'équipe LV{activeLevel}</h1>
+        <h1 data-testid="text-page-title">Team details LV{activeLevel}</h1>
       </header>
 
       <section className="team-details-cards" aria-label="Recharges du jour">
@@ -124,7 +123,7 @@ export default function TeamDetailsPage() {
           <Menu className="team-details-card-menu" aria-hidden="true" />
           <span className="team-details-stat-label">Nombre de recharges</span>
           <strong className="team-details-stat-value" data-testid="text-daily-recharge-count">
-            {isLoading ? "—" : dailySummary.count.toLocaleString("fr-FR")}
+            {isLoading ? "—" : dailySummary.count.toLocaleString("en-PH")}
           </strong>
           <time className="team-details-stat-date">{formatToday()}</time>
         </article>
@@ -132,17 +131,17 @@ export default function TeamDetailsPage() {
 
       <section className="team-details-members" aria-label={`Filleuls du niveau ${activeLevel}`}>
         {isLoading ? (
-          <div className="team-details-loading" aria-label="Chargement des filleuls">
+          <div className="team-details-loading" aria-label="Loading referrals">
             <Skeleton className="h-16 w-full rounded-2xl" />
             <Skeleton className="h-16 w-full rounded-2xl" />
           </div>
         ) : isError ? (
           <p className="team-details-message team-details-error" role="alert">
-            Impossible de charger les détails de l’équipe.
+            Could not load team details.
           </p>
         ) : membersByLevel.length === 0 ? (
           <EmptyState className="team-details-message" fixedPage>
-            <p>Plus de données</p>
+            <p>No more data</p>
           </EmptyState>
         ) : (
           <div className="team-details-member-list">
@@ -158,7 +157,7 @@ export default function TeamDetailsPage() {
                 </div>
                 <div className="team-details-member-bottom">
                   <span className="team-details-member-size">
-                    Taille de l’équipe : {member.directReferralCount.toLocaleString("fr-FR")}
+                    Team size: {member.directReferralCount.toLocaleString("en-PH")}
                   </span>
                   <strong className="team-details-member-amount">
                     {formatAmount(Number(member.totalInvested))} {currency}

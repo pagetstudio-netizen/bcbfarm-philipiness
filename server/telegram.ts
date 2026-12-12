@@ -67,18 +67,18 @@ function plainTelegramValue(value: unknown, maxLength: number): string {
 
 function humanizeDepositStatus(status: string): string {
   const labels: Record<string, string> = {
-    rejected: "refusé",
-    refused: "refusé",
-    approved: "confirmé",
-    succeeded: "confirmé",
-    paid: "confirmé",
-    pending: "en attente",
-    failed: "échoué",
-    cancelled: "annulé",
-    canceled: "annulé",
-    processing: "en cours de traitement",
+    rejected: "rejected",
+    refused: "rejected",
+    approved: "approved",
+    succeeded: "approved",
+    paid: "approved",
+    pending: "pending",
+    failed: "failed",
+    cancelled: "cancelled",
+    canceled: "cancelled",
+    processing: "processing",
   };
-  return labels[status.trim().toLowerCase()] || "à vérifier";
+  return labels[status.trim().toLowerCase()] || "under review";
 }
 
 export function buildDepositResubmissionNotification(
@@ -87,39 +87,39 @@ export function buildDepositResubmissionNotification(
   const submittedAt = new Date(data.submittedAt);
   const timestamp = Number.isNaN(submittedAt.getTime())
     ? "—"
-    : new Intl.DateTimeFormat("fr-FR", {
+    : new Intl.DateTimeFormat("en-PH", {
       dateStyle: "short",
       timeStyle: "short",
-      timeZone: "Africa/Lome",
+      timeZone: "Asia/Manila",
     }).format(submittedAt);
   const description = formatTelegramValue(String(data.description ?? "")
     .replace(/\r\n?/g, "\n")
     .slice(0, 350));
 
   return [
-    "📥 <b>Nouveau justificatif de dépôt à vérifier</b>",
-    `Dossier : #${data.depositId}`,
-    `Dépôt initial : #${data.originalDepositId}`,
-    `État précédent : ${humanizeDepositStatus(data.originalStatus)}`,
-    `Compte : ${plainTelegramValue(data.userName, 55)}`,
-    `N° du compte : ${plainTelegramValue(data.userPhone, 25)}`,
-    data.payerName ? `Nom déclaré : ${plainTelegramValue(data.payerName, 45)}` : "",
-    `Montant : ${plainTelegramValue(data.amount, 20)} ${plainTelegramValue(data.currency, 10)}`,
-    `Pays : ${plainTelegramValue(data.country, 30)}`,
-    `Paiement : ${plainTelegramValue(data.paymentMethod, 35)}`,
-    data.recipientName ? `Bénéficiaire : ${plainTelegramValue(data.recipientName, 40)}` : "",
+    "📥 <b>Deposit proof resubmitted for review</b>",
+    `Case: #${data.depositId}`,
+    `Original deposit: #${data.originalDepositId}`,
+    `Previous status: ${humanizeDepositStatus(data.originalStatus)}`,
+    `Account: ${plainTelegramValue(data.userName, 55)}`,
+    `Account number: ${plainTelegramValue(data.userPhone, 25)}`,
+    data.payerName ? `Payer name: ${plainTelegramValue(data.payerName, 45)}` : "",
+    `Amount: PHP ${plainTelegramValue(data.amount, 20)}`,
+    `Country: ${plainTelegramValue(data.country, 30)}`,
+    `Payment method: ${plainTelegramValue(data.paymentMethod, 35)}`,
+    data.recipientName ? `Recipient: ${plainTelegramValue(data.recipientName, 40)}` : "",
     data.paymentDestination
-      ? `Destination : ${plainTelegramValue(data.paymentDestination, 35)}`
+      ? `Destination: ${plainTelegramValue(data.paymentDestination, 35)}`
       : "",
     data.payerPhone
-      ? `Numéro déclaré : ${plainTelegramValue(data.payerPhone, 25)}`
+      ? `Payer number: ${plainTelegramValue(data.payerPhone, 25)}`
       : "",
     data.reference
-      ? `Référence : ${plainTelegramValue(data.reference, 50)}`
+      ? `Reference: ${plainTelegramValue(data.reference, 50)}`
       : "",
-    "Capture de paiement jointe.",
-    `Description : ${description}`,
-    `Envoyé le : ${timestamp}`,
+    "Payment screenshot attached.",
+    `Description: ${description}`,
+    `Submitted: ${timestamp}`,
   ].filter(Boolean).join("\n").slice(0, 1024);
 }
 
@@ -173,40 +173,40 @@ function summarizePaymentProblem(error: unknown, status?: number): string {
   const normalized = message.toLowerCase();
 
   if (/insufficient.*(balance|funds)|solde insuffisant/.test(normalized)) {
-    return "Le solde disponible ne suffit pas pour effectuer ce paiement.";
+    return "Your available balance is too low to make this payment.";
   }
   if (/timeout|timed out|etimedout|econnaborted/.test(normalized)) {
-    return "Le service de paiement ne répond pas pour le moment. Réessayez dans quelques minutes.";
+    return "The payment service is not responding. Try again in a few minutes.";
   }
   if (/econnrefused|enotfound|network|fetch failed|connection/.test(normalized)) {
-    return "La connexion au service de paiement a échoué. Réessayez plus tard.";
+    return "Connection to the payment service failed. Try again later.";
   }
   if (/unauthori[sz]ed|invalid.*(key|token)|signature/.test(normalized)) {
-    return "Le paiement n’a pas pu être validé. La configuration du service doit être vérifiée.";
+    return "The payment could not be verified. Check the service configuration.";
   }
   if (status !== undefined && status >= 500) {
-    return "Le service de paiement rencontre un problème. Réessayez plus tard.";
+    return "The payment service encountered a problem. Try again later.";
   }
   if (status !== undefined && status >= 400) {
-    return "Le paiement a été refusé. Vérifiez les informations puis réessayez.";
+    return "The payment was declined. Check the details and try again.";
   }
-  return "Le paiement n’a pas abouti. Vérifiez les informations puis réessayez.";
+  return "The payment did not go through. Check the details and try again.";
 }
 
 export function buildRobotPayErrorNotification(data: RobotPayErrorNotification): string {
   return [
-    "⚠️ <b>Paiement non abouti</b>",
-    data.userId !== undefined ? `Compte concerné : #${formatTelegramValue(data.userId)}` : "",
-    data.amount !== undefined ? `Montant demandé : <b>${formatTelegramValue(data.amount)} XOF</b>` : "",
-    data.country ? `Pays : ${formatTelegramValue(data.country)}` : "",
-    data.operator ? `Opérateur : ${formatTelegramValue(data.operator)}` : "",
-    `Motif : ${formatTelegramValue(summarizePaymentProblem(data.error, data.status))}`,
+    "⚠️ <b>Payment failed</b>",
+    data.userId !== undefined ? `Account: #${formatTelegramValue(data.userId)}` : "",
+    data.amount !== undefined ? `Amount requested: <b>PHP ${formatTelegramValue(data.amount)}</b>` : "",
+    data.country ? `Country: ${formatTelegramValue(data.country)}` : "",
+    data.operator ? `Operator: ${formatTelegramValue(data.operator)}` : "",
+    `Reason: ${formatTelegramValue(summarizePaymentProblem(data.error, data.status))}`,
   ].filter(Boolean).join("\n");
 }
 
 export async function sendTelegramPaymentError(data: RobotPayErrorNotification): Promise<void> {
   if (!isTelegramConfigured()) {
-    throw new Error("Le bot Telegram ou le groupe administrateur n'est pas configuré");
+    throw new Error("The Telegram bot or administrator group is not configured.");
   }
   await sendTelegramMessage(buildRobotPayErrorNotification(data));
 }
@@ -234,28 +234,28 @@ export function buildManualDepositNotification(data: ManualDepositNotification):
   const createdAt = new Date(data.createdAt);
   const timestamp = Number.isNaN(createdAt.getTime())
     ? "—"
-    : new Intl.DateTimeFormat("fr-FR", {
+    : new Intl.DateTimeFormat("en-PH", {
       dateStyle: "short",
       timeStyle: "short",
-      timeZone: "Africa/Lome",
+      timeZone: "Asia/Manila",
     }).format(createdAt);
   return [
-    "💳 <b>Nouveau dépôt à vérifier</b>",
-    `Dossier : <b>#${formatTelegramValue(data.depositId)}</b> — en attente`,
-    `Compte : ${formatTelegramValue(data.userName)}`,
-    `N° du compte : <code>${formatTelegramValue(data.userPhone)}</code>`,
-    `N° utilisé pour payer : <code>${formatTelegramValue(data.payerPhone)}</code>`,
-    `Montant : <b>${formatTelegramValue(data.amount)} ${formatTelegramValue(data.currency)}</b>`,
-    `Pays : ${formatTelegramValue(data.country)}`,
-    `Opérateur : ${formatTelegramValue(data.operator)}`,
-    `Paiement par : ${formatTelegramValue(data.paymentType)}`,
-    `Destinataire : ${formatTelegramValue(data.recipientName || "—")}`,
-    `N° ou lien de paiement : <code>${formatTelegramValue(data.paymentDestination)}</code>`,
-    data.reference ? `Référence du paiement : <code>${formatTelegramValue(data.reference)}</code>` : "",
+    "💳 <b>New deposit awaiting review</b>",
+    `Case: <b>#${formatTelegramValue(data.depositId)}</b> — pending`,
+    `Account: ${formatTelegramValue(data.userName)}`,
+    `Account number: <code>${formatTelegramValue(data.userPhone)}</code>`,
+    `Payer number: <code>${formatTelegramValue(data.payerPhone)}</code>`,
+    `Amount: <b>PHP ${formatTelegramValue(data.amount)}</b>`,
+    `Country: ${formatTelegramValue(data.country)}`,
+    `Operator: ${formatTelegramValue(data.operator)}`,
+    `Payment type: ${data.paymentType === "numéro" ? "number" : "link"}`,
+    `Recipient: ${formatTelegramValue(data.recipientName || "—")}`,
+    `Payment number or link: <code>${formatTelegramValue(data.paymentDestination)}</code>`,
+    data.reference ? `Payment reference: <code>${formatTelegramValue(data.reference)}</code>` : "",
     data.paymentMessage
-      ? `Message du membre :\n<pre>${formatTelegramValue(data.paymentMessage)}</pre>`
+      ? `Customer message:\n<pre>${formatTelegramValue(data.paymentMessage)}</pre>`
       : "",
-    `Reçu le : ${formatTelegramValue(timestamp)}`,
+    `Received: ${formatTelegramValue(timestamp)}`,
   ].filter(Boolean).join("\n");
 }
 
@@ -293,8 +293,8 @@ async function handleTelegramCommand(text: string, chatId: string) {
       `Utilisateurs : ${formatTelegramValue(stats.totalUsers)}`,
       `Nouveaux aujourd'hui : ${formatTelegramValue(stats.todayUsers)}`,
       `Utilisateurs avec produit : ${formatTelegramValue(stats.usersWithProducts)}`,
-      `Dépôts approuvés : ${formatTelegramValue(stats.totalDeposits)} XOF`,
-      `Retraits approuvés : ${formatTelegramValue(stats.totalWithdrawals)} XOF`,
+      `Approved deposits: PHP ${formatTelegramValue(stats.totalDeposits)}`,
+      `Approved withdrawals: PHP ${formatTelegramValue(stats.totalWithdrawals)}`,
     ].join("\n");
   }
   if (command === "/solde") {
@@ -311,10 +311,10 @@ async function handleTelegramCommand(text: string, chatId: string) {
       storage.getWithdrawals("pending"),
     ]);
     const depositLines = deposits.slice(0, 10).map((item) =>
-      `• Dépôt #${item.id} — ${item.amount} XOF — ${item.user?.fullName || "Utilisateur"}`,
+      `• Deposit #${item.id} — PHP ${item.amount} — ${item.user?.fullName || "User"}`,
     );
     const withdrawalLines = withdrawals.slice(0, 10).map((item) =>
-      `• Retrait #${item.id} — ${item.amount} XOF — ${item.user?.fullName || "Utilisateur"}`,
+      `• Withdrawal #${item.id} — PHP ${item.amount} — ${item.user?.fullName || "User"}`,
     );
     return [
       "⏳ <b>Opérations en attente</b>",
@@ -335,15 +335,15 @@ export async function sendDailyTelegramSummary(): Promise<void> {
     `Utilisateurs : ${formatTelegramValue(stats.totalUsers)}`,
     `Nouveaux utilisateurs : ${formatTelegramValue(stats.todayUsers)}`,
     `Utilisateurs avec produit : ${formatTelegramValue(stats.usersWithProducts)}`,
-    `Solde total : ${formatTelegramValue(stats.totalBalance)} XOF`,
-    `Revenus totaux : ${formatTelegramValue(stats.totalEarnings)} XOF`,
-    `Commissions : ${formatTelegramValue(stats.totalCommissions)} XOF`,
-    `Dépôts du jour : ${formatTelegramValue(stats.todayDeposits)} XOF`,
-    `Dépôts cumulés : ${formatTelegramValue(stats.totalDeposits)} XOF`,
-    `Retraits du jour : ${formatTelegramValue(stats.todayWithdrawals)} XOF`,
-    `Retraits cumulés : ${formatTelegramValue(stats.totalWithdrawals)} XOF`,
-    `Dépôts en attente : ${formatTelegramValue(stats.pendingDeposits)} XOF (${formatTelegramValue(stats.pendingDepositsCount)})`,
-    `Retraits en attente : ${formatTelegramValue(stats.pendingWithdrawals)} XOF (${formatTelegramValue(stats.pendingWithdrawalsCount)})`,
+    `Total balance: PHP ${formatTelegramValue(stats.totalBalance)}`,
+    `Total earnings: PHP ${formatTelegramValue(stats.totalEarnings)}`,
+    `Commissions: PHP ${formatTelegramValue(stats.totalCommissions)}`,
+    `Today's deposits: PHP ${formatTelegramValue(stats.todayDeposits)}`,
+    `Total deposits: PHP ${formatTelegramValue(stats.totalDeposits)}`,
+    `Today's withdrawals: PHP ${formatTelegramValue(stats.todayWithdrawals)}`,
+    `Total withdrawals: PHP ${formatTelegramValue(stats.totalWithdrawals)}`,
+    `Pending deposits: PHP ${formatTelegramValue(stats.pendingDeposits)} (${formatTelegramValue(stats.pendingDepositsCount)})`,
+    `Pending withdrawals: PHP ${formatTelegramValue(stats.pendingWithdrawals)} (${formatTelegramValue(stats.pendingWithdrawalsCount)})`,
   ].join("\n"));
 }
 
@@ -368,19 +368,19 @@ export type InpayErrorNotification = {
 
 export function buildInpayErrorNotification(params: InpayErrorNotification): string {
   const operation = /retrait|payout|withdraw/i.test(params.operation)
-    ? "Envoi d’un retrait"
+    ? "Withdrawal payout"
     : /solde|balance/i.test(params.operation)
-      ? "Consultation du solde"
-      : "Opération de paiement";
+      ? "Balance check"
+      : "Payment operation";
   return [
-    "⚠️ <b>Opération InPay non aboutie</b>",
-    `Action : ${operation}`,
-    params.recordId !== undefined ? `Dossier concerné : #${formatTelegramValue(params.recordId)}` : "",
-    params.reference ? `Référence : ${formatTelegramValue(params.reference)}` : "",
-    params.country ? `Pays : ${formatTelegramValue(params.country)}` : "",
-    params.amount !== undefined ? `Montant : <b>${formatTelegramValue(params.amount)} XOF</b>` : "",
-    `Motif : ${formatTelegramValue(summarizePaymentProblem(params.error))}`,
-    "Vérifiez les informations du compte marchand, puis réessayez.",
+    "⚠️ <b>InPay operation failed</b>",
+    `Action: ${operation}`,
+    params.recordId !== undefined ? `Case: #${formatTelegramValue(params.recordId)}` : "",
+    params.reference ? `Reference: ${formatTelegramValue(params.reference)}` : "",
+    params.country ? `Country: ${formatTelegramValue(params.country)}` : "",
+    params.amount !== undefined ? `Amount: <b>PHP ${formatTelegramValue(params.amount)}</b>` : "",
+    `Reason: ${formatTelegramValue(summarizePaymentProblem(params.error))}`,
+    "Check the merchant account details, then try again.",
   ].filter(Boolean).join("\n");
 }
 

@@ -20,7 +20,7 @@ interface CheckinGameVisualProps {
 }
 
 function formatPrize(amount: number) {
-  return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 })
+  return new Intl.NumberFormat("en-PH", { maximumFractionDigits: 0 })
     .format(amount)
     .replace(/[\u202f\u00a0]/g, "\u00a0");
 }
@@ -65,13 +65,13 @@ export default function CheckinGameVisual({
       ? "Confirmation du gain en cours"
       : isSpinning
         ? "La roue tourne"
-        : `Jouer à la roue de la fortune, ${availableSpins} tour(s) gratuit(s) disponible(s)`;
+        : `Play the prize wheel, ${availableSpins} free spin(s) available`;
   const statusMessage = isClaiming
     ? "Le serveur confirme le tirage…"
     : isSpinning
       ? "La roue tourne…"
       : hasFreeSpins
-        ? `${availableSpins} tour${availableSpins === 1 ? "" : "s"} gratuit${availableSpins === 1 ? "" : "s"} disponible${availableSpins === 1 ? "" : "s"}`
+        ? `${availableSpins} free spin${availableSpins === 1 ? "" : "s"} available`
         : null;
   const dialogKind =
     resultAmount !== null || isLossResult
@@ -111,7 +111,7 @@ export default function CheckinGameVisual({
           <Link
             href="/"
             className="fortune-redesign__back"
-            aria-label="Retour à l’accueil"
+            aria-label="Back to home"
             data-testid="button-back"
           >
             <ChevronLeft aria-hidden="true" />
@@ -129,7 +129,7 @@ export default function CheckinGameVisual({
                 className={`fortune-redesign__wheel${!isSpinning && !isClaiming ? " is-idle" : ""}`}
                 style={wheelStyle}
                 role="group"
-                aria-label={`Roue avec ${labels.map((amount) => `${formatPrize(amount)} FCFA`).join(", ")}`}
+                aria-label={`Prize wheel with ${labels.map((amount) => `${formatPrize(amount)} PHP`).join(", ")}`}
               >
                 <img
                   className="fortune-redesign__coin-art fortune-redesign__coin-art--one"
@@ -170,7 +170,7 @@ export default function CheckinGameVisual({
                     >
                       <span className="fortune-redesign__label-content">
                         <span>{formatPrize(amount)}</span>
-                        <small>FCFA</small>
+                        <small>PHP</small>
                       </span>
                     </span>
                   );
@@ -199,8 +199,8 @@ export default function CheckinGameVisual({
                 <p className="fortune-redesign__status">{statusMessage}</p>
               ) : (
                 <div className="fortune-redesign__status-copy">
-                  <p>Chaque investissement réussi vous donne droit à une participation au tirage au sort.</p>
-                  <p>Si vous parvenez à inviter un utilisateur à s'inscrire, vous gagnez un tour de roue chanceux</p>
+                  <p>Each paid stable-product purchase gives you one wheel spin.</p>
+                  <p>You also get a spin when a referred user makes their first paid stable-product purchase.</p>
                 </div>
               )}
               {isLossResult ? (
@@ -209,7 +209,7 @@ export default function CheckinGameVisual({
                 </p>
               ) : resultAmount !== null ? (
                 <p className="fortune-redesign__result">
-                  Gain confirmé : <strong>{formatPrize(resultAmount)} FCFA</strong>
+                  Confirmed prize: <strong>{formatPrize(resultAmount)} PHP</strong>
                 </p>
               ) : null}
             </div>
@@ -235,22 +235,22 @@ export default function CheckinGameVisual({
               <h2 id="fortune-wheel-dialog-title">
                 {dialogKind === "result"
                   ? isLossResult
-                    ? "Aucun gain cette fois"
-                    : "Succès"
-                  : "Aucun tour disponible"}
+                    ? "No prize this time"
+                    : "Success"
+                  : "No spins available"}
               </h2>
               {dialogKind === "result" ? (
                 <>
                   <p id="fortune-wheel-dialog-description" className="fortune-wheel-modal__message">
                     {resultMessage ||
                       (isLossResult
-                        ? "Désolé, vous n'avez rien gagné cette fois-ci."
-                        : `Vous avez gagné ${formatPrize(resultAmount ?? 0)} FCFA !`)}
+                        ? "Sorry, you did not win a prize this time."
+                        : `You won PHP ${formatPrize(resultAmount ?? 0)}!`)}
                   </p>
                   <p className="fortune-wheel-modal__detail">
                     {isLossResult
-                      ? "La roue s'est arrêtée entre les montants. Aucun montant n'a été crédité."
-                      : "Votre gain a été crédité sur votre solde."}
+                      ? "The wheel stopped between prize amounts. Nothing was credited."
+                      : "Your prize was credited to your balance."}
                   </p>
                 </>
               ) : (
@@ -259,10 +259,10 @@ export default function CheckinGameVisual({
                     Vous n'avez pas de tour gratuit disponible pour le moment.
                   </p>
                   <p className="fortune-wheel-modal__detail">
-                    Chaque investissement réussi vous donne droit à une participation au tirage au sort.
+                    Each paid stable-product purchase gives you one wheel spin.
                   </p>
                   <p className="fortune-wheel-modal__detail">
-                    Si vous parvenez à inviter un utilisateur à s'inscrire, vous gagnez un tour de roue chanceux
+                    You also get a spin when a referred user makes their first paid stable-product purchase.
                   </p>
                 </>
               )}

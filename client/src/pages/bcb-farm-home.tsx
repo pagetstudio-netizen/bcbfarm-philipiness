@@ -18,26 +18,26 @@ type InstallPromptWindow = Window & {
 const banners = [
   {
     src: "/bcb-farm-home/banner-team.jpg",
-    alt: "L’équipe BCB Farm réunie à la ferme",
+    alt: "The BCB Farm team gathered at the farm",
   },
   {
     src: "/bcb-farm-home/banner-certificates.jpg",
-    alt: "Documents encadrés présentés par BCB Farms",
+    alt: "Framed documents presented by BCB Farms",
   },
   {
     src: "/bcb-farm-home/banner-poultry.jpg",
-    alt: "Poules dans un élevage",
+    alt: "Chickens at a farm",
   },
   {
     src: "/bcb-farm-home/banner-community.jpg",
-    alt: "Rencontre de la communauté BCB Farm",
+    alt: "BCB Farm community gathering",
   },
 ];
 
 const shortcuts = [
   { label: "Nouvelles", icon: "/bcb-farm-icons/news.png", action: "news" },
   { label: "Paiement", icon: "/bcb-farm-icons/payment.png", action: "payment" },
-  { label: "Tâches", icon: "/bcb-farm-icons/shortcut-3.png", action: "tasks" },
+  { label: "Tasks", icon: "/bcb-farm-icons/shortcut-3.png", action: "tasks" },
   { label: "Preuve", icon: "/bcb-farm-icons/shortcut-4.png", action: "proof" },
   { label: "App", icon: "/bcb-farm-icons/shortcut-5.png", action: "app" },
 ] as const;
@@ -69,7 +69,7 @@ export default function BcbFarmHomePage() {
     if (!promptEvent?.prompt) {
       toast({
         title: "Installer BCB Farm",
-        description: "Ouvrez le menu de votre navigateur, puis choisissez « Ajouter à l’écran d’accueil ».",
+        description: "Open your browser menu, then select “Add to Home screen.”",
       });
       return;
     }
@@ -79,8 +79,8 @@ export default function BcbFarmHomePage() {
       await promptEvent.userChoice;
     } catch {
       toast({
-        title: "Installation indisponible",
-        description: "Vous pourrez réessayer depuis le menu de votre navigateur.",
+        title: "Installation unavailable",
+        description: "You can try again from your browser menu.",
       });
     } finally {
       (window as InstallPromptWindow)._installPrompt = null;

@@ -48,8 +48,8 @@ export default function ServiceModal({ open, onClose, supportLink, channelLink, 
               <MessageCircle className="w-5 h-5 text-primary" />
             </div>
             <div className="text-left">
-              <p className="font-medium text-foreground">Chaîne officielle</p>
-              <p className="text-xs text-muted-foreground">Annonces et actualités</p>
+              <p className="font-medium text-foreground">Official channel</p>
+              <p className="text-xs text-muted-foreground">Announcements and updates</p>
             </div>
           </Button>
 
@@ -64,7 +64,7 @@ export default function ServiceModal({ open, onClose, supportLink, channelLink, 
             </div>
             <div className="text-left">
               <p className="font-medium text-foreground">Groupe de discussion</p>
-              <p className="text-xs text-muted-foreground">Échangez avec la communauté</p>
+              <p className="text-xs text-muted-foreground">Connect with the community</p>
             </div>
           </Button>
         </div>

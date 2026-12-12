@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { countQualifiedDirectReferrals, INVITATION_TASK_DEFAULTS } from "./invitation-tasks";
 
-test("seeds exactly the five requested FCFA invitation milestones", () => {
+test("seeds exactly the five requested PHP invitation milestones", () => {
   assert.deepEqual(
     INVITATION_TASK_DEFAULTS.map(({ requiredInvites, reward }) => [requiredInvites, reward]),
     [

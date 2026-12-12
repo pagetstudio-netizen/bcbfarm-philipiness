@@ -30,14 +30,14 @@ export default function ChangePasswordModal({ open, onClose }: ChangePasswordMod
       const res = await apiRequest("POST", "/api/change-password", data);
       if (!res.ok) {
         const errorData = await res.json();
-        throw new Error(errorData.message || "Erreur lors du changement de mot de passe");
+        throw new Error(errorData.message || "Could not change the password.");
       }
       return res.json();
     },
     onSuccess: () => {
       toast({
         title: "Succes",
-        description: "Votre mot de passe a été modifié avec succès.",
+        description: "Your password was changed successfully.",
       });
       setCurrentPassword("");
       setNewPassword("");
@@ -46,7 +46,7 @@ export default function ChangePasswordModal({ open, onClose }: ChangePasswordMod
     },
     onError: (error: Error) => {
       toast({
-        title: "Erreur",
+        title: "Error",
         description: error.message,
         variant: "destructive",
       });
@@ -57,7 +57,7 @@ export default function ChangePasswordModal({ open, onClose }: ChangePasswordMod
     if (!currentPassword || !newPassword || !confirmPassword) {
       toast({
         title: "Champs requis",
-        description: "Veuillez remplir tous les champs.",
+        description: "Please complete all fields.",
         variant: "destructive",
       });
       return;
@@ -66,7 +66,7 @@ export default function ChangePasswordModal({ open, onClose }: ChangePasswordMod
     if (newPassword.length < 6) {
       toast({
         title: "Mot de passe trop court",
-        description: "Le nouveau mot de passe doit contenir au moins 6 caractères.",
+        description: "The new password must contain at least 6 characters.",
         variant: "destructive",
       });
       return;
@@ -74,7 +74,7 @@ export default function ChangePasswordModal({ open, onClose }: ChangePasswordMod
 
     if (newPassword !== confirmPassword) {
       toast({
-        title: "Mots de passe différents",
+        title: "Passwords do not match",
         description: "Les nouveaux mots de passe ne correspondent pas.",
         variant: "destructive",
       });

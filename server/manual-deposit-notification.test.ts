@@ -17,7 +17,7 @@ test("manual payment-number deposits require a reference but no screenshot", () 
   assert.deepEqual(validateManualDepositProof(undefined, "  REF-1  ", ""), { valid: true });
   assert.deepEqual(validateManualDepositProof(undefined, "", "Confirmation SMS"), {
     valid: false,
-    message: "Saisissez la référence ou l’identifiant de la transaction.",
+    message: "Enter the transaction reference or ID.",
   });
 });
 
@@ -25,33 +25,33 @@ test("manual deposit alert includes review details and safely escapes user text"
   const message = buildManualDepositNotification({
     depositId: 42,
     userId: 7,
-    userName: "Awa <admin>",
-    userPhone: "+22890000000",
-    payerPhone: "+22891111111",
+    userName: "Mia <admin>",
+    userPhone: "+639171234567",
+    payerPhone: "+639181234567",
     amount: 5000,
-    currency: "XOF",
-    country: "Togo (TG)",
-    operator: "TMoney",
+    currency: "PHP",
+    country: "Philippines (PH)",
+    operator: "GCash",
     paymentType: "numéro",
-    paymentDestination: "+22892222222",
-    recipientName: "Compte TMoney Admin",
+    paymentDestination: "+639191234567",
+    recipientName: "GCash business account",
     paymentNumberId: 3,
     reference: "REF-<123>",
-    paymentMessage: "Paiement reçu <OK>",
+    paymentMessage: "Payment received <OK>",
     createdAt: "2026-10-08T08:00:00.000Z",
   });
 
-  assert.match(message, /Nouveau dépôt à vérifier/);
+  assert.match(message, /New deposit awaiting review/);
   assert.doesNotMatch(message, /RobotPay/);
-  assert.match(message, /Dossier : <b>#42<\/b> — en attente/);
-  assert.match(message, /Awa &lt;admin&gt;/);
-  assert.match(message, /Montant : <b>5000 XOF<\/b>/);
-  assert.match(message, /Destinataire : Compte TMoney Admin/);
-  assert.match(message, /N° ou lien de paiement : <code>\+22892222222<\/code>/);
-  assert.match(message, /Référence du paiement : <code>REF-&lt;123&gt;<\/code>/);
-  assert.match(message, /Message du membre/);
-  assert.match(message, /Paiement reçu &lt;OK&gt;/);
-  assert.match(message, /Reçu le : 08\/10\/2026/);
+  assert.match(message, /Case: <b>#42<\/b> — pending/);
+  assert.match(message, /Mia &lt;admin&gt;/);
+  assert.match(message, /Amount: <b>PHP 5000<\/b>/);
+  assert.match(message, /Recipient: GCash business account/);
+  assert.match(message, /Payment number or link: <code>\+639191234567<\/code>/);
+  assert.match(message, /Payment reference: <code>REF-&lt;123&gt;<\/code>/);
+  assert.match(message, /Customer message/);
+  assert.match(message, /Payment received &lt;OK&gt;/);
+  assert.match(message, /Received: 10\/8\/26, 4:00 PM/);
   assert.doesNotMatch(message, /ID du moyen de paiement|Créé \(UTC\)|Utilisateur :.*ID/);
 });
 
@@ -63,31 +63,31 @@ test("failed deposit resubmission alert contains the photo caption review detail
     originalOrderNumber: "deqmsll-d-000042",
     originalStatus: "rejected",
     userId: 7,
-    userName: "Awa Farms",
-    userPhone: "+22890000000",
-    payerName: "Awa Farms",
+    userName: "Mia Farms",
+    userPhone: "+639171234567",
+    payerName: "Mia Farms",
     amount: 5000,
-    currency: "XOF",
-    country: "Togo (TG)",
-    paymentMethod: "TMoney",
+    currency: "PHP",
+    country: "Philippines (PH)",
+    paymentMethod: "GCash",
     recipientName: "Compte marchand",
-    paymentDestination: "TMoney - +22892222222",
-    payerPhone: "+22891111111",
+    paymentDestination: "GCash - +639191234567",
+    payerPhone: "+639181234567",
     reference: "REF-42",
-    description: "J’ai payé depuis mon compte Mobile Money.",
+    description: "I paid from my mobile wallet.",
     submittedAt: "2026-10-08T08:00:00.000Z",
   });
 
-  assert.match(caption, /Dossier : #43/);
-  assert.match(caption, /Dépôt initial : #42/);
-  assert.match(caption, /Awa Farms/);
-  assert.match(caption, /État précédent : refusé/);
-  assert.match(caption, /5000 XOF/);
-  assert.match(caption, /TMoney/);
-  assert.match(caption, /Compte marchand/);
-  assert.match(caption, /Numéro déclaré : \+22891111111/);
-  assert.match(caption, /Capture de paiement jointe/);
-  assert.match(caption, /J’ai payé depuis mon compte Mobile Money/);
-  assert.match(caption, /Envoyé le : 08\/10\/2026/);
+  assert.match(caption, /Case: #43/);
+  assert.match(caption, /Original deposit: #42/);
+  assert.match(caption, /Mia Farms/);
+  assert.match(caption, /Previous status: rejected/);
+  assert.match(caption, /Amount: PHP 5000/);
+  assert.match(caption, /GCash/);
+  assert.match(caption, /Recipient: Compte marchand/);
+  assert.match(caption, /Payer number: \+639181234567/);
+  assert.match(caption, /Payment screenshot attached/);
+  assert.match(caption, /I paid from my mobile wallet/);
+  assert.match(caption, /Submitted: 10\/8\/26, 4:00 PM/);
   assert.ok(caption.length <= 1024);
 });

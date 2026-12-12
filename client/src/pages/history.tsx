@@ -7,8 +7,8 @@ import { ChevronLeft, Loader2 } from "lucide-react";
 import { Link } from "wouter";
 import EmptyState from "@/components/empty-state";
 import { getTransactionOrderNumber } from "@shared/transaction-order-number";
-import incomeCoinIcon from "@assets/téléchargement_-_2026-10-27T120834.464_1793174535314.png";
-import transferIcon from "@assets/téléchargement_-_2026-10-27T120549.538_1793174535408.png";
+const incomeCoinIcon = "/account-icons/income.png";
+const transferIcon = "/account-icons/withdraw.png";
 
 interface Deposit {
   id: number;
@@ -54,7 +54,7 @@ interface BalanceRecord {
 
 const formatDateTime = (dateString: string) => {
   const date = new Date(dateString);
-  if (Number.isNaN(date.getTime())) return "Date indisponible";
+  if (Number.isNaN(date.getTime())) return "Date unavailable";
   const pad = (value: number) => String(value).padStart(2, "0");
   return `${pad(date.getDate())}-${pad(date.getMonth() + 1)}-${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
 };
@@ -64,7 +64,7 @@ const getStatusInfo = (status: string, kind: "earning" | "deposit" | "withdrawal
     case "completed":
     case "approved":
       return {
-        label: kind === "withdrawal" ? "Transfert terminé" : kind === "deposit" ? "Dépôt terminé" : "Crédité",
+        label: kind === "withdrawal" ? "Transfer completed" : kind === "deposit" ? "Deposit completed" : "Credited",
         tone: "is-success",
       };
     case "rejected":
@@ -72,7 +72,7 @@ const getStatusInfo = (status: string, kind: "earning" | "deposit" | "withdrawal
     case "canceled":
     case "cancelled":
       return {
-        label: kind === "withdrawal" ? "Transfert échoué" : kind === "deposit" ? "Dépôt échoué" : "Échec",
+        label: kind === "withdrawal" ? "Transfer failed" : kind === "deposit" ? "Deposit failed" : "Failed",
         tone: "is-failure",
       };
     case "processing":
@@ -113,12 +113,12 @@ const getRewardTitle = (transaction: Transaction) => {
     return "Gain de la roue de la fortune";
   }
   if (transaction.type === "withdrawal_proof_reward") {
-    return "Récompense de partage";
+    return "Referral reward";
   }
   if (/quotidien|check.?in|pointage|connexion/.test(normalized) || REWARD_TYPES.has(transaction.type.toLowerCase())) {
-    return "Récompenses de connexion";
+    return "Daily login rewards";
   }
-  return description || "Récompense";
+  return description || "Reward";
 };
 
 const INCOME_TRANSACTION_TYPES = new Set([
@@ -135,20 +135,20 @@ const isIncomeTransaction = (transaction: Transaction) =>
 const getTransactionTitle = (transaction: Transaction) => {
   switch (transaction.type.toLowerCase()) {
     case "earning":
-      return "Gains d’un produit";
+      return "Product earnings";
     case "commission":
     case "deposit_commission":
       return "Commission de parrainage";
     case "purchase":
-      return "Achat d’un produit";
+      return "Product purchase";
     case "withdrawal_refund":
-      return "Remboursement de retrait";
+      return "Withdrawal refund";
     case "deposit":
-      return "Dépôt";
+      return "Deposit";
     case "deposit_bonus":
       return "Bonus de recharge";
     case "weekly_team_bonus":
-      return "Bonus hebdomadaire d’équipe";
+      return "Weekly team bonus";
     default:
       return isRewardTransaction(transaction)
         ? getRewardTitle(transaction)
@@ -167,7 +167,7 @@ function BalanceRecordRow({
 }) {
   const formatMoney = (value: string | number) => {
     const number = Number(value || 0);
-    return (Number.isFinite(number) ? number : 0).toLocaleString("fr-FR", {
+    return (Number.isFinite(number) ? number : 0).toLocaleString("en-PH", {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     });
@@ -179,15 +179,15 @@ function BalanceRecordRow({
     : formatDateTime(entry.createdAt);
   const amountValue = Math.abs(Number(entry.amount) || 0);
   const sign = entry.direction === "negative" ? "− " : entry.direction === "positive" ? "+ " : "";
-  const signLabel = entry.direction === "negative" ? "débit" : entry.direction === "positive" ? "crédit" : "montant demandé";
+  const signLabel = entry.direction === "negative" ? "debit" : entry.direction === "positive" ? "credit" : "amount requested";
 
   return (
     <article
       className="history-entry"
       data-testid={entry.testId}
       data-order-number={entry.orderNumber}
-      aria-label={`${entry.title}, ${dateLabel}, ${signLabel} ${formatMoney(amountValue)} ${currency}, numéro de commande ${entry.orderNumber}`}
-      title={`Numéro de commande ${entry.orderNumber}`}
+      aria-label={`${entry.title}, ${dateLabel}, ${signLabel} ${formatMoney(amountValue)} ${currency}, order number ${entry.orderNumber}`}
+      title={`Order number ${entry.orderNumber}`}
     >
       <span className="history-entry-icon" aria-hidden="true">
         <img
@@ -220,12 +220,10 @@ export default function HistoryPage() {
     queryKey: ["/api/countries"],
   });
   const countryInfo = user ? getCountryByCode(user.country, apiCountries) : null;
-  const currency = countryInfo?.currency === "XOF" || countryInfo?.currency === "XAF"
-    ? "FCFA"
-    : countryInfo?.currency || "FCFA";
+  const currency = countryInfo?.currency || "PHP";
   const formatAmount = (value: string | number) => {
     const amount = Number(value || 0);
-    return (Number.isFinite(amount) ? amount : 0).toLocaleString("fr-FR", {
+    return (Number.isFinite(amount) ? amount : 0).toLocaleString("en-PH", {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     });
@@ -293,7 +291,7 @@ export default function HistoryPage() {
     const isCredited = ["approved", "completed"].includes(deposit.status.toLowerCase());
     return {
       id: `deposit-${deposit.id}`,
-      title: isCredited ? "Dépôt" : "Dépôt demandé",
+      title: isCredited ? "Deposit" : "Deposit requested",
       createdAt: deposit.createdAt,
       amount: deposit.amount,
       direction: isCredited ? "positive" : "neutral",
@@ -309,7 +307,7 @@ export default function HistoryPage() {
     const isRefunded = ["rejected", "failed", "canceled", "cancelled"].includes(withdrawal.status.toLowerCase());
     return {
       id: `withdrawal-${withdrawal.id}`,
-      title: isRefunded ? "Retrait remboursé" : "Retrait",
+      title: isRefunded ? "Withdrawal refunded" : "Withdrawal",
       createdAt: withdrawal.createdAt,
       amount: withdrawal.amount,
       direction: isRefunded ? "positive" : "negative",
@@ -1207,14 +1205,14 @@ export default function HistoryPage() {
 
       <div className="history-screen">
         <header className="history-header">
-          <Link href="/account" className="history-back" data-testid="button-back" aria-label="Retour au compte">
+          <Link href="/account" className="history-back" data-testid="button-back" aria-label="Back to account">
             <ChevronLeft aria-hidden="true" />
             <span>Retour</span>
           </Link>
-          <h1 className="history-title">Détails de l’actif</h1>
+          <h1 className="history-title">Asset details</h1>
         </header>
 
-        <section className="history-balance-card" aria-label="Solde du compte">
+        <section className="history-balance-card" aria-label="Account balance">
           <div className="history-balance-grid">
             <div className="history-balance-item">
               <span className="history-balance-label">Solde actuel</span>
@@ -1252,7 +1250,7 @@ export default function HistoryPage() {
               <Loader2 className="animate-spin" />
             </div>
           ) : isError ? (
-            <p className="history-load-error">Impossible de charger cet historique. Réessayez plus tard.</p>
+            <p className="history-load-error">Could not load this history. Try again later.</p>
           ) : visibleRecords.length > 0 ? (
             <>
               <div className="history-list">
@@ -1265,11 +1263,11 @@ export default function HistoryPage() {
                   />
                 ))}
               </div>
-              <p className="history-end-label">Aucune autre donnée</p>
+              <p className="history-end-label">No more records</p>
             </>
           ) : (
             <EmptyState className="history-empty" fixedPage>
-              <span>Aucun relevé pour le moment.</span>
+              <span>No records yet.</span>
             </EmptyState>
           )}
         </section>

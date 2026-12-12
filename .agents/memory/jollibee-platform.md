@@ -1,31 +1,26 @@
 ---
-name: Jollibee Platform
-description: Key architecture decisions, country config, DB setup, and image asset conventions for the Jollibee investment platform.
+name: Philippines platform launch
+description: Durable market and configuration decisions for the English PHP customer platform.
 ---
 
-## Countries
-- Platform supports only TD (Tchad, XAF, +235) and NE (Niger, XOF, +227) — both with Airtel Money and Moov Money operators.
-- Countries are stored in a `countries` DB table (admin-managed via /api/admin/countries).
+## Market
+- Philippines (PH) is the sole active customer country and PHP is the native currency.
+- Legacy country rows and financial history are retained but legacy countries remain inactive and hidden from customer selectors.
+- Payment operators and recipient accounts must be configured by an administrator only after support is verified; never seed fictional account details.
 - The `@assets` alias in Vite points to `attached_assets/`, NOT `client/src/assets/`. Always copy images there.
-- Jollibee logo is at `attached_assets/jollibee_logo.png` (imported as `@assets/jollibee_logo.png`).
 
-## Business Settings (current values in DB)
-- signupBonus: 200 FCFA
-- minDeposit: 2000 FCFA
-- minWithdrawal: 1000 FCFA
-- withdrawalFees: 18%
-- withdrawalStartHour: 9, withdrawalEndHour: 17
-- maxWithdrawalsPerDay: 1
-- level1Commission: 17%, level2Commission: 2%, level3Commission: 1%
-- All deposits are manual (soleaspayEnabled: false, omnipayEnabled: false)
+## Launch defaults
+- signupBonus: 20 PHP
+- minWithdrawal: 30 PHP
+- withdrawalFees: 0%
+- withdrawalStartHour: 09:00, withdrawalEndHour: 17:00, timezone: Asia/Manila
+- Existing product catalog remains database-managed; treat prices as PHP without conversion.
+- Keep other financial rules administrator-configurable.
 
 ## DB Schema Notes
 - `countries` table was added manually via SQL (drizzle-kit push is interactive — use `node -e` with pg directly for non-interactive migrations).
 - Signup bonus is fetched dynamically from settings.signupBonus in createUser.
 - maxWithdrawalsPerDay is fetched from settings in withdrawal route.
 
-## Admin Credentials
-- Super Admin: phone 99935673, country TG, password pagetstudio, PIN 9993
-
 ## Admin Panel Tabs
-dashboard | deposits | withdrawals | users | products | channels | countries (NEW) | giftcodes | settings
+dashboard | deposits | withdrawals | users | products | channels | countries | giftcodes | settings

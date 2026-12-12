@@ -86,15 +86,15 @@ function TeamMemberCard({ member }: { member: TeamMember; level: number }) {
         </div>
         <div className="mt-2 pt-2 border-t">
           <p className="text-sm font-medium text-primary">
-            Total investi: {member.totalInvested.toLocaleString()} F
+            Total invested: {member.totalInvested.toLocaleString("en-PH")} PHP
           </p>
           {member.products.length > 0 && (
             <div className="mt-1">
               <p className="text-xs text-muted-foreground">Produits:</p>
               {member.products.map((p, i) => (
                 <p key={i} className="text-xs">
-                  - {p.productName} ({p.productPrice.toLocaleString()} F)
-                  {p.isActive ? " (actif)" : " (termine)"}
+                  - {p.productName} ({p.productPrice.toLocaleString("en-PH")} PHP)
+                  {p.isActive ? " (active)" : " (completed)"}
                 </p>
               ))}
             </div>
@@ -137,7 +137,7 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
       setDeleteConfirmation("");
       setSelectedUser(null);
       queryClient.invalidateQueries();
-      toast({ title: "Compte supprimé définitivement" });
+      toast({ title: "Account permanently deleted" });
     },
     onError: (error: Error) => toast({ title: error.message, variant: "destructive" }),
   });
@@ -219,7 +219,7 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
       const response = await fetch(`/api/admin/users/${selectedUser!.id}/withdrawal-wallet`, {
         credentials: "include",
       });
-      if (!response.ok) throw new Error("Impossible de charger le portefeuille");
+      if (!response.ok) throw new Error("Could not load the wallet.");
       return response.json();
     },
     enabled: !!selectedUser?.id,
@@ -251,17 +251,17 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
       const response = await apiRequest("PUT", `/api/admin/users/${userId}/withdrawal-wallet`, wallet);
       if (!response.ok) {
         const data = await response.json();
-        throw new Error(data.message || "Impossible de modifier le compte de retrait");
+        throw new Error(data.message || "Could not update the withdrawal account.");
       }
       return response.json();
     },
     onSuccess: (_wallet, variables) => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/users", variables.userId, "withdrawal-wallet"] });
       queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
-      toast({ title: "Compte de retrait mis à jour" });
+      toast({ title: "Withdrawal account updated" });
     },
     onError: (error: any) => {
-      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+      toast({ title: "Error", description: error.message, variant: "destructive" });
     },
   });
 
@@ -278,7 +278,7 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
       );
       if (!response.ok) {
         const data = await response.json();
-        throw new Error(data.message || "Impossible d’attribuer les tours gratuits");
+        throw new Error(data.message || "Could not grant the free spins.");
       }
       return response.json();
     },
@@ -288,10 +288,10 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
         : current);
       setSpinsToGrant("1");
       queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
-      toast({ title: `${variables.count} tour(s) gratuit(s) attribué(s)` });
+      toast({ title: `${variables.count} free spin(s) granted` });
     },
     onError: (error) => {
-      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+      toast({ title: "Error", description: error.message, variant: "destructive" });
     },
   });
 
@@ -300,17 +300,17 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
       const response = await apiRequest("POST", `/api/admin/users/${userId}/password`, { value: password });
       if (!response.ok) {
         const data = await response.json();
-        throw new Error(data.message || "Impossible de réinitialiser le mot de passe");
+        throw new Error(data.message || "Could not reset the password.");
       }
       return response.json();
     },
     onSuccess: () => {
       setNewPassword("");
       setConfirmNewPassword("");
-      toast({ title: "Mot de passe réinitialisé" });
+      toast({ title: "Password reset" });
     },
     onError: (error: any) => {
-      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+      toast({ title: "Error", description: error.message, variant: "destructive" });
     },
   });
 
@@ -319,17 +319,17 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
       const response = await apiRequest("POST", `/api/admin/users/${userId}/revoke-product`, { value: productId });
       if (!response.ok) {
         const data = await response.json();
-        throw new Error(data.message || "Erreur");
+        throw new Error(data.message || "Error");
       }
       return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/users", selectedUser?.id, "products"] });
       queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
-      toast({ title: "Produit révoqué." });
+      toast({ title: "Product revoked." });
     },
     onError: (error: any) => {
-      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+      toast({ title: "Error", description: error.message, variant: "destructive" });
     },
   });
 
@@ -338,17 +338,17 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
       const response = await apiRequest("POST", `/api/admin/users/${userId}/${action}`, { value });
       if (!response.ok) {
         const data = await response.json();
-        throw new Error(data.message || "Erreur");
+        throw new Error(data.message || "Error");
       }
       return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
-      toast({ title: "Utilisateur mis à jour." });
+      toast({ title: "User updated." });
       setSelectedUser(null);
     },
     onError: (error: any) => {
-      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+      toast({ title: "Error", description: error.message, variant: "destructive" });
     },
   });
 
@@ -372,7 +372,7 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
         <div className="flex-1 relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
-            placeholder="Rechercher par telephone, nom ou code..."
+            placeholder="Search by phone, name, or code..."
             value={searchInput}
             onChange={(e) => handleSearchChange(e.target.value)}
             className="pl-10"
@@ -396,7 +396,7 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
             variant={statusFilter === status ? "default" : "outline"}
             onClick={() => setStatusFilter(status)}
           >
-            {status === "all" ? "Tous" : status === "banned" ? "Bannis" : status === "blocked" ? "Retrait bloque" : "Promoteurs"}
+            {status === "all" ? "All" : status === "banned" ? "Banned" : status === "blocked" ? "Withdrawals blocked" : "Promoters"}
           </Button>
         ))}
       </div>
@@ -531,7 +531,7 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
                 <Card className="mb-3">
                   <CardContent className="p-3 text-center">
                     <p className="text-lg font-bold text-primary">
-                      {teamData.totalLevel1Invested.toLocaleString()} F
+                      {teamData.totalLevel1Invested.toLocaleString("en-PH")} PHP
                     </p>
                     <p className="text-xs text-muted-foreground">Total investi niveau 1</p>
                   </CardContent>
@@ -549,7 +549,7 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
                 <Card className="mb-3">
                   <CardContent className="p-3 text-center">
                     <p className="text-lg font-bold text-primary">
-                      {teamData.totalLevel2Invested.toLocaleString()} F
+                      {teamData.totalLevel2Invested.toLocaleString("en-PH")} PHP
                     </p>
                     <p className="text-xs text-muted-foreground">Total investi niveau 2</p>
                   </CardContent>
@@ -567,7 +567,7 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
                 <Card className="mb-3">
                   <CardContent className="p-3 text-center">
                     <p className="text-lg font-bold text-primary">
-                      {teamData.totalLevel3Invested.toLocaleString()} F
+                      {teamData.totalLevel3Invested.toLocaleString("en-PH")} PHP
                     </p>
                     <p className="text-xs text-muted-foreground">Total investi niveau 3</p>
                   </CardContent>
@@ -635,7 +635,7 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
                     step="1"
                     value={spinsToGrant}
                     onChange={(event) => setSpinsToGrant(event.target.value)}
-                    aria-label="Nombre de tours gratuits à attribuer"
+                    aria-label="Number of free spins to grant"
                     data-testid="input-admin-wheel-spins"
                   />
                   <Button
@@ -662,7 +662,7 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
                 <div>
                   <p className="text-sm font-medium">Compte de retrait</p>
                   <p className="text-xs text-muted-foreground">
-                    Modifiez le titulaire, l’opérateur et le numéro utilisés pour les retraits.
+                    Edit the account holder, operator, and number used for withdrawals.
                   </p>
                 </div>
                 {adminWalletQuery.isLoading ? (
@@ -675,7 +675,7 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
                   <>
                     {!adminWalletQuery.data && (
                       <p className="text-xs text-muted-foreground">
-                        Aucun compte enregistré. L’enregistrement créera le compte principal.
+                        No account is saved. Saving will create the primary account.
                       </p>
                     )}
                     <div>
@@ -688,7 +688,7 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
                       />
                     </div>
                     <div>
-                      <label className="text-xs text-muted-foreground">Nom réel du titulaire</label>
+                      <label className="text-xs text-muted-foreground">Account holder's legal name</label>
                       <Input
                         value={adminWalletForm.accountName}
                         onChange={(event) => setAdminWalletForm((current) => ({
@@ -701,7 +701,7 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
                       />
                     </div>
                     <div>
-                      <label className="text-xs text-muted-foreground">Opérateur / banque</label>
+                      <label className="text-xs text-muted-foreground">Operator / bank</label>
                       <Select
                         value={adminWalletForm.paymentMethod}
                         onValueChange={(paymentMethod) => setAdminWalletForm((current) => ({
@@ -710,7 +710,7 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
                         }))}
                       >
                         <SelectTrigger className="mt-1" data-testid="select-admin-wallet-operator">
-                          <SelectValue placeholder="Choisir un opérateur configuré" />
+                          <SelectValue placeholder="Select a configured operator" />
                         </SelectTrigger>
                         <SelectContent>
                           {availableWalletOperators.map((operator) => (
@@ -720,12 +720,12 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
                       </Select>
                       {availableWalletOperators.length === 0 && (
                         <p className="mt-1 text-xs text-destructive">
-                          Aucun opérateur n’est configuré pour ce pays.
+                          No operator is configured for this country.
                         </p>
                       )}
                     </div>
                     <div>
-                      <label className="text-xs text-muted-foreground">Numéro de compte</label>
+                      <label className="text-xs text-muted-foreground">Account number</label>
                       <Input
                         type="tel"
                         value={adminWalletForm.accountNumber}
@@ -745,15 +745,15 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
                         if (!parsed.success) {
                           toast({
                             title: "Informations invalides",
-                            description: parsed.error.issues[0]?.message || "Vérifiez les informations du compte.",
+                            description: parsed.error.issues[0]?.message || "Check the account details.",
                             variant: "destructive",
                           });
                           return;
                         }
                         if (!availableWalletOperators.includes(parsed.data.paymentMethod)) {
                           toast({
-                            title: "Opérateur indisponible",
-                            description: "Sélectionnez un opérateur configuré pour ce pays.",
+                            title: "Operator unavailable",
+                            description: "Select an operator configured for this country.",
                             variant: "destructive",
                           });
                           return;
@@ -773,7 +773,7 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
                     >
                       {saveWithdrawalWalletMutation.isPending
                         ? <Loader2 className="h-4 w-4 animate-spin" />
-                        : "Enregistrer le compte de retrait"}
+                        : "Save withdrawal account"}
                     </Button>
                   </>
                 )}
@@ -789,7 +789,7 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
                       step="0.01"
                       value={editBalance}
                       onChange={(e) => setEditBalance(e.target.value)}
-                      placeholder="Solde du compte"
+                      placeholder="Account balance"
                     />
                   </div>
                   <div className="mt-2">
@@ -802,7 +802,7 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
                       })}
                       disabled={updateMutation.isPending || editBalance === ""}
                     >
-                      {updateMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Enregistrer le solde"}
+                      {updateMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save balance"}
                     </Button>
                   </div>
                 </div>
@@ -846,7 +846,7 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
                     >
                       {passwordResetMutation.isPending
                         ? <Loader2 className="h-4 w-4 animate-spin" />
-                        : "Réinitialiser le mot de passe"}
+                        : "Reset password"}
                     </Button>
                   </div>
                 </div>
@@ -856,12 +856,12 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
                   <div className="flex gap-2 mt-1">
                     <Select value={selectedProduct} onValueChange={setSelectedProduct}>
                       <SelectTrigger className="flex-1">
-                        <SelectValue placeholder="Choisir un produit" />
+                        <SelectValue placeholder="Select a product" />
                       </SelectTrigger>
                       <SelectContent>
                         {products?.filter(p => !p.isFree && !p.isArchived).map((product) => (
                           <SelectItem key={product.id} value={product.id.toString()}>
-                            {product.name} - {product.price.toLocaleString()} F
+                            {product.name} - {product.price.toLocaleString("en-PH")} PHP
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -886,10 +886,10 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
                           <div>
                             <p className="text-sm font-medium">{up.productName}</p>
                             <p className="text-xs text-muted-foreground">
-                              {up.productPrice.toLocaleString()} F - {up.dailyEarnings.toLocaleString()} F/jour calculé
-                              {" · "}versé à l’échéance
-                              {" · "}Jour {up.daysClaimed}/{up.totalCycle}
-                              {up.isRevoked ? " (Révoqué)" : up.isActive ? " (Actif)" : " (Terminé)"}
+                              {Number(up.productPrice).toLocaleString("en-PH")} PHP - {Number(up.dailyEarnings).toLocaleString("en-PH")} PHP/day
+                              {" · "}paid at maturity
+                              {" · "}Day {up.daysClaimed}/{up.totalCycle}
+                              {up.isRevoked ? " (Revoked)" : up.isActive ? " (Active)" : " (Completed)"}
                             </p>
                           </div>
                           {up.isActive && (
@@ -927,7 +927,7 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
                     disabled={updateMutation.isPending}
                   >
                     {selectedUser.isWithdrawalBlocked ? <Unlock className="w-4 h-4 mr-2" /> : <Lock className="w-4 h-4 mr-2" />}
-                    {selectedUser.isWithdrawalBlocked ? "Debloquer" : "Bloquer retrait"}
+                    {selectedUser.isWithdrawalBlocked ? "Unblock" : "Block withdrawals"}
                   </Button>
 
                   <Button
@@ -969,7 +969,7 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
                       onClick={() => { setDeleteConfirmation(""); setDeleteTarget(selectedUser); }}
                     >
                       <Trash2 className="w-4 h-4 mr-2" />
-                      Supprimer définitivement
+                      Delete permanently
                     </Button>
                   )}
 
@@ -1058,14 +1058,14 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
         if (!open && !deleteMutation.isPending) { setDeleteTarget(null); setDeleteConfirmation(""); }
       }}>
         <DialogContent>
-          <DialogHeader><DialogTitle>Supprimer définitivement ce compte ?</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>Permanently delete this account?</DialogTitle></DialogHeader>
           <p className="text-sm text-muted-foreground">
             Le compte de {deleteTarget?.fullName} ({deleteTarget?.phone}, {deleteTarget?.country}),
-            son solde, ses transactions et ses produits seront effacés de la base de données.
-            Cette action est irréversible. Les comptes des autres utilisateurs seront conservés.
+            Its balance, transactions, and products will be deleted from the database.
+            This action cannot be undone. Other user accounts will remain.
           </p>
           <label htmlFor="delete-user-confirmation" className="text-sm">
-            Saisissez le numéro exact : {deleteTarget?.phone}
+            Enter the exact phone number: {deleteTarget?.phone}
           </label>
           <Input id="delete-user-confirmation" data-testid="input-delete-user-confirmation"
             value={deleteConfirmation} onChange={(event) => setDeleteConfirmation(event.target.value)}
@@ -1076,7 +1076,7 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
             <Button variant="destructive" data-testid="button-confirm-delete-user"
               disabled={deleteMutation.isPending || deleteConfirmation !== deleteTarget?.phone}
               onClick={() => deleteMutation.mutate()}>
-              {deleteMutation.isPending ? "Suppression…" : "Supprimer définitivement"}
+              {deleteMutation.isPending ? "Deleting…" : "Delete permanently"}
             </Button>
           </div>
         </DialogContent>

@@ -78,10 +78,10 @@ export default function AdminWithdrawals() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/withdrawals"] });
       queryClient.invalidateQueries({ queryKey: ["/api/admin/stats"] });
-      toast({ title: "Retrait traité !" });
+      toast({ title: "Withdrawal processed" });
     },
     onError: (error: any) => {
-      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+      toast({ title: "Error", description: error.message, variant: "destructive" });
     },
     onSettled: () => setProcessingId(null),
   });
@@ -100,10 +100,10 @@ export default function AdminWithdrawals() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/withdrawals"] });
       queryClient.invalidateQueries({ queryKey: ["/api/admin/stats"] });
-      toast({ title: "Retrait envoyé à InPay" });
+      toast({ title: "Withdrawal sent to InPay" });
     },
     onError: (error: any) => {
-      toast({ title: "Erreur InPay", description: error.message, variant: "destructive" });
+      toast({ title: "InPay error", description: error.message, variant: "destructive" });
     },
     onSettled: () => setProcessingId(null),
   });
@@ -125,17 +125,17 @@ export default function AdminWithdrawals() {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/stats"] });
       if (checkStatus) {
         const status = data.status === "approved"
-          ? "confirmé"
+          ? "approved"
           : data.status === "rejected"
-            ? "refusé"
+            ? "rejected"
             : "toujours en traitement";
-        toast({ title: "Statut PPayPros vérifié", description: `Le retrait est ${status}.` });
+        toast({ title: "PPayPros status checked", description: `The withdrawal is ${status}.` });
       } else {
-        toast({ title: "Retrait envoyé à PPayPros" });
+        toast({ title: "Withdrawal sent to PPayPros" });
       }
     },
     onError: (error: any) => {
-      toast({ title: "Erreur PPayPros", description: error.message, variant: "destructive" });
+      toast({ title: "PPayPros error", description: error.message, variant: "destructive" });
     },
     onSettled: () => setProcessingId(null),
   });
@@ -157,17 +157,17 @@ export default function AdminWithdrawals() {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/stats"] });
       if (checkStatus) {
         const status = data.status === "approved"
-          ? "confirmé"
+          ? "approved"
           : data.status === "rejected"
-            ? "refusé"
+            ? "rejected"
             : "toujours en traitement";
-        toast({ title: "Statut DrimPay vérifié", description: `Le retrait est ${status}.` });
+        toast({ title: "DrimPay status checked", description: `The withdrawal is ${status}.` });
       } else {
-        toast({ title: "Retrait envoyé à DrimPay" });
+        toast({ title: "Withdrawal sent to DrimPay" });
       }
     },
     onError: (error: any) => {
-      toast({ title: "Erreur DrimPay", description: error.message, variant: "destructive" });
+      toast({ title: "DrimPay error", description: error.message, variant: "destructive" });
     },
     onSettled: () => setProcessingId(null),
   });
@@ -189,17 +189,17 @@ export default function AdminWithdrawals() {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/stats"] });
       if (checkStatus) {
         const status = data.status === "approved"
-          ? "confirmé"
+          ? "approved"
           : data.status === "rejected"
-            ? "refusé et remboursé"
+            ? "rejected and refunded"
             : "toujours en traitement";
-        toast({ title: "Statut ClaPay vérifié", description: `Le retrait est ${status}.` });
+        toast({ title: "ClaPay status checked", description: `The withdrawal is ${status}.` });
       } else {
-        toast({ title: "Retrait envoyé à ClaPay" });
+        toast({ title: "Withdrawal sent to ClaPay" });
       }
     },
     onError: (error: any) => {
-      toast({ title: "Erreur ClaPay", description: error.message, variant: "destructive" });
+      toast({ title: "ClaPay error", description: error.message, variant: "destructive" });
     },
     onSettled: () => setProcessingId(null),
   });
@@ -223,7 +223,7 @@ export default function AdminWithdrawals() {
         <div className="flex-1 relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
-            placeholder="Rechercher par numero ou nom..."
+            placeholder="Search by number or name..."
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
             className="pl-10"
@@ -240,14 +240,14 @@ export default function AdminWithdrawals() {
             onClick={() => setStatusFilter(status)}
           >
             {status === "all"
-              ? "Tous"
+              ? "All"
               : status === "pending"
                 ? "En attente"
                 : status === "processing"
                   ? "En traitement"
                   : status === "approved"
-                    ? "Approuvés"
-                    : "Rejetés"}
+                    ? "Approved"
+                    : "Rejected"}
           </Button>
         ))}
       </div>
@@ -266,7 +266,7 @@ export default function AdminWithdrawals() {
                       {withdrawal.user.isPromoter && <Badge className="text-xs">Promoteur</Badge>}
                     </div>
                     <p className="text-sm text-muted-foreground">
-                      {withdrawal.user.country.trim().toUpperCase() === "BJ" && "Téléphone du compte : "}
+                      {withdrawal.user.country.trim().toUpperCase() === "BJ" && "Account phone: "}
                       {withdrawal.user.phone}
                     </p>
                     <p className="text-sm text-muted-foreground">Pays: {withdrawal.user.country}</p>
@@ -281,27 +281,27 @@ export default function AdminWithdrawals() {
                       : withdrawal.status === "processing"
                         ? "En traitement"
                         : withdrawal.status === "approved"
-                          ? "Approuvé"
-                          : "Rejeté"}
+                          ? "Approved"
+                          : "Rejected"}
                   </Badge>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2 text-sm">
                   <div className="col-span-2">
-                    <p className="text-muted-foreground">Numéro de commande</p>
+                    <p className="text-muted-foreground">Order number</p>
                     <p className="font-mono font-medium text-foreground">{getTransactionOrderNumber("withdrawal", withdrawal.id)}</p>
                   </div>
                   <div>
-                    <p className="text-muted-foreground">Montant demandé</p>
-                    <p className="font-medium text-foreground">{withdrawal.amount.toLocaleString()} F</p>
+                    <p className="text-muted-foreground">Requested amount</p>
+                    <p className="font-medium text-foreground">{withdrawal.amount.toLocaleString("en-PH")} PHP</p>
                   </div>
                   <div>
                     <p className="text-muted-foreground">Montant net</p>
-                    <p className="font-medium text-primary">{withdrawal.netAmount.toLocaleString()} F</p>
+                    <p className="font-medium text-primary">{withdrawal.netAmount.toLocaleString("en-PH")} PHP</p>
                   </div>
                   <div>
                     <p className="text-muted-foreground">Frais</p>
-                    <p className="font-medium text-destructive">{withdrawal.fees.toLocaleString()} F</p>
+                    <p className="font-medium text-destructive">{withdrawal.fees.toLocaleString("en-PH")} PHP</p>
                   </div>
                   <div>
                     <p className="text-muted-foreground">Moyen</p>
@@ -310,19 +310,19 @@ export default function AdminWithdrawals() {
                   <div className="col-span-2">
                     <p className="text-muted-foreground">
                       {withdrawal.country.trim().toUpperCase() === "BJ"
-                        ? "Numéro de réception du portefeuille choisi"
-                        : "Numéro de réception"}
+                        ? "Selected wallet receiving number"
+                        : "Receiving number"}
                     </p>
                     <p className="font-medium text-foreground">{withdrawal.accountNumber} - {withdrawal.accountName}</p>
                   </div>
                   <div className="col-span-2">
                     <p className="text-muted-foreground">Date et heure</p>
                     <p className="font-medium text-foreground">
-                      {new Date(withdrawal.createdAt).toLocaleDateString("fr-FR", {
+                      {new Date(withdrawal.createdAt).toLocaleDateString("en-PH", {
                         day: "2-digit",
                         month: "2-digit",
                         year: "numeric"
-                      })} à {new Date(withdrawal.createdAt).toLocaleTimeString("fr-FR", {
+                      })} at {new Date(withdrawal.createdAt).toLocaleTimeString("en-PH", {
                         hour: "2-digit",
                         minute: "2-digit"
                       })}
@@ -330,7 +330,7 @@ export default function AdminWithdrawals() {
                   </div>
                   {(withdrawal as any).inpayOutTradeNo && (
                     <div className="col-span-2">
-                      <p className="text-muted-foreground">Référence marchand InPay</p>
+                      <p className="text-muted-foreground">InPay merchant reference</p>
                       <p className="font-mono font-medium text-foreground">{(withdrawal as any).inpayOutTradeNo}</p>
                     </div>
                   )}
@@ -342,7 +342,7 @@ export default function AdminWithdrawals() {
                   )}
                   {withdrawal.omnipayReference?.startsWith(`PPOUT-${withdrawal.id}`) && (
                     <div className="col-span-2">
-                      <p className="text-muted-foreground">Référence marchand PPayPros</p>
+                      <p className="text-muted-foreground">PPayPros merchant reference</p>
                       <p className="font-mono font-medium text-foreground">{withdrawal.omnipayReference}</p>
                     </div>
                   )}
@@ -354,19 +354,19 @@ export default function AdminWithdrawals() {
                   )}
                   {withdrawal.drimpayReference && (
                     <div className="col-span-2">
-                      <p className="text-muted-foreground">Référence DrimPay</p>
+                      <p className="text-muted-foreground">DrimPay reference</p>
                       <p className="font-mono font-medium text-foreground">{withdrawal.drimpayReference}</p>
                     </div>
                   )}
                   {withdrawal.drimpayExternalRef && (
                     <div className="col-span-2">
-                      <p className="text-muted-foreground">Référence externe DrimPay</p>
+                      <p className="text-muted-foreground">External DrimPay reference</p>
                       <p className="font-mono font-medium text-foreground">{withdrawal.drimpayExternalRef}</p>
                     </div>
                   )}
                   {withdrawal.clapayTransactionId && (
                     <div className="col-span-2">
-                      <p className="text-muted-foreground">Référence de transaction ClaPay</p>
+                      <p className="text-muted-foreground">ClaPay transaction reference</p>
                       <p className="font-mono font-medium text-foreground">{withdrawal.clapayTransactionId}</p>
                     </div>
                   )}
@@ -385,7 +385,7 @@ export default function AdminWithdrawals() {
                       >
                         {processingId === withdrawal.id
                           ? <Loader2 className="w-4 h-4 animate-spin" />
-                          : <><Send className="w-4 h-4 mr-1" /> Envoyer à InPay</>}
+                          : <><Send className="w-4 h-4 mr-1" />Send to InPay</>}
                       </Button>
                     )}
                     {ppayprosPayoutEnabled && (
@@ -403,7 +403,7 @@ export default function AdminWithdrawals() {
                       >
                         {processingId === withdrawal.id
                           ? <Loader2 className="w-4 h-4 animate-spin" />
-                          : <><Send className="w-4 h-4 mr-1" /> Envoyer à PPayPros</>}
+                          : <><Send className="w-4 h-4 mr-1" />Send to PPayPros</>}
                       </Button>
                     )}
                     {platformSettings?.drimpayPayoutEnabled === "true" &&
@@ -418,7 +418,7 @@ export default function AdminWithdrawals() {
                         >
                           {processingId === withdrawal.id
                             ? <Loader2 className="w-4 h-4 animate-spin" />
-                            : <><Send className="w-4 h-4 mr-1" /> Envoyer à DrimPay</>}
+                            : <><Send className="w-4 h-4 mr-1" />Send to DrimPay</>}
                         </Button>
                       )}
                     {platformSettings?.clapayPayoutEnabled === "true" &&
@@ -433,7 +433,7 @@ export default function AdminWithdrawals() {
                         >
                           {processingId === withdrawal.id
                             ? <Loader2 className="w-4 h-4 animate-spin" />
-                            : <><Send className="w-4 h-4 mr-1" /> Envoyer à ClaPay</>}
+                            : <><Send className="w-4 h-4 mr-1" />Send to ClaPay</>}
                         </Button>
                       )}
                     <Button
@@ -469,7 +469,7 @@ export default function AdminWithdrawals() {
                     >
                       {processingId === withdrawal.id
                         ? <Loader2 className="w-4 h-4 animate-spin mr-1" />
-                        : <><RefreshCw className="w-4 h-4 mr-1" /> Vérifier le statut PPayPros</>}
+                        : <><RefreshCw className="w-4 h-4 mr-1" />Check PPayPros status</>}
                     </Button>
                   )}
                 {withdrawal.status === "processing" &&
@@ -484,7 +484,7 @@ export default function AdminWithdrawals() {
                     >
                       {processingId === withdrawal.id
                         ? <Loader2 className="w-4 h-4 animate-spin mr-1" />
-                        : <><RefreshCw className="w-4 h-4 mr-1" /> Vérifier le statut DrimPay</>}
+                        : <><RefreshCw className="w-4 h-4 mr-1" />Check DrimPay status</>}
                     </Button>
                   )}
                 {withdrawal.status === "processing" && withdrawal.clapayTransactionId && (
@@ -498,7 +498,7 @@ export default function AdminWithdrawals() {
                   >
                     {processingId === withdrawal.id
                       ? <Loader2 className="w-4 h-4 animate-spin mr-1" />
-                      : <><RefreshCw className="w-4 h-4 mr-1" /> Vérifier le statut ClaPay</>}
+                      : <><RefreshCw className="w-4 h-4 mr-1" />Check ClaPay status</>}
                   </Button>
                 )}
               </CardContent>
@@ -506,7 +506,7 @@ export default function AdminWithdrawals() {
           ))
         ) : (
           <EmptyState className="py-8">
-            Aucun retrait trouvé
+            No withdrawals found.
           </EmptyState>
         )}
       </div>

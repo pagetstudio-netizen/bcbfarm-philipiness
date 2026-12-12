@@ -1,10 +1,10 @@
 ---
-name: Chad availability copy
-description: The country claim shown in the home welcome popup.
+name: Philippines availability
+description: Philippines-only country availability and payment configuration.
 ---
 
-The home welcome popup should state that SCOTGOLD is available in Chad, replacing its previous statement about availability across several West African countries. The user later explicitly requested enabling Chad as an administrator-managed platform country with Moov Money and Airtel Money manual-payment operators. Keep the country and operator list in the active application database, not in source code or startup seeds; the administrator must supply each actual recipient account and assign its logo on the payment-number record.
+The customer platform uses the Philippines as its only active country and PHP as its currency. The user specified PayMaya and GCash as the Philippines wallet labels. Existing country records and transaction history must not be deleted during the market migration; legacy countries should be inactive and excluded from customer-facing selectors. Do not infer payment-provider API compatibility or invent recipient accounts. Administrators must configure payment numbers or a verified provider separately.
 
-**Why:** the user first requested the Chad-only popup wording, then separately asked to add Chad and its two manual-payment operators while keeping them removable through administration.
+**Why:** the user asked to adopt the application for Filipina customers, named PayMaya and GCash as wallet operators, and left provider/account setup to administrator configuration.
 
-**How to apply:** use the configured country list for support and payment availability. Do not infer country support from popup copy; when Chad is explicitly enabled, keep its country/operator entries database-managed and do not create fake recipient details.
+**How to apply:** Keep public country data Philippines-only, preserve legacy database records for auditability, use PayMaya and GCash only as the configured wallet labels, and verify provider compatibility before enabling automated payments.

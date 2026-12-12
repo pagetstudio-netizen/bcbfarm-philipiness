@@ -64,10 +64,10 @@ export default function AdminWithdrawalProofs() {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/withdrawal-proofs"] });
       queryClient.invalidateQueries({ queryKey: ["/api/admin/stats"] });
       toast({
-        title: decision === "approve" ? "Preuve validée" : "Preuve rejetée",
+        title: decision === "approve" ? "Proof approved" : "Proof rejected",
         description: decision === "approve"
-          ? "La récompense a été créditée au solde de l’utilisateur."
-          : "La preuve ne sera pas publiée.",
+          ? "The reward was credited to the user's balance."
+          : "The proof will not be published.",
       });
     },
     onError: (error: Error) => toast({
@@ -83,7 +83,7 @@ export default function AdminWithdrawalProofs() {
     if (!Number.isSafeInteger(rewardAmount) || rewardAmount < 1 || rewardAmount > 10_000_000) {
       toast({
         title: "Montant invalide",
-        description: "Saisissez une récompense entière entre 1 et 10 000 000 FCFA.",
+        description: "Enter a whole-number reward between PHP 1 and PHP 10,000,000.",
         variant: "destructive",
       });
       return;
@@ -92,7 +92,7 @@ export default function AdminWithdrawalProofs() {
   };
 
   const reject = (proof: PendingWithdrawalProof) => {
-    if (window.confirm("Rejeter cette capture ? Elle ne sera pas publiée dans la galerie.")) {
+    if (window.confirm("Reject this screenshot? It will not be published in the gallery.")) {
       reviewMutation.mutate({ id: proof.id, decision: "reject" });
     }
   };
@@ -101,10 +101,10 @@ export default function AdminWithdrawalProofs() {
     <section className="space-y-4" aria-labelledby="admin-withdrawal-proofs-title">
       <div>
         <h2 id="admin-withdrawal-proofs-title" className="text-lg font-semibold">
-          Preuves de retrait à vérifier
+          Withdrawal proofs to review
         </h2>
         <p className="text-sm text-muted-foreground">
-          Validez une capture et définissez la récompense à créditer, ou rejetez-la.
+          Approve a screenshot and set the reward amount, or reject it.
         </p>
       </div>
 
@@ -117,7 +117,7 @@ export default function AdminWithdrawalProofs() {
         <Card>
           <CardContent className="flex flex-col items-center gap-3 p-6 text-center">
             <p className="text-sm text-muted-foreground">Impossible de charger les preuves en attente.</p>
-            <Button variant="outline" onClick={() => void refetch()}>Réessayer</Button>
+            <Button variant="outline" onClick={() => void refetch()}>Try again</Button>
           </CardContent>
         </Card>
       ) : proofs.length === 0 ? (
@@ -125,7 +125,7 @@ export default function AdminWithdrawalProofs() {
           <CardContent className="p-6">
             <EmptyState size="compact">
               <p className="font-medium">Aucune preuve en attente</p>
-              <p className="text-sm text-muted-foreground">Les nouvelles captures envoyées apparaîtront ici.</p>
+              <p className="text-sm text-muted-foreground">Newly submitted screenshots will appear here.</p>
             </EmptyState>
           </CardContent>
         </Card>
@@ -138,7 +138,7 @@ export default function AdminWithdrawalProofs() {
                   <div>
                     <p className="font-semibold">{proof.userName}</p>
                     <p className="text-xs text-muted-foreground">
-                      Compte #{proof.userId} · {new Date(proof.createdAt).toLocaleString("fr-FR")}
+                      Account #{proof.userId} · {new Date(proof.createdAt).toLocaleString("en-PH")}
                     </p>
                   </div>
                   <Badge variant="secondary">En attente</Badge>
@@ -163,7 +163,7 @@ export default function AdminWithdrawalProofs() {
 
                 <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-end">
                   <label className="space-y-1 text-sm font-medium">
-                    Récompense à créditer (FCFA)
+                    Reward to credit (PHP)
                     <Input
                       type="number"
                       inputMode="numeric"
@@ -175,7 +175,7 @@ export default function AdminWithdrawalProofs() {
                         setRewards((current) => ({ ...current, [proof.id]: event.target.value }))
                       }
                       placeholder="Saisir un montant"
-                      aria-label={`Récompense pour la preuve de ${proof.userName}`}
+                      aria-label={`Reward for ${proof.userName}'s proof`}
                       data-testid={`input-proof-reward-${proof.id}`}
                     />
                   </label>
@@ -187,7 +187,7 @@ export default function AdminWithdrawalProofs() {
                     {processingId === proof.id && reviewMutation.variables?.decision === "approve"
                       ? <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                       : <Check className="mr-2 h-4 w-4" />}
-                    Valider et créditer
+                    Approve and credit
                   </Button>
                   <Button
                     variant="destructive"

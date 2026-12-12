@@ -37,7 +37,7 @@ interface TaskForm {
 }
 
 function formatReward(reward: number): string {
-  return new Intl.NumberFormat("fr-FR", {
+  return new Intl.NumberFormat("en-PH", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(Number(reward) || 0);
@@ -67,7 +67,7 @@ export default function TaskMissionsPage() {
       const response = await apiRequest("POST", "/api/admin/verify-pin", { pin });
       if (!response.ok) {
         const data = await response.json();
-        throw new Error(data.message || "Impossible d’ouvrir la gestion des tâches.");
+        throw new Error(data.message || "Could not open task management.");
       }
       return response.json();
     },
@@ -86,17 +86,17 @@ export default function TaskMissionsPage() {
       const response = await apiRequest("POST", `/api/tasks/${taskId}/claim`);
       if (!response.ok) {
         const data = await response.json();
-        throw new Error(data.message || "Impossible de recevoir la récompense.");
+        throw new Error(data.message || "Could not claim the reward.");
       }
       return response.json();
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
       await refreshUser();
-      toast({ title: "Récompense reçue", description: "La récompense a été ajoutée à votre solde." });
+      toast({ title: "Reward received", description: "The reward was added to your balance." });
     },
     onError: (error: Error) => {
-      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+      toast({ title: "Error", description: error.message, variant: "destructive" });
     },
   });
 
@@ -105,17 +105,17 @@ export default function TaskMissionsPage() {
       const response = await apiRequest("PATCH", `/api/admin/tasks/${id}`, values);
       if (!response.ok) {
         const data = await response.json();
-        throw new Error(data.message || "Impossible d’enregistrer la tâche.");
+        throw new Error(data.message || "Could not save the task.");
       }
       return response.json();
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
       setEditingTask(null);
-      toast({ title: "Tâche modifiée" });
+      toast({ title: "Task updated" });
     },
     onError: (error: Error) => {
-      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+      toast({ title: "Error", description: error.message, variant: "destructive" });
     },
   });
 
@@ -124,17 +124,17 @@ export default function TaskMissionsPage() {
       const response = await apiRequest("DELETE", `/api/admin/tasks/${taskId}`);
       if (!response.ok) {
         const data = await response.json();
-        throw new Error(data.message || "Impossible de supprimer la tâche.");
+        throw new Error(data.message || "Could not delete the task.");
       }
       return response.json();
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
       setDeletingTask(null);
-      toast({ title: "Tâche supprimée", description: "Elle n’apparaît plus dans la liste des utilisateurs." });
+      toast({ title: "Task deleted", description: "It no longer appears in the user task list." });
     },
     onError: (error: Error) => {
-      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+      toast({ title: "Error", description: error.message, variant: "destructive" });
     },
   });
 
@@ -183,13 +183,13 @@ export default function TaskMissionsPage() {
           type="button"
           className="task-missions-back"
           onClick={() => navigate("/")}
-          aria-label="Retour à l’accueil"
+          aria-label="Back to home"
           data-testid="button-back-task-missions"
         >
           <ChevronLeft aria-hidden="true" />
           <span>Retour</span>
         </button>
-        <h1>Tâche</h1>
+        <h1>Task</h1>
         {user.isAdmin && (
           <button
             type="button"
@@ -198,24 +198,24 @@ export default function TaskMissionsPage() {
             disabled={verifyAdminMutation.isPending}
             data-testid="button-manage-tasks"
           >
-            {verifyAdminMutation.isPending ? <Loader2 aria-hidden="true" /> : managing ? "Terminer" : "Gérer"}
+            {verifyAdminMutation.isPending ? <Loader2 aria-hidden="true" /> : managing ? "Done" : "Manage"}
           </button>
         )}
       </header>
 
-      <section className="task-missions-list" aria-label="Liste des tâches">
+      <section className="task-missions-list" aria-label="Task list">
         {tasksQuery.isLoading ? (
           <div className="task-missions-state" role="status">
             <Loader2 aria-hidden="true" />
-            <span>Chargement des tâches…</span>
+            <span>Loading tasks…</span>
           </div>
         ) : tasksQuery.isError ? (
           <div className="task-missions-state task-missions-error" role="alert">
-            Impossible de charger les tâches. Réessayez plus tard.
+            Could not load tasks. Try again later.
           </div>
         ) : !tasksQuery.data?.length ? (
           <EmptyState className="task-missions-state" fixedPage>
-            <span>Aucune tâche disponible pour le moment.</span>
+            <span>No tasks are available right now.</span>
           </EmptyState>
         ) : (
           tasksQuery.data.map((task) => (
@@ -223,11 +223,11 @@ export default function TaskMissionsPage() {
               <div className="task-mission-main">
                 <div className="task-mission-copy">
                   <h2>{task.description}</h2>
-                  <p>Récompenses de mission {formatReward(task.reward)}</p>
+                  <p>Mission rewards {formatReward(task.reward)}</p>
                 </div>
                 <div className="task-mission-progress">
                   <span className={`task-mission-status${task.isCompleted ? " is-complete" : task.canClaim ? " is-claimable" : ""}`}>
-                    {task.isCompleted ? "Terminée" : task.canClaim ? "À réclamer" : "Non terminée"}
+                    {task.isCompleted ? "Completed" : task.canClaim ? "Claim" : "Incomplete"}
                   </span>
                   <span className="task-mission-count" aria-label={`${task.currentInvites} sur ${task.requiredInvites}`}>
                     {task.currentInvites} / {task.requiredInvites}
@@ -268,8 +268,8 @@ export default function TaskMissionsPage() {
       }}>
         <DialogContent className="task-missions-dialog">
           <DialogHeader>
-            <DialogTitle>Code d’accès administrateur</DialogTitle>
-            <DialogDescription>Confirmez votre code PIN pour modifier les tâches.</DialogDescription>
+            <DialogTitle>Administrator access code</DialogTitle>
+            <DialogDescription>Confirm your PIN to manage tasks.</DialogDescription>
           </DialogHeader>
           <form
             onSubmit={(event) => {
@@ -302,8 +302,8 @@ export default function TaskMissionsPage() {
       <Dialog open={Boolean(editingTask)} onOpenChange={(open) => !open && setEditingTask(null)}>
         <DialogContent className="task-missions-dialog">
           <DialogHeader>
-            <DialogTitle>Modifier la tâche</DialogTitle>
-            <DialogDescription>Le nouveau seuil et la nouvelle récompense s’appliqueront aux prochaines réclamations.</DialogDescription>
+            <DialogTitle>Edit task</DialogTitle>
+            <DialogDescription>The new threshold and reward will apply to future claims.</DialogDescription>
           </DialogHeader>
           <form onSubmit={saveTask}>
             <Label htmlFor="task-description">Description</Label>
@@ -327,7 +327,7 @@ export default function TaskMissionsPage() {
               required
               data-testid="input-task-required-invites"
             />
-            <Label htmlFor="task-reward">Récompense (FCFA)</Label>
+            <Label htmlFor="task-reward">Reward (PHP)</Label>
             <Input
               id="task-reward"
               type="number"
@@ -357,9 +357,9 @@ export default function TaskMissionsPage() {
       <AlertDialog open={Boolean(deletingTask)} onOpenChange={(open) => !open && setDeletingTask(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Supprimer cette tâche ?</AlertDialogTitle>
+            <AlertDialogTitle>Delete this task?</AlertDialogTitle>
             <AlertDialogDescription>
-              Elle sera retirée de la liste active. Les récompenses déjà reçues et leur historique seront conservés.
+              It will be removed from the active list. Existing rewards and their history will be kept.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

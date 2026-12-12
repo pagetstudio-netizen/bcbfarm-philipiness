@@ -1,27 +1,27 @@
-export const DEFAULT_WITHDRAWAL_TIME_ZONE = "Africa/Ndjamena";
+export const DEFAULT_WITHDRAWAL_TIME_ZONE = "Asia/Manila";
 
 function parseHour(value: string | number | null | undefined, name: string): number {
   const text = value == null ? "" : String(value).trim();
   if (!/^\d+$/.test(text)) {
-    throw new Error(`Le réglage ${name} des retraits est invalide.`);
+    throw new Error(`The ${name} withdrawal setting is invalid.`);
   }
 
   const hour = Number(text);
   if (!Number.isInteger(hour) || hour < 0 || hour > 24) {
-    throw new Error(`Le réglage ${name} des retraits est invalide.`);
+    throw new Error(`The ${name} withdrawal setting is invalid.`);
   }
   return hour;
 }
 
 export const SUNDAY_WITHDRAWAL_BLOCK_MESSAGE =
-  "Les banques ne traitent pas les retraits le dimanche. Veuillez réessayer lundi.";
+  "Banks do not process withdrawals on Sundays. Please try again on Monday.";
 
 export function isSundayInTimeZone(now: Date, timeZone: string | null | undefined): boolean {
   if (!Number.isFinite(now.getTime())) {
-    throw new Error("L’heure de la demande de retrait est invalide.");
+    throw new Error("The withdrawal request time is invalid.");
   }
   if (!timeZone?.trim()) {
-    throw new Error("Le fuseau horaire des retraits est invalide.");
+    throw new Error("The withdrawal timezone is invalid.");
   }
 
   try {
@@ -30,7 +30,7 @@ export function isSundayInTimeZone(now: Date, timeZone: string | null | undefine
       weekday: "short",
     }).format(now) === "Sun";
   } catch {
-    throw new Error("Le fuseau horaire des retraits est invalide.");
+    throw new Error("The withdrawal timezone is invalid.");
   }
 }
 
@@ -43,10 +43,10 @@ export function isWithinWithdrawalHours(
   const startHour = parseHour(startHourValue, "d’ouverture");
   const endHour = parseHour(endHourValue, "de fermeture");
   if (startHour >= 24 || endHour <= startHour || !timeZone?.trim()) {
-    throw new Error("La plage horaire des retraits est invalide.");
+    throw new Error("The withdrawal hours are invalid.");
   }
   if (!Number.isFinite(now.getTime())) {
-    throw new Error("L’heure de la demande de retrait est invalide.");
+    throw new Error("The withdrawal request time is invalid.");
   }
 
   let parts: Intl.DateTimeFormatPart[];
@@ -58,13 +58,13 @@ export function isWithinWithdrawalHours(
       hourCycle: "h23",
     }).formatToParts(now);
   } catch {
-    throw new Error("Le fuseau horaire des retraits est invalide.");
+    throw new Error("The withdrawal timezone is invalid.");
   }
 
   const hour = Number(parts.find((part) => part.type === "hour")?.value);
   const minute = Number(parts.find((part) => part.type === "minute")?.value);
   if (!Number.isInteger(hour) || !Number.isInteger(minute)) {
-    throw new Error("Impossible de déterminer l’heure locale des retraits.");
+    throw new Error("Could not determine the local withdrawal time.");
   }
 
   const localMinutes = hour * 60 + minute;

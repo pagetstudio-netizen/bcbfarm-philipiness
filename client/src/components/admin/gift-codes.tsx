@@ -45,7 +45,7 @@ export default function AdminGiftCodes() {
       });
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.message || "Erreur");
+        throw new Error(errorData.message || "Error");
       }
       return response.json();
     },
@@ -53,39 +53,39 @@ export default function AdminGiftCodes() {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/gift-codes"] });
       setIsCreateOpen(false);
       setFormData({ code: "", amount: "", maxUses: "", expiresAt: "" });
-      toast({ title: "Code cadeau créé", description: "Le code cadeau a été créé." });
+      toast({ title: "Gift code created", description: "The gift code was created." });
     },
     onError: (error: any) => {
-      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+      toast({ title: "Error", description: error.message, variant: "destructive" });
     },
   });
 
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => {
       const response = await apiRequest("DELETE", `/api/admin/gift-codes/${id}`);
-      if (!response.ok) throw new Error("Erreur lors de la suppression");
+      if (!response.ok) throw new Error("Could not delete the gift code.");
       return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/gift-codes"] });
-      toast({ title: "Code cadeau supprimé", description: "Le code cadeau a été supprimé." });
+      toast({ title: "Gift code deleted", description: "The gift code was deleted." });
     },
     onError: (error: any) => {
-      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+      toast({ title: "Error", description: error.message, variant: "destructive" });
     },
   });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.code || !formData.amount || !formData.maxUses || !formData.expiresAt) {
-      toast({ title: "Champs manquants", description: "Veuillez remplir tous les champs.", variant: "destructive" });
+      toast({ title: "Missing fields", description: "Please complete all fields.", variant: "destructive" });
       return;
     }
     createMutation.mutate(formData);
   };
 
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleString("fr-FR", {
+    return new Date(dateString).toLocaleString("en-PH", {
       day: "2-digit",
       month: "2-digit",
       year: "numeric",
@@ -131,7 +131,7 @@ export default function AdminGiftCodes() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="amount">Montant (FCFA)</Label>
+                <Label htmlFor="amount">Amount (PHP)</Label>
                 <Input
                   id="amount"
                   type="number"
@@ -200,7 +200,7 @@ export default function AdminGiftCodes() {
               <CardContent className="space-y-2 text-sm">
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Montant</span>
-                  <span className="font-semibold" data-testid={`text-amount-${giftCode.id}`}>{parseFloat(giftCode.amount).toLocaleString()} FCFA</span>
+                  <span className="font-semibold" data-testid={`text-amount-${giftCode.id}`}>{parseFloat(giftCode.amount).toLocaleString("en-PH")} PHP</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Utilisations</span>
@@ -215,7 +215,7 @@ export default function AdminGiftCodes() {
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Statut</span>
                   <span className={`font-semibold ${isExpired(giftCode.expiresAt) || !giftCode.isActive ? "text-red-500" : "text-green-500"}`} data-testid={`text-status-${giftCode.id}`}>
-                    {isExpired(giftCode.expiresAt) ? "Expire" : giftCode.isActive ? "Actif" : "Inactif"}
+                    {isExpired(giftCode.expiresAt) ? "Expired" : giftCode.isActive ? "Active" : "Inactive"}
                   </span>
                 </div>
               </CardContent>

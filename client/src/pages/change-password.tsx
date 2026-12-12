@@ -50,33 +50,33 @@ export default function ChangePasswordPage() {
       const res = await apiRequest("POST", "/api/change-password", data);
       if (!res.ok) {
         const err = await res.json();
-        throw new Error(err.message || "Erreur lors du changement de mot de passe");
+        throw new Error(err.message || "Could not change the password.");
       }
       return res.json();
     },
     onSuccess: () => {
-      toast({ title: "Succès", description: "Mot de passe modifié avec succès" });
+      toast({ title: "Success", description: "Password changed successfully." });
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
       navigate("/account");
     },
     onError: (error: Error) => {
-      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+      toast({ title: "Error", description: error.message, variant: "destructive" });
     },
   });
 
   const handleSubmit = () => {
     if (!currentPassword || !newPassword || !confirmPassword) {
-      toast({ title: "Champs requis", description: "Veuillez remplir tous les champs", variant: "destructive" });
+      toast({ title: "Required fields", description: "Please complete all fields.", variant: "destructive" });
       return;
     }
     if (newPassword.length < 6) {
-      toast({ title: "Mot de passe trop court", description: "Minimum 6 caractères requis", variant: "destructive" });
+      toast({ title: "Password is too short", description: "At least 6 characters are required.", variant: "destructive" });
       return;
     }
     if (newPassword !== confirmPassword) {
-      toast({ title: "Erreur", description: "Les nouveaux mots de passe ne correspondent pas", variant: "destructive" });
+      toast({ title: "Error", description: "The new passwords do not match.", variant: "destructive" });
       return;
     }
     changePasswordMutation.mutate({ currentPassword, newPassword });
@@ -90,7 +90,7 @@ export default function ChangePasswordPage() {
             type="button"
             onClick={() => navigate("/account")}
             className="change-password-back"
-            aria-label="Retour au compte"
+            aria-label="Back to account"
             data-testid="button-back"
           >
             <ChevronLeft aria-hidden="true" />

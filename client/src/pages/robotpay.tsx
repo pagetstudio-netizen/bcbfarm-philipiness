@@ -15,7 +15,7 @@ import { getTransactionOrderNumber } from "@shared/transaction-order-number";
 type Provider = "ashtech" | "sendavapay" | "drimpay" | "clapay";
 type Operator = { id?: string; name?: string; operator?: string; slug?: string; code?: string; requiresOtp?: boolean; status?: string; provider?: Provider; manualNumber?: PaymentNumber };
 type ProviderInfo = { provider?: Provider; name?: string; providers?: Array<{ provider: Provider; name: string }> };
-const BANK_CLOSED_MESSAGE = "La banque n'est pas ouverte pour le moment.";
+const BANK_CLOSED_MESSAGE = "Payment service is currently unavailable.";
 
 export default function RobotPayPage() {
   const [, navigate] = useLocation();
@@ -27,7 +27,6 @@ export default function RobotPayPage() {
   const country = (params.get("country") || "").toUpperCase();
   // 1 = operator + payer account, 2 = manual instructions/API status, 3 = success
   const [step, setStep] = useState(1);
-  const [language, setLanguage] = useState<"fr" | "en">("fr");
   const [phone, setPhone] = useState("");
   const [operator, setOperator] = useState<Operator | null>(null);
   const [depositId, setDepositId] = useState<number | null>(null);
@@ -85,7 +84,7 @@ export default function RobotPayPage() {
     queryFn: async () => {
       const res = await fetch(`/api/deposit/provider/${country}`, { credentials: "include" });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Aucun canal automatique disponible");
+      if (!res.ok) throw new Error(data.message || "No automatic payment option is available.");
       return data;
     },
     enabled: !!country,
@@ -94,21 +93,21 @@ export default function RobotPayPage() {
   const activeProvider = operator?.provider || provider;
   const availableProviders = providerInfo?.providers || (providerInfo ? [{ provider: providerInfo.provider, name: providerInfo.name }] : []);
   const countryInfo = countries.find(c => c.code === country && c.isActive);
-  const currency = countryInfo?.currency || "FCFA";
+  const currency = countryInfo?.currency || "PHP";
   const phonePrefix = countryInfo && "phonePrefix" in countryInfo ? countryInfo.phonePrefix : "";
   const paymentPhone = phone.trim().startsWith("+")
     ? phone.trim()
     : phonePrefix
       ? `+${phonePrefix}${phone.replace(/\D/g, "")}`
       : phone.trim();
-  const isEnglish = language === "en";
+  const isEnglish = true;
   const ussdCode = resolvePaymentUssdCode(operator?.manualNumber?.ussdCode, amount);
 
   const { data: manualNumbers = [], isLoading: manualNumbersLoading, error: manualNumbersError } = useQuery<PaymentNumber[]>({
     queryKey: ["/api/payment-numbers", country],
     queryFn: async () => {
       const res = await fetch(`/api/payment-numbers?country=${encodeURIComponent(country)}&source=robotpay`, { credentials: "include" });
-      if (!res.ok) throw new Error("Impossible de charger les numéros de paiement");
+      if (!res.ok) throw new Error("Could not load payment numbers.");
       return res.json();
     },
     enabled: !!country,
@@ -139,7 +138,7 @@ export default function RobotPayPage() {
     queryFn: async () => {
       const response = await fetch(`/api/drimpay/operators/${encodeURIComponent(country)}`, { credentials: "include" });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.message || "Impossible de charger les opérateurs de paiement");
+      if (!response.ok) throw new Error(data.message || "Could not load payment operators.");
       return data;
     },
     enabled: !!providerInfo && availableProviders.some(item => item.provider === "drimpay") && !!country,
@@ -149,7 +148,7 @@ export default function RobotPayPage() {
     queryFn: async () => {
       const response = await fetch(`/api/clapay/operators/${encodeURIComponent(country)}`, { credentials: "include" });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.message || "Impossible de charger les opérateurs ClaPay");
+      if (!response.ok) throw new Error(data.message || "Could not load ClaPay operators.");
       return data;
     },
     enabled: !!providerInfo && availableProviders.some(item => item.provider === "clapay") && !!country,
@@ -244,11 +243,11 @@ export default function RobotPayPage() {
 
   const sendavaMutation = useMutation({
     mutationFn: async () => {
-      if (!operator?.id) throw new Error("Sélectionnez un opérateur");
+      if (!operator?.id) throw new Error("Select an operator.");
       const created = await apiRequest("POST", "/api/sendavapay/create", {
         amount, country, operatorId: operator.id, operatorName: operator.name, payerPhone: paymentPhone, paymentSource: "robotpay",
       });
-      if (!created.ok) throw new Error((await created.json()).message || "Création impossible");
+      if (!created.ok) throw new Error((await created.json()).message || "Could not create the payment request.");
       const data = await created.json();
       setDepositId(data.depositId); setPaymentToken(data.paymentToken);
       const initiated = await apiRequest("POST", "/api/sendavapay/initiate", {
@@ -272,7 +271,7 @@ export default function RobotPayPage() {
   });
   const ashtechMutation = useMutation({
     mutationFn: async (otpCode?: string) => {
-      if (!operator?.name) throw new Error("Sélectionnez un opérateur");
+      if (!operator?.name) throw new Error("Select an operator.");
       const res = await apiRequest("POST", "/api/ashtechpay/collect", {
         amount, country, operator: operator.name, phone: phone.replace(/\D/g, ""), paymentSource: "robotpay",
         depositId: depositId || undefined, otp: otpCode || undefined,
@@ -295,7 +294,7 @@ export default function RobotPayPage() {
         setDepositId(e.data.depositId || depositId);
         setAshtechOtpRequired(true);
         setUssd(e.data.ussdCode || "");
-        setMessage(e.message || "Composez le code indiqué puis saisissez votre OTP.");
+        setMessage(e.message || "Dial the code shown, then enter your OTP.");
         setStep(2);
         return;
       }
@@ -304,7 +303,7 @@ export default function RobotPayPage() {
   });
   const drimpayMutation = useMutation({
     mutationFn: async () => {
-      if (!operator?.id) throw new Error("Sélectionnez un opérateur");
+      if (!operator?.id) throw new Error("Select an operator.");
       const response = await apiRequest("POST", "/api/drimpay/payin", {
         amount,
         country,
@@ -342,7 +341,7 @@ export default function RobotPayPage() {
   });
   const clapayMutation = useMutation({
     mutationFn: async () => {
-      if (!operator?.id) throw new Error("Sélectionnez un opérateur");
+      if (!operator?.id) throw new Error("Select an operator.");
       const response = await apiRequest("POST", "/api/clapay/payin", {
         amount,
         country,
@@ -375,10 +374,10 @@ export default function RobotPayPage() {
   const manualMutation = useMutation({
     mutationFn: async () => {
       const number = operator?.manualNumber;
-      if (!number) throw new Error("Numéro de paiement indisponible");
-      if (!phone.trim()) throw new Error("Saisissez le numéro depuis lequel vous avez payé");
+      if (!number) throw new Error("Payment number is unavailable.");
+      if (!phone.trim()) throw new Error("Enter the number you used to make the payment.");
       if (!paymentProof.trim()) {
-        throw new Error("Saisissez la référence ou le message de confirmation du paiement");
+        throw new Error("Enter the payment reference or confirmation message.");
       }
       const res = await apiRequest("POST", "/api/deposits", {
         amount,
@@ -402,7 +401,7 @@ export default function RobotPayPage() {
       setStep(3);
       queryClient.invalidateQueries({ queryKey: ["/api/deposits/history"] });
     },
-    onError: () => toast({ title: "Erreur de dépôt", description: BANK_CLOSED_MESSAGE, variant: "destructive" }),
+    onError: () => toast({ title: "Deposit error", description: BANK_CLOSED_MESSAGE, variant: "destructive" }),
   });
 
   useEffect(() => {
@@ -428,7 +427,7 @@ export default function RobotPayPage() {
       setStatus(data.status);
       if (data.checkLimitReached) {
         clearInterval(timer);
-        setMessage("La vérification automatique est terminée. Le statut reste vérifiable par l’administration.");
+        setMessage("Automatic verification is complete. An administrator can still verify the status.");
       }
       if (data.status === "approved") { setStep(3); clearInterval(timer); queryClient.invalidateQueries({ queryKey: ["/api/deposits/history"] }); }
       if (data.status === "rejected") { clearInterval(timer); toast({ title: "Erreur de paiement", description: BANK_CLOSED_MESSAGE, variant: "destructive" }); }
@@ -549,15 +548,15 @@ export default function RobotPayPage() {
     : `${candidate.provider || "automatic"}-${candidate.id || candidate.name || candidate.operator || candidate.code || candidate.slug || ""}`;
 
   if (!amount || !country) {
-    return <div className="flex min-h-screen items-center justify-center p-6 text-center">{isEnglish ? "Invalid deposit information." : "Données de dépôt invalides."}</div>;
+    return <div className="flex min-h-screen items-center justify-center p-6 text-center">Invalid deposit information.</div>;
   }
 
-  const displayCurrency = currency === "XOF" || currency === "XAF" ? "FCFA" : currency;
-  const displayAmount = amount.toLocaleString("fr-FR").replace(/\s/g, "");
+  const displayCurrency = currency;
+  const displayAmount = amount.toLocaleString("en-PH").replace(/\s/g, "");
   const payerPrefix = phonePrefix ? `+${phonePrefix}` : "+";
   const orderNumber = depositId ? getTransactionOrderNumber("deposit", depositId) : null;
   const manualNumber = operator?.manualNumber;
-  const instructionsHeader = isEnglish ? "Copy this account" : "Copiez ce compte";
+  const instructionsHeader = "Copy this account";
 
   return (
     <main className={`robotpay-checkout text-[#292929] ${step === 1 ? "robotpay-checkout--payer bg-[#4b4b4b]" : "min-h-screen pb-10 bg-[#f4f4f4]"}`}>
@@ -586,19 +585,6 @@ export default function RobotPayPage() {
           </svg>
         </button>
       )}
-
-      <button
-        type="button"
-        onClick={() => setLanguage((current) => current === "fr" ? "en" : "fr")}
-        aria-label={isEnglish ? "Switch to French" : "Passer en anglais"}
-        className="fixed right-2 top-[43%] z-40 h-10 w-10 rounded-full shadow-[0_4px_18px_rgba(0,0,0,.18)] transition-transform active:scale-95"
-      >
-        <img
-          src={isEnglish ? "/robotpay/language-en.png" : "/robotpay/language-fr.png"}
-          alt=""
-          className="h-full w-full"
-        />
-      </button>
 
       <section className={step === 1
         ? "relative z-10 mx-auto w-[calc(100%-48px)] max-w-[456px] rounded-[20px] bg-white px-5 pb-4 pt-4 shadow-[0_8px_20px_rgba(0,0,0,.22)]"
@@ -965,7 +951,7 @@ export default function RobotPayPage() {
             <div className="rounded-[11px] bg-[#f3f3f3] p-4 text-left text-[13px] leading-7 text-gray-700">
               <p><b>{isEnglish ? "Payer:" : "Payeur :"}</b> {phone}</p>
               <p><b>{isEnglish ? "Order reference:" : "Référence de commande :"}</b> {orderNumber || (isEnglish ? "Pending" : "En attente")}</p>
-              <p><b>{isEnglish ? "Payment date:" : "Date Paiement :"}</b> {new Date().toLocaleString(isEnglish ? "en-GB" : "fr-FR")}</p>
+              <p><b>Payment date:</b> {new Date().toLocaleString("en-PH")}</p>
             </div>
             <p className="pt-4 text-sm text-gray-500">Secure payment by <b className="text-[#174d79]">ROBOTPAY</b></p>
             <button onClick={() => navigate("/")} className="text-[15px] font-medium text-[#bf7a16]">

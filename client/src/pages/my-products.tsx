@@ -44,12 +44,11 @@ export default function MyProductsPage() {
   if (!user) return null;
 
   const country = getCountryByCode(user.country);
-  const currency = country?.currency || "XOF";
-  const currencyLabel = /^(XOF|XAF|FCFA)$/i.test(currency) ? "FCFA" : currency;
+  const currencyLabel = country?.currency || "PHP";
   const allUserProducts = userProducts || [];
   const formatAmount = (amount: number | string | null | undefined) => {
     const value = Number(amount);
-    return Math.round(Number.isFinite(value) ? value : 0).toLocaleString("fr-FR");
+    return Math.round(Number.isFinite(value) ? value : 0).toLocaleString("en-PH");
   };
   const formatCurrency = (amount: number | string | null | undefined) =>
     `${currencyLabel} ${formatAmount(amount)}`;
@@ -58,7 +57,7 @@ export default function MyProductsPage() {
     if (!dateStr) return "—";
     const d = new Date(dateStr);
     if (Number.isNaN(d.getTime())) return "—";
-    return new Intl.DateTimeFormat("fr-FR", {
+    return new Intl.DateTimeFormat("en-PH", {
       dateStyle: "short",
       timeStyle: "short",
     }).format(d);
@@ -72,7 +71,7 @@ export default function MyProductsPage() {
             type="button"
             className="products-back"
             onClick={() => navigate("/")}
-            aria-label="Retour à l’accueil"
+            aria-label="Back to home"
           >
             <ChevronLeft aria-hidden="true" />
             <span>Retour</span>
@@ -81,25 +80,25 @@ export default function MyProductsPage() {
           <span className="products-header-spacer" aria-hidden="true" />
         </header>
 
-        <section className="product-list" aria-label="Produits achetés">
+        <section className="product-list" aria-label="Purchased products">
           {loadingUserProducts ? (
-            <div className="products-loading" role="status" aria-label="Chargement des produits">
+            <div className="products-loading" role="status" aria-label="Loading products">
               <Loader2 className="h-8 w-8 animate-spin" />
             </div>
           ) : productsError ? (
             <div className="products-error" role="alert">
-              <p>Impossible de charger vos produits achetés.</p>
+              <p>Could not load your purchased products.</p>
               <button
                 className="products-retry"
                 type="button"
                 onClick={() => void refetchProducts()}
               >
-                Réessayer
+                Try again
               </button>
             </div>
           ) : allUserProducts.length === 0 ? (
             <EmptyState className="products-empty" fixedPage>
-              <p>Plus de données</p>
+              <p>No more records</p>
             </EmptyState>
           ) : (
             allUserProducts.map((up, index) => {
@@ -112,7 +111,7 @@ export default function MyProductsPage() {
               const remainingAtMaturity = Math.max(0, totalReturn - prepaidEarnings);
               const productName = up.product
                 ? getScotgoldProductDisplayName(up.product.id, up.product.name)
-                : "Produit acheté";
+                : "Purchased product";
 
               return (
                 <article
@@ -129,11 +128,11 @@ export default function MyProductsPage() {
                     <div className="product-metrics">
                       <div className="product-metric">
                         <strong>{formatCurrency(up.product?.dailyEarnings || 0)}</strong>
-                        <span>Gain journalier calculé</span>
+                        <span>Calculated daily earnings</span>
                       </div>
                       <div className="product-metric">
                         <strong>{formatCurrency(earnedSoFar)}</strong>
-                        <span>Gains accumulés</span>
+                        <span>Accumulated earnings</span>
                       </div>
                     </div>
 
@@ -151,7 +150,7 @@ export default function MyProductsPage() {
                       <div className="product-copy">
                         <h2 className="product-name">{productName}</h2>
                         <p className="product-duration">
-                          Durée : {daysCompleted}/{cycleDays} Jours
+                          Duration: {daysCompleted}/{cycleDays} days
                         </p>
                       </div>
                     </div>
@@ -159,11 +158,11 @@ export default function MyProductsPage() {
                   <footer className="product-received">
                     {up.status === "active"
                       ? up.product?.productType === "stable"
-                        ? `Reste à créditer selon le cycle journalier : ${formatCurrency(remainingAtMaturity)}`
-                        : `Versement à l’échéance : ${formatCurrency(remainingAtMaturity)}`
+                        ? `Remaining daily-cycle payout: ${formatCurrency(remainingAtMaturity)}`
+                        : `Paid at maturity: ${formatCurrency(remainingAtMaturity)}`
                       : `Gains totaux du produit : ${formatCurrency(totalReturn)}`}
                     {prepaidEarnings > 0 && (
-                      <span> · Déjà crédité : {formatCurrency(prepaidEarnings)}</span>
+                      <span> · Already credited: {formatCurrency(prepaidEarnings)}</span>
                     )}
                   </footer>
                 </article>

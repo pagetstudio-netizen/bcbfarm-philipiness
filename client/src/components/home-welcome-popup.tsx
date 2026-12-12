@@ -37,14 +37,14 @@ function safeTelegramUrl(value?: string) {
 function formatFcfa(value?: string) {
   const amount = Number(value);
   return Number.isFinite(amount)
-    ? `${Math.round(amount).toLocaleString("fr-FR")} FCFA`
-    : "— FCFA";
+    ? `${Math.round(amount).toLocaleString("en-PH")} PHP`
+    : "— PHP";
 }
 
 function formatPercent(value?: string) {
   const rate = Number(value ?? "25");
   return Number.isFinite(rate)
-    ? `${rate.toLocaleString("fr-FR")} %`
+    ? `${rate.toLocaleString("en-PH")} %`
     : "— %";
 }
 
@@ -57,9 +57,9 @@ function withdrawalNotice(settings?: HomePopupSettings) {
     : "sans limite quotidienne";
 
   const sundayText = settings?.disableSundayWithdrawals === "true"
-    ? " Les banques ne traitent pas les retraits le dimanche."
+    ? " Banks do not process withdrawals on Sundays."
     : "";
-  return `Les retraits sont disponibles de ${startHour} h à ${endHour} h, heure du Tchad, ${limitText}.${sundayText}`;
+  return `Withdrawals are available from ${startHour}:00 to ${endHour}:00 Philippines time, ${limitText}.${sundayText}`;
 }
 
 export default function HomeWelcomePopup() {
@@ -132,44 +132,43 @@ export default function HomeWelcomePopup() {
 
             <div className="home-welcome-body">
               <DialogPrimitive.Description className="sr-only">
-                Présentation de BCB Farm, des bonus et des informations de retrait.
+                BCB Farm information, bonuses, and withdrawal details.
               </DialogPrimitive.Description>
 
               <div className="home-welcome-details" aria-live="polite">
                 {settings?.popupImage?.trim() && (
-                  <img
+                    <img
                     className="home-welcome-custom-image"
                     src={settings.popupImage}
-                    alt="Image du popup"
+                    alt="Popup image"
                   />
                 )}
                 {settings?.popupMessage?.trim() ? (
                   <p className="home-welcome-custom-message">{settings.popupMessage}</p>
                 ) : (
                   <>
-                    <p className="home-welcome-country">TCHAD</p>
+                    <p className="home-welcome-country">PHILIPPINES</p>
                     <p className="home-welcome-summary">
-                      Fondée en 2016, BCB Farm est un leader de l’élevage moderne de volailles, grâce à
-                      une technologie d’élevage avancée et une chaîne de vente complète.
+                      Founded in 2016, BCB Farm is a modern poultry farming company with advanced
+                      farming technology and a complete sales network.
                     </p>
                     <div className="home-welcome-points">
-                      <p>1. Bonus d’inscription : {formatFcfa(settings?.signupBonus ?? "500")}</p>
-                      <p>2. Bonus de connexion quotidien : {formatFcfa(settings?.dailyCheckinBonus)}</p>
+                      <p>1. Sign-up bonus: {formatFcfa(settings?.signupBonus ?? "20")}</p>
+                      <p>2. Daily check-in bonus: {formatFcfa(settings?.dailyCheckinBonus)}</p>
                       <p>
-                        3. Invitez d’autres personnes à investir et recevez une commission de{" "}
-                        {formatPercent(settings?.level1Commission)} sur leur premier achat éligible.
+                        3. Invite others to join and earn a{" "}
+                        {formatPercent(settings?.level1Commission)} commission on their first eligible purchase.
                       </p>
                       <p>4. {withdrawalNotice(settings)}</p>
-                      <p>5. BCB Farm est disponible au Tchad.</p>
-                      <p>6. Rejoins WhatsApp.</p>
+                      <p>5. BCB Farm is available in the Philippines.</p>
+                      <p>6. Join our WhatsApp group.</p>
                       <p>
-                        <strong>Devenez agent gagnant :</strong> chaque mardi, vous recevrez une
-                        commission de 5 % sur les dépôts de vos filleuls. Les commissions sont versées
-                        automatiquement tous les mardis.
+                        <strong>Become a winning agent:</strong> earn a 5% commission on your referrals’
+                        deposits every Tuesday. Commissions are paid automatically.
                       </p>
                       <p>
-                        <strong>Bonus de recharge du lundi au vendredi :</strong> en rechargeant votre
-                        compte du lundi au vendredi, vous recevrez un bonus de 5 %.
+                        <strong>Weekday deposit bonus:</strong> receive a 5% bonus when you top up
+                        your account Monday through Friday.
                       </p>
                     </div>
                   </>
@@ -197,7 +196,7 @@ export default function HomeWelcomePopup() {
                   className="home-welcome-telegram is-unavailable"
                   type="button"
                   disabled
-                  aria-label="Join group, lien non configuré"
+                  aria-label="Join group, link is not configured"
                 >
                   <span className="home-welcome-telegram-icon" aria-hidden="true">
                     <img src="/whatsapp.svg" alt="" />

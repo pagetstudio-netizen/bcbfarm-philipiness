@@ -25,7 +25,7 @@ async function readImageFile(file: File): Promise<string> {
     throw new Error("Choisissez une image PNG, JPEG ou WebP.");
   }
   if (file.size > MAX_IMAGE_FILE_SIZE) {
-    throw new Error("L’image ne peut pas dépasser 1,9 Mo.");
+    throw new Error("The image must not exceed 1.9 MB.");
   }
 
   return new Promise((resolve, reject) => {
@@ -37,13 +37,13 @@ async function readImageFile(file: File): Promise<string> {
       }
       resolve(reader.result);
     };
-    reader.onerror = () => reject(new Error("Impossible de lire cette image."));
+    reader.onerror = () => reject(new Error("Could not read this image."));
     reader.readAsDataURL(file);
   });
 }
 
 function formatDate(value: string) {
-  return new Date(value).toLocaleString("fr-FR", {
+  return new Date(value).toLocaleString("en-PH", {
     day: "2-digit",
     month: "long",
     year: "numeric",
@@ -74,7 +74,7 @@ export default function AdminAnnouncements() {
         : await apiRequest("POST", "/api/admin/announcements", input.draft);
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
-        throw new Error(data.message || "Impossible d’enregistrer l’annonce.");
+        throw new Error(data.message || "Could not save the announcement.");
       }
       return response.json() as Promise<AnnouncementPost>;
     },
@@ -85,11 +85,11 @@ export default function AdminAnnouncements() {
       setEditingId(null);
       if (imageInputRef.current) imageInputRef.current.value = "";
       toast({
-        title: input.id ? "Annonce modifiée" : "Annonce publiée",
-        description: "Elle est maintenant visible dans l’onglet Annonce.",
+        title: input.id ? "Announcement updated" : "Announcement published",
+        description: "It is now visible in the Announcements tab.",
       });
     },
-    onError: (error: Error) => toast({ title: "Erreur", description: error.message, variant: "destructive" }),
+    onError: (error: Error) => toast({ title: "Error", description: error.message, variant: "destructive" }),
   });
 
   const deleteMutation = useMutation({
@@ -97,7 +97,7 @@ export default function AdminAnnouncements() {
       const response = await apiRequest("DELETE", `/api/admin/announcements/${id}`);
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
-        throw new Error(data.message || "Impossible de supprimer cette annonce.");
+        throw new Error(data.message || "Could not delete this announcement.");
       }
       return response.json();
     },
@@ -108,9 +108,9 @@ export default function AdminAnnouncements() {
         setDraft(emptyDraft);
         setEditingId(null);
       }
-      toast({ title: "Annonce supprimée" });
+      toast({ title: "Announcement deleted" });
     },
-    onError: (error: Error) => toast({ title: "Erreur", description: error.message, variant: "destructive" }),
+    onError: (error: Error) => toast({ title: "Error", description: error.message, variant: "destructive" }),
   });
 
   const handleImageChange = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -124,8 +124,8 @@ export default function AdminAnnouncements() {
     } catch (error) {
       input.value = "";
       toast({
-        title: "Image non ajoutée",
-        description: error instanceof Error ? error.message : "Impossible de lire cette image.",
+        title: "Image not added",
+        description: error instanceof Error ? error.message : "Could not read this image.",
         variant: "destructive",
       });
     } finally {
@@ -158,7 +158,7 @@ export default function AdminAnnouncements() {
     <div className="space-y-4" data-testid="admin-announcements">
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle>{editingId ? "Modifier l’annonce" : "Publier une annonce"}</CardTitle>
+          <CardTitle>{editingId ? "Edit announcement" : "Publish an announcement"}</CardTitle>
         </CardHeader>
         <CardContent>
           <form className="space-y-4" onSubmit={handleSubmit}>
@@ -185,7 +185,7 @@ export default function AdminAnnouncements() {
                 value={draft.body}
                 maxLength={MAX_ANNOUNCEMENT_BODY_LENGTH}
                 onChange={(event) => setDraft((current) => ({ ...current, body: event.target.value }))}
-                placeholder={"Rédigez votre annonce.\n\nSéparez les paragraphes par une ligne vide."}
+                placeholder={"Write your announcement.\n\nSeparate paragraphs with a blank line."}
                 className="min-h-36 resize-y"
                 required
                 data-testid="input-announcement-body"
@@ -227,11 +227,11 @@ export default function AdminAnnouncements() {
                   </Button>
                 )}
               </div>
-              <p className="text-xs text-muted-foreground">PNG, JPEG ou WebP, jusqu’à 1,9 Mo.</p>
+              <p className="text-xs text-muted-foreground">PNG, JPEG, or WebP, up to 1.9 MB.</p>
               {draft.image && (
                 <img
                   src={draft.image}
-                  alt="Aperçu de l’annonce"
+                  alt="Announcement preview"
                   className="mt-2 max-h-56 w-full rounded-lg border object-contain"
                   data-testid="image-announcement-preview"
                 />
@@ -241,7 +241,7 @@ export default function AdminAnnouncements() {
             <div className="flex flex-wrap gap-2">
               <Button type="submit" disabled={saveMutation.isPending || isReadingImage} data-testid="button-save-announcement">
                 {saveMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {editingId ? "Enregistrer les modifications" : "Publier l’annonce"}
+                {editingId ? "Save changes" : "Publish announcement"}
               </Button>
               {editingId && (
                 <Button type="button" variant="outline" onClick={resetEditor} disabled={saveMutation.isPending}>
@@ -256,27 +256,27 @@ export default function AdminAnnouncements() {
       <section className="space-y-3" aria-labelledby="admin-announcements-list-title">
         <div className="flex items-center justify-between gap-3">
           <h2 id="admin-announcements-list-title" className="text-lg font-semibold">
-            Annonces publiées
+            Published announcements
           </h2>
           <span className="text-sm text-muted-foreground">{announcements.length}</span>
         </div>
 
         {isLoading ? (
-          <div className="flex justify-center py-10" aria-label="Chargement des annonces">
+          <div className="flex justify-center py-10" aria-label="Loading announcements">
             <Loader2 className="h-7 w-7 animate-spin text-primary" />
           </div>
         ) : isError ? (
           <Card>
             <CardContent className="flex flex-col items-center gap-3 py-8 text-center text-sm text-muted-foreground">
               <p>Impossible de charger les annonces.</p>
-              <Button variant="outline" onClick={() => void refetch()}>Réessayer</Button>
+              <Button variant="outline" onClick={() => void refetch()}>Try again</Button>
             </CardContent>
           </Card>
         ) : announcements.length === 0 ? (
           <Card data-testid="admin-announcements-empty">
             <CardContent className="py-8 text-muted-foreground">
               <EmptyState size="compact">
-                <p>Aucune annonce publiée.</p>
+                <p>No announcements have been published.</p>
               </EmptyState>
             </CardContent>
           </Card>

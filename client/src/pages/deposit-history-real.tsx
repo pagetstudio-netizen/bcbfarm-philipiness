@@ -19,7 +19,7 @@ interface Deposit {
 
 function formatMoney(value: string | number, currency: string) {
   const amount = Number(value || 0);
-  const formatted = new Intl.NumberFormat("fr-FR", {
+  const formatted = new Intl.NumberFormat("en-PH", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(Number.isFinite(amount) ? amount : 0);
@@ -28,7 +28,7 @@ function formatMoney(value: string | number, currency: string) {
 
 function formatDateTime(value: string) {
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Date indisponible";
+  if (Number.isNaN(date.getTime())) return "Date unavailable";
   const pad = (part: number) => String(part).padStart(2, "0");
   return `${pad(date.getDate())}-${pad(date.getMonth() + 1)}-${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
 }
@@ -37,16 +37,16 @@ function getStatus(status: string) {
   switch (status.toLowerCase()) {
     case "approved":
     case "completed":
-      return { label: "Réussi", tone: "is-success" };
+      return { label: "Completed", tone: "is-success" };
     case "processing":
       return { label: "En cours", tone: "is-pending" };
     case "rejected":
-      return { label: "Refusé", tone: "is-failure" };
+      return { label: "Rejected", tone: "is-failure" };
     case "failed":
-      return { label: "Échoué", tone: "is-failure" };
+      return { label: "Failed", tone: "is-failure" };
     case "canceled":
     case "cancelled":
-      return { label: "Annulé", tone: "is-failure" };
+      return { label: "Cancelled", tone: "is-failure" };
     default:
       return { label: "En attente", tone: "is-pending" };
   }
@@ -56,9 +56,7 @@ export default function DepositHistoryPage() {
   useViewportBackground("#f4f5f4");
   const { user } = useAuth();
   const countryInfo = user ? getCountryByCode(user.country) : null;
-  const currency = countryInfo?.currency === "XOF" || countryInfo?.currency === "XAF"
-    ? "FCFA"
-    : countryInfo?.currency || "FCFA";
+  const currency = countryInfo?.currency || "PHP";
 
   const {
     data: deposits = [],
@@ -73,26 +71,26 @@ export default function DepositHistoryPage() {
     <main className="transaction-history-page deposit-history-page">
       <div className="transaction-history-shell">
         <header className="transaction-history-header">
-          <Link href="/account" className="transaction-history-back" aria-label="Retour au compte" data-testid="button-back">
+          <Link href="/account" className="transaction-history-back" aria-label="Back to account" data-testid="button-back">
             <ChevronLeft aria-hidden="true" />
             <span>Retour</span>
           </Link>
-          <h1>Historique des dépôts</h1>
+          <h1>Deposit history</h1>
         </header>
 
-        <section className="transaction-history-list" aria-label="Historique des dépôts" aria-live="polite">
+        <section className="transaction-history-list" aria-label="Deposit history" aria-live="polite">
           {isLoading ? (
             Array.from({ length: 4 }, (_, index) => (
               <div className="transaction-record-skeleton withdrawal-record-skeleton" key={index} aria-hidden="true" />
             ))
           ) : isError ? (
             <div className="transaction-history-error" role="alert">
-              <p>Impossible de charger le relevé des dépôts.</p>
-              <button type="button" onClick={() => void refetch()}>Réessayer</button>
+              <p>Could not load your deposit history.</p>
+              <button type="button" onClick={() => void refetch()}>Try again</button>
             </div>
           ) : deposits.length === 0 ? (
             <EmptyState className="transaction-history-empty" fixedPage>
-              <p>Aucun dépôt effectué</p>
+              <p>No deposits yet</p>
             </EmptyState>
           ) : (
             deposits.map((deposit) => {
@@ -106,7 +104,7 @@ export default function DepositHistoryPage() {
                   data-order-number={orderNumber}
                 >
                   <div className="withdrawal-record-order">
-                    <span className="withdrawal-record-order-label">Numéro de commande :</span>
+                    <span className="withdrawal-record-order-label">Order number:</span>
                     <span className="withdrawal-record-order-number">{orderNumber}</span>
                   </div>
                   <div className="withdrawal-record-content">
@@ -115,7 +113,7 @@ export default function DepositHistoryPage() {
                       <strong className="withdrawal-record-amount">{formatMoney(deposit.amount, currency)}</strong>
                     </div>
                     <div className="withdrawal-record-row">
-                      <span>État</span>
+                      <span>Status</span>
                       <strong className={`transaction-record-status ${status.tone}`}>{status.label}</strong>
                     </div>
                     <div className="withdrawal-record-row">
@@ -125,7 +123,7 @@ export default function DepositHistoryPage() {
                   </div>
                   {canResubmitDeposit(deposit.status) && (
                     deposit.resubmissionSubmitted ? (
-                      <div className="deposit-resubmission-published">Justificatif déjà envoyé</div>
+                      <div className="deposit-resubmission-published">Proof already submitted</div>
                     ) : (
                       <Link
                         href={`/deposit-proof/${deposit.id}`}

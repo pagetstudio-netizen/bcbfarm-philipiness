@@ -16,6 +16,16 @@ function CountryFlag({ countryCode }: { countryCode: string }) {
   );
 
   const artwork: Record<string, JSX.Element> = {
+    PH: (
+      <>
+        <rect width="36" height="18" fill="#0038a8" />
+        <rect y="18" width="36" height="18" fill="#ce1126" />
+        <path d="M0 0v36L17 18z" fill="#fff" />
+        <circle cx="5.5" cy="18" r="2.2" fill="#fcd116" />
+        <polygon points="11,6 11.8,8.1 14,8.2 12.3,9.6 12.8,11.7 11,10.5 9.2,11.7 9.7,9.6 8,8.2 10.2,8.1" fill="#fcd116" />
+        <polygon points="11,24 11.8,26.1 14,26.2 12.3,27.6 12.8,29.7 11,28.5 9.2,29.7 9.7,27.6 8,26.2 10.2,26.1" fill="#fcd116" />
+      </>
+    ),
     TG: (
       <>
         <rect width="36" height="36" fill="#006a4e" />
@@ -104,7 +114,7 @@ export function CountrySelector({ open, onClose, onSelect, selectedCountryCode }
         name: country.name,
         phonePrefix: country.phonePrefix,
       }))
-      .sort((first, second) => first.name.localeCompare(second.name, "fr")),
+      .sort((first, second) => first.name.localeCompare(second.name, "en-PH")),
     [apiCountries],
   );
   const activeSelectedCountryCode = countries.some((country) => country.code === selectedCountryCode)
@@ -176,7 +186,7 @@ export function CountrySelector({ open, onClose, onSelect, selectedCountryCode }
           className="auth-picker-panel"
           role="dialog"
           aria-modal="true"
-          aria-label="Sélection du pays"
+          aria-label="Country selection"
           tabIndex={-1}
           onKeyDown={handleDialogKeyDown}
           onClick={(event) => event.stopPropagation()}
@@ -184,14 +194,14 @@ export function CountrySelector({ open, onClose, onSelect, selectedCountryCode }
           <div className="auth-picker-wheel">
             <div
               className="auth-picker-list"
-              aria-label="Pays disponibles"
+              aria-label="Available countries"
             >
               {isLoading ? (
                 <div className="auth-picker-state" role="status">Chargement des pays…</div>
               ) : isError ? (
                 <div className="auth-picker-state auth-picker-error" role="alert">
                   <span>Impossible de charger les pays.</span>
-                  <button type="button" onClick={() => refetch()}>Réessayer</button>
+                  <button type="button" onClick={() => refetch()}>Try again</button>
                 </div>
               ) : countries.length === 0 ? (
                 <div className="auth-picker-state">

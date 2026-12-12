@@ -28,7 +28,7 @@ const MAX_IMAGE_FILE_SIZE = 1_000_000;
 
 function formatMoney(value: string | number, currency: string) {
   const amount = Number(value || 0);
-  return `${(Number.isFinite(amount) ? amount : 0).toLocaleString("fr-FR", {
+  return `${(Number.isFinite(amount) ? amount : 0).toLocaleString("en-PH", {
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
   })} ${currency}`;
@@ -36,8 +36,8 @@ function formatMoney(value: string | number, currency: string) {
 
 function formatDateTime(value: string) {
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Date indisponible";
-  return date.toLocaleString("fr-FR", {
+  if (Number.isNaN(date.getTime())) return "Date unavailable";
+  return date.toLocaleString("en-PH", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
@@ -53,7 +53,7 @@ async function imageFileToDataUrl(file: File) {
     throw new Error("Choisissez une image PNG, JPEG ou WebP.");
   }
   if (file.size > MAX_IMAGE_FILE_SIZE) {
-    throw new Error("La capture ne peut pas dépasser 1 Mo.");
+    throw new Error("The screenshot must not exceed 1 MB.");
   }
 
   return new Promise<string>((resolve, reject) => {
@@ -89,9 +89,7 @@ export default function WithdrawalProofPage() {
   });
   const withdrawal = withdrawals.find((item) => item.id === withdrawalId);
   const currencyInfo = user ? getCountryByCode(user.country) : null;
-  const currency = currencyInfo?.currency === "XOF" || currencyInfo?.currency === "XAF"
-    ? "FCFA"
-    : currencyInfo?.currency || "FCFA";
+  const currency = currencyInfo?.currency || "PHP";
 
   const submitMutation = useMutation({
     mutationFn: async () => {
@@ -108,7 +106,7 @@ export default function WithdrawalProofPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/withdrawals/history"] });
       queryClient.invalidateQueries({ queryKey: ["/api/withdrawal-proofs"] });
-      toast({ title: "Preuve envoyée", description: "Votre preuve de retrait apparaîtra dans la galerie si elle est validée par notre équipe." });
+      toast({ title: "Proof submitted", description: "Your withdrawal proof will appear in the gallery if our team approves it." });
       navigate("/proof");
     },
     onError: (error: Error) => toast({
@@ -128,7 +126,7 @@ export default function WithdrawalProofPage() {
     } catch (error) {
       input.value = "";
       toast({
-        title: "Capture non ajoutée",
+        title: "Screenshot not added",
         description: error instanceof Error ? error.message : "Impossible de lire cette capture.",
         variant: "destructive",
       });
@@ -144,18 +142,18 @@ export default function WithdrawalProofPage() {
       return;
     }
     if (!screenshot) {
-      toast({ title: "Capture requise", description: "Ajoutez la capture du retrait reçu.", variant: "destructive" });
+      toast({ title: "Screenshot required", description: "Add a screenshot of the received withdrawal.", variant: "destructive" });
       return;
     }
     submitMutation.mutate();
   };
 
-  const title = "Ajouter un commentaire";
+  const title = "Add a comment";
 
   return (
     <main className="withdrawal-proof-page">
       <header className="withdrawal-proof-header">
-        <Link href="/withdrawal-history" className="withdrawal-proof-back" aria-label="Retour à l’historique des retraits">
+        <Link href="/withdrawal-history" className="withdrawal-proof-back" aria-label="Back to withdrawal history">
           <ChevronLeft aria-hidden="true" />
           <span>Retour</span>
         </Link>
@@ -165,38 +163,38 @@ export default function WithdrawalProofPage() {
 
       <section className="withdrawal-proof-content">
         {isLoading ? (
-          <div className="withdrawal-proof-status" role="status" aria-label="Chargement du retrait">
+          <div className="withdrawal-proof-status" role="status" aria-label="Loading withdrawal">
             <Loader2 className="h-8 w-8 animate-spin text-[#15975a]" />
           </div>
         ) : isError ? (
           <div className="withdrawal-proof-status withdrawal-proof-status--message" role="alert">
             <p>Impossible de charger ce retrait.</p>
-            <Button variant="outline" onClick={() => void refetch()}>Réessayer</Button>
+            <Button variant="outline" onClick={() => void refetch()}>Try again</Button>
           </div>
         ) : !withdrawal ? (
           <div className="withdrawal-proof-status withdrawal-proof-status--message" role="alert">
             <p>Retrait introuvable dans votre historique.</p>
-            <Link href="/withdrawal-history">Retour à l’historique</Link>
+            <Link href="/withdrawal-history">Back to history</Link>
           </div>
         ) : !["approved", "completed"].includes(withdrawal.status.toLowerCase()) ? (
           <div className="withdrawal-proof-status withdrawal-proof-status--message" role="alert">
-            <p>La preuve est disponible uniquement pour un retrait validé.</p>
-            <Link href="/withdrawal-history">Retour à l’historique</Link>
+            <p>Proof is available only for a completed withdrawal.</p>
+            <Link href="/withdrawal-history">Back to history</Link>
           </div>
         ) : withdrawal.proofSubmitted ? (
           <div className="withdrawal-proof-status withdrawal-proof-status--message">
-            <p>Une preuve a déjà été publiée pour ce retrait.</p>
-            <Link href="/proof">Voir la page Preuve</Link>
+            <p>Proof has already been published for this withdrawal.</p>
+            <Link href="/proof">View the proof page</Link>
           </div>
         ) : (
           <>
-            <article className="withdrawal-proof-summary" aria-label="Retrait sélectionné">
+            <article className="withdrawal-proof-summary" aria-label="Selected withdrawal">
               <div className="withdrawal-proof-order">
-                Numéro de commande : {getTransactionOrderNumber("withdrawal", withdrawal.id)}
+                Order number: {getTransactionOrderNumber("withdrawal", withdrawal.id)}
               </div>
               <div className="withdrawal-proof-summary-rows">
                 <div><span>Montant</span><strong className="withdrawal-proof-amount">{formatMoney(withdrawal.amount, currency)}</strong></div>
-                <div><span>État</span><strong className="withdrawal-proof-success">Réussi</strong></div>
+                <div><span>Status</span><strong className="withdrawal-proof-success">Completed</strong></div>
                 <div><span>Date</span><time dateTime={withdrawal.createdAt}>{formatDateTime(withdrawal.createdAt)}</time></div>
               </div>
             </article>
@@ -210,7 +208,7 @@ export default function WithdrawalProofPage() {
                   value={comment}
                   onChange={(event) => setComment(event.target.value)}
                   maxLength={MAX_WITHDRAWAL_PROOF_COMMENT_LENGTH}
-                  placeholder="Écrivez votre commentaire…"
+                  placeholder="Write your comment…"
                   required
                   data-testid="input-withdrawal-proof-comment"
                 />
@@ -251,7 +249,7 @@ export default function WithdrawalProofPage() {
                   )}
                 </div>
                 {screenshot && (
-                  <img className="withdrawal-proof-preview" src={screenshot} alt="Aperçu de la capture du retrait reçu" />
+                  <img className="withdrawal-proof-preview" src={screenshot} alt="Preview of the received withdrawal screenshot" />
                 )}
               </div>
               <Button

@@ -20,7 +20,7 @@ export function ProductPurchaseConfirmDialog({
   open,
   onOpenChange,
   onConfirm,
-  message = "Confirmer l'achat de ce produit ?",
+  message = "Confirm that you want to buy this product?",
   confirmLabel = "OUI",
   confirmDisabled = false,
 }: ProductPurchaseConfirmDialogProps) {

@@ -60,7 +60,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
     const data = await response.json();
     if (!response.ok) {
-      throw new Error(data.message || "Erreur de connexion");
+      throw new Error(data.message || "Login failed.");
     }
     setUser(data.user);
   };
@@ -76,7 +76,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const response = await apiRequest("POST", "/api/auth/register", data);
     const result = await response.json();
     if (!response.ok) {
-      throw new Error(result.message || "Erreur d'inscription");
+      throw new Error(result.message || "Sign-up failed.");
     }
     setUser(result.user);
   };

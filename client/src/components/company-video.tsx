@@ -5,7 +5,7 @@ type CompanyVideoProps = {
   title?: string;
 };
 
-export default function CompanyVideo({ title = "BCB Farm en vidéo" }: CompanyVideoProps) {
+export default function CompanyVideo({ title = "BCB Farm video" }: CompanyVideoProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [isNearViewport, setIsNearViewport] = useState(false);
 
@@ -46,7 +46,7 @@ export default function CompanyVideo({ title = "BCB Farm en vidéo" }: CompanyVi
           {isNearViewport && (
             <source src="/bcb-farm-home/company-video.mp4" type="video/mp4" />
           )}
-          Votre navigateur ne prend pas en charge la lecture vidéo.
+          Your browser does not support video playback.
         </video>
       </div>
     </section>

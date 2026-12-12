@@ -54,18 +54,18 @@ export default function AdminChannels({ isSuperAdmin }: AdminChannelsProps) {
       const response = await apiRequest("POST", "/api/admin/channels", data);
       if (!response.ok) {
         const result = await response.json();
-        throw new Error(result.message || "Erreur");
+        throw new Error(result.message || "Error");
       }
       return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/channels"] });
-      toast({ title: "Canal créé!" });
+      toast({ title: "Channel created" });
       setShowForm(false);
       form.reset();
     },
     onError: (error: any) => {
-      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+      toast({ title: "Error", description: error.message, variant: "destructive" });
     },
   });
 
@@ -74,17 +74,17 @@ export default function AdminChannels({ isSuperAdmin }: AdminChannelsProps) {
       const response = await apiRequest("PATCH", `/api/admin/channels/${id}`, data);
       if (!response.ok) {
         const result = await response.json();
-        throw new Error(result.message || "Erreur");
+        throw new Error(result.message || "Error");
       }
       return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/channels"] });
-      toast({ title: "Canal mis à jour!" });
+      toast({ title: "Channel updated" });
       setEditChannel(null);
     },
     onError: (error: any) => {
-      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+      toast({ title: "Error", description: error.message, variant: "destructive" });
     },
   });
 
@@ -93,16 +93,16 @@ export default function AdminChannels({ isSuperAdmin }: AdminChannelsProps) {
       const response = await apiRequest("DELETE", `/api/admin/channels/${id}`, {});
       if (!response.ok) {
         const result = await response.json();
-        throw new Error(result.message || "Erreur");
+        throw new Error(result.message || "Error");
       }
       return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/channels"] });
-      toast({ title: "Canal supprimé!" });
+      toast({ title: "Channel deleted" });
     },
     onError: (error: any) => {
-      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+      toast({ title: "Error", description: error.message, variant: "destructive" });
     },
   });
 
@@ -111,7 +111,7 @@ export default function AdminChannels({ isSuperAdmin }: AdminChannelsProps) {
       const response = await apiRequest("PATCH", `/api/admin/channels/${id}`, { isActive });
       if (!response.ok) {
         const result = await response.json();
-        throw new Error(result.message || "Erreur");
+        throw new Error(result.message || "Error");
       }
       return response.json();
     },
@@ -119,7 +119,7 @@ export default function AdminChannels({ isSuperAdmin }: AdminChannelsProps) {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/channels"] });
     },
     onError: (error: any) => {
-      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+      toast({ title: "Error", description: error.message, variant: "destructive" });
     },
   });
 
@@ -191,7 +191,7 @@ export default function AdminChannels({ isSuperAdmin }: AdminChannelsProps) {
       <Dialog open={showForm || !!editChannel} onOpenChange={() => { setShowForm(false); setEditChannel(null); }}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>{editChannel ? "Modifier le canal" : "Nouveau canal"}</DialogTitle>
+            <DialogTitle>{editChannel ? "Edit channel" : "New channel"}</DialogTitle>
           </DialogHeader>
 
           <Form {...form}>
@@ -241,9 +241,9 @@ export default function AdminChannels({ isSuperAdmin }: AdminChannelsProps) {
                 {(createMutation.isPending || updateMutation.isPending) ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
                 ) : editChannel ? (
-                  "Enregistrer"
+                  "Save"
                 ) : (
-                  "Créer"
+                  "Create"
                 )}
               </Button>
             </form>

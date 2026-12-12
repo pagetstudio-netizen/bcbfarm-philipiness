@@ -15,28 +15,28 @@ export default function AboutModal({ open, onClose }: AboutModalProps) {
             <div className="w-12 h-12 rounded-full bg-white border border-gray-200 flex items-center justify-center overflow-hidden">
               <img src={SCOTGOLD_LOGO} alt="BCB Farm" className="w-10 h-10 object-contain" />
             </div>
-            À propos de BCB Farm
+            About BCB Farm
           </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4 text-sm text-muted-foreground">
           <p>
-            Fondée en 2016, BCB Farm est un leader de l’élevage moderne de volailles, grâce à une technologie d’élevage avancée et une chaîne de vente complète.
+            Founded in 2016, BCB Farm is a leader in modern poultry farming, supported by advanced farming technology and a complete sales network.
           </p>
           <div className="bg-secondary rounded-lg p-4 space-y-2">
             <h4 className="font-medium text-foreground">Nos avantages :</h4>
             <ul className="space-y-1">
-              <li>- Élevage moderne de volailles</li>
-              <li>- Technologie d’élevage avancée</li>
-              <li>- Chaîne de vente complète</li>
-              <li>- Gains crédités toutes les 24 heures</li>
+              <li>- Modern poultry farming</li>
+              <li>- Advanced farming technology</li>
+              <li>- Complete sales network</li>
+              <li>- Earnings credited every 24 hours</li>
               <li>- Or et argent</li>
-              <li>- Système de parrainage attractif</li>
+              <li>- Referral program</li>
               <li>- Support client disponible</li>
             </ul>
           </div>
           <p className="text-xs">
-            Version 1.0.0 - Tous droits réservés
+            Version 1.0.0 - All rights reserved
           </p>
         </div>
       </DialogContent>

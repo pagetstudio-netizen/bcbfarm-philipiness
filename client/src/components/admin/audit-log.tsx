@@ -35,41 +35,41 @@ interface AuditLogPage {
 const PAGE_SIZE = 50;
 
 const ACTION_LABELS: Record<string, string> = {
-  approve_deposit: "Dépôt approuvé",
-  reject_deposit: "Dépôt refusé",
-  approve_withdrawal: "Retrait approuvé",
-  reject_withdrawal: "Retrait refusé",
-  update_balance: "Solde modifié",
-  update_withdrawal_wallet: "Compte de retrait modifié",
-  send_withdrawal_to_inpay: "Retrait envoyé à InPay",
-  send_withdrawal_to_drimpay: "Retrait envoyé à DrimPay",
-  send_withdrawal_to_clapay: "Retrait envoyé à ClaPay",
-  send_withdrawal_to_ppaypros: "Retrait envoyé à PPayPros",
-  reset_password: "Mot de passe réinitialisé",
-  ban_user: "Compte suspendu",
-  toggle_ban: "Suspension modifiée",
-  toggle_withdrawal: "Retraits autorisés modifiés",
-  toggle_promoter: "Statut promoteur modifié",
-  toggle_must_invite: "Condition de parrainage modifiée",
-  toggle_admin: "Rôle administrateur modifié",
-  toggle_super_admin: "Rôle super administrateur modifié",
-  toggle_banker: "Rôle banquier modifié",
-  update_admin_pin: "Code administrateur modifié",
-  toggle_password_required: "Mot de passe administrateur requis modifié",
-  assign_product: "Produit attribué",
-  revoke_product: "Produit révoqué",
-  grant_fortune_wheel_spins: "Tours de roue attribués",
-  create_product: "Produit créé",
-  update_product: "Produit modifié",
-  create_channel: "Canal créé",
-  update_channel: "Canal modifié",
-  delete_channel: "Canal supprimé",
-  block_ip: "Adresse IP bloquée",
-  unblock_ip: "Adresse IP débloquée",
-  update_settings: "Paramètres modifiés",
-  reset_stats: "Statistiques réinitialisées",
-  create_gift_code: "Code cadeau créé",
-  delete_gift_code: "Code cadeau supprimé",
+  approve_deposit: "Deposit approved",
+  reject_deposit: "Deposit rejected",
+  approve_withdrawal: "Withdrawal approved",
+  reject_withdrawal: "Withdrawal rejected",
+  update_balance: "Balance updated",
+  update_withdrawal_wallet: "Withdrawal account updated",
+  send_withdrawal_to_inpay: "Withdrawal sent to InPay",
+  send_withdrawal_to_drimpay: "Withdrawal sent to DrimPay",
+  send_withdrawal_to_clapay: "Withdrawal sent to ClaPay",
+  send_withdrawal_to_ppaypros: "Withdrawal sent to PPayPros",
+  reset_password: "Password reset",
+  ban_user: "Account suspended",
+  toggle_ban: "Suspension status changed",
+  toggle_withdrawal: "Withdrawal permissions changed",
+  toggle_promoter: "Promoter status changed",
+  toggle_must_invite: "Referral requirement changed",
+  toggle_admin: "Administrator role changed",
+  toggle_super_admin: "Super administrator role changed",
+  toggle_banker: "Banker role changed",
+  update_admin_pin: "Administrator PIN changed",
+  toggle_password_required: "Administrator password requirement changed",
+  assign_product: "Product assigned",
+  revoke_product: "Product revoked",
+  grant_fortune_wheel_spins: "Wheel spins granted",
+  create_product: "Product created",
+  update_product: "Product updated",
+  create_channel: "Channel created",
+  update_channel: "Channel updated",
+  delete_channel: "Channel deleted",
+  block_ip: "IP address blocked",
+  unblock_ip: "IP address unblocked",
+  update_settings: "Settings updated",
+  reset_stats: "Statistics reset",
+  create_gift_code: "Gift code created",
+  delete_gift_code: "Gift code deleted",
 };
 
 function getActionLabel(action: string) {
@@ -79,8 +79,8 @@ function getActionLabel(action: string) {
 function formatDate(value: string) {
   const date = new Date(value);
   return Number.isNaN(date.getTime())
-    ? "Date inconnue"
-    : date.toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" });
+    ? "Unknown date"
+    : date.toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short" });
 }
 
 export default function AdminAuditLog() {
@@ -96,7 +96,7 @@ export default function AdminAuditLog() {
       });
       const response = await apiRequest("GET", `/api/admin/audit-logs?${params}`);
       const result = await response.json();
-      if (!response.ok) throw new Error(result.message || "Le journal n’a pas pu être chargé.");
+      if (!response.ok) throw new Error(result.message || "Could not load the audit log.");
       return result as AuditLogPage;
     },
   });
@@ -108,9 +108,9 @@ export default function AdminAuditLog() {
           <div className="flex items-center gap-2">
             <History className="h-5 w-5 text-primary" />
             <div>
-              <h2 className="font-semibold">Journal des actions administratives</h2>
+              <h2 className="font-semibold">Administrator audit log</h2>
               <p className="text-sm text-muted-foreground">
-                Seules les actions des administrateurs et banquiers non super administrateurs apparaissent ici.
+                Only actions by administrators and bankers who are not super administrators appear here.
               </p>
             </div>
           </div>
@@ -122,9 +122,9 @@ export default function AdminAuditLog() {
                 setSearch(event.target.value);
                 setOffset(0);
               }}
-              placeholder="Rechercher un nom, numéro, action ou référence"
+              placeholder="Search name, number, action, or reference"
               className="pl-9"
-              aria-label="Rechercher dans le journal"
+              aria-label="Search the audit log"
             />
           </div>
         </CardContent>
@@ -133,13 +133,13 @@ export default function AdminAuditLog() {
       {isLoading ? (
         <div className="flex items-center justify-center gap-2 py-12 text-muted-foreground">
           <Loader2 className="h-5 w-5 animate-spin" />
-          Chargement du journal…
+          Loading audit log…
         </div>
       ) : isError ? (
         <Card>
           <CardContent className="flex items-center gap-2 p-4 text-sm text-destructive">
             <AlertCircle className="h-4 w-4 shrink-0" />
-            {error instanceof Error ? error.message : "Erreur lors du chargement du journal."}
+            {error instanceof Error ? error.message : "Could not load the audit log."}
           </CardContent>
         </Card>
       ) : data?.items.length ? (
@@ -156,24 +156,24 @@ export default function AdminAuditLog() {
                   </div>
                   <div className="grid gap-3 text-sm sm:grid-cols-2">
                     <div className="min-w-0">
-                      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Action effectuée par</p>
+                      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Action performed by</p>
                       <p className="break-words font-semibold">{entry.actorName}</p>
                       <p className="break-all text-muted-foreground">
                         {entry.actorPhone} · {entry.actorCountry}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        {entry.actorIsAdmin ? "Administrateur" : entry.actorIsBanker ? "Banquier" : "Personnel"}
+                          {entry.actorIsAdmin ? "Administrator" : entry.actorIsBanker ? "Banker" : "Staff"}
                       </p>
                     </div>
                     <div className="min-w-0">
-                      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Compte concerné</p>
+                      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Affected account</p>
                       {entry.targetUserId === null ? (
-                        <p className="text-muted-foreground">Action générale sur la plateforme</p>
+                        <p className="text-muted-foreground">General platform action</p>
                       ) : (
                         <>
-                          <p className="break-words font-medium">{entry.targetName || `Utilisateur #${entry.targetUserId}`}</p>
+                          <p className="break-words font-medium">{entry.targetName || `User #${entry.targetUserId}`}</p>
                           <p className="break-all text-muted-foreground">
-                            {entry.targetPhone || "Téléphone non renseigné"}
+                            {entry.targetPhone || "Phone not provided"}
                             {entry.targetCountry ? ` · ${entry.targetCountry}` : ""}
                           </p>
                         </>
@@ -181,7 +181,7 @@ export default function AdminAuditLog() {
                     </div>
                   </div>
                   <div className="rounded-md bg-muted/60 p-3 text-sm">
-                    <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Détails</p>
+                    <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Details</p>
                     <p className="break-words whitespace-pre-wrap">{entry.details}</p>
                   </div>
                 </CardContent>
@@ -202,7 +202,7 @@ export default function AdminAuditLog() {
                 disabled={offset === 0}
               >
                 <ChevronLeft className="mr-1 h-4 w-4" />
-                Précédent
+                Previous
               </Button>
               <Button
                 type="button"
@@ -211,7 +211,7 @@ export default function AdminAuditLog() {
                 onClick={() => setOffset((current) => current + PAGE_SIZE)}
                 disabled={!data.hasMore}
               >
-                Suivant
+                Next
                 <ChevronRight className="ml-1 h-4 w-4" />
               </Button>
             </div>
@@ -221,7 +221,7 @@ export default function AdminAuditLog() {
         <Card>
           <CardContent className="p-6">
             <EmptyState size="compact" className="text-sm text-muted-foreground">
-              <p>{search ? "Aucune action ne correspond à cette recherche." : "Aucune action enregistrée pour les administrateurs non super administrateurs."}</p>
+              <p>{search ? "No actions match this search." : "No actions have been recorded for non-super-admin administrators."}</p>
             </EmptyState>
           </CardContent>
         </Card>

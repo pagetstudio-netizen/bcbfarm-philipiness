@@ -10,10 +10,10 @@ export function validateManualDepositProof(
   if (paymentSource === "robotpay") {
     return reference || paymentMessage
       ? { valid: true }
-      : { valid: false, message: "Saisissez la référence du paiement ou le message de confirmation reçu." };
+      : { valid: false, message: "Enter the payment reference or confirmation message." };
   }
 
   return reference.trim()
     ? { valid: true }
-    : { valid: false, message: "Saisissez la référence ou l’identifiant de la transaction." };
+    : { valid: false, message: "Enter the transaction reference or ID." };
 }

@@ -45,7 +45,7 @@ function StatusBadge({ status }: { status: string }) {
     processing: "bg-orange-500/15 text-orange-600 border-orange-500/30",
   };
   const labels: Record<string, string> = {
-    pending: "En attente", approved: "Validé", rejected: "Rejeté", processing: "En cours",
+    pending: "Pending", approved: "Approved", rejected: "Rejected", processing: "Processing",
   };
   return (
     <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border ${variants[status] || "bg-secondary"}`}>
@@ -72,7 +72,7 @@ export default function BankerPage() {
     queryKey: ["/api/banker/deposits"],
     queryFn: async () => {
       const res = await fetch("/api/banker/deposits", { credentials: "include" });
-      if (!res.ok) throw new Error("Erreur");
+      if (!res.ok) throw new Error("Error");
       return res.json();
     },
     refetchInterval: 30000,
@@ -82,7 +82,7 @@ export default function BankerPage() {
     queryKey: ["/api/banker/withdrawals"],
     queryFn: async () => {
       const res = await fetch("/api/banker/withdrawals", { credentials: "include" });
-      if (!res.ok) throw new Error("Erreur");
+      if (!res.ok) throw new Error("Error");
       return res.json();
     },
     refetchInterval: 30000,
@@ -99,7 +99,7 @@ export default function BankerPage() {
       const params = new URLSearchParams({ search: normalizedUserSearch, page: String(usersPage) });
       const res = await fetch(`/api/banker/users?${params}`, { credentials: "include" });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Impossible de charger les utilisateurs.");
+      if (!res.ok) throw new Error(data.message || "Could not load users.");
       return data;
     },
     enabled: normalizedUserSearch.length >= 2,
@@ -108,27 +108,27 @@ export default function BankerPage() {
   const depositMutation = useMutation({
     mutationFn: async ({ id, action }: { id: number; action: "approve" | "reject" }) => {
       const res = await apiRequest("POST", `/api/banker/deposits/${id}/${action}`, {});
-      if (!res.ok) { const d = await res.json(); throw new Error(d.message || "Erreur"); }
+      if (!res.ok) { const d = await res.json(); throw new Error(d.message || "Error"); }
       return res.json();
     },
     onSuccess: (_, vars) => {
       queryClient.invalidateQueries({ queryKey: ["/api/banker/deposits"] });
-      toast({ title: vars.action === "approve" ? "Dépôt validé !" : "Dépôt rejeté" });
+      toast({ title: vars.action === "approve" ? "Deposit approved" : "Deposit rejected" });
     },
-    onError: (e: any) => toast({ title: "Erreur", description: e.message, variant: "destructive" }),
+    onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
   });
 
   const withdrawalMutation = useMutation({
     mutationFn: async ({ id, action }: { id: number; action: "approve" | "reject" }) => {
       const res = await apiRequest("POST", `/api/banker/withdrawals/${id}/${action}`, {});
-      if (!res.ok) { const d = await res.json(); throw new Error(d.message || "Erreur"); }
+      if (!res.ok) { const d = await res.json(); throw new Error(d.message || "Error"); }
       return res.json();
     },
     onSuccess: (_, vars) => {
       queryClient.invalidateQueries({ queryKey: ["/api/banker/withdrawals"] });
-      toast({ title: vars.action === "approve" ? "Retrait validé !" : "Retrait rejeté et remboursé" });
+      toast({ title: vars.action === "approve" ? "Withdrawal approved" : "Withdrawal rejected and refunded" });
     },
-    onError: (e: any) => toast({ title: "Erreur", description: e.message, variant: "destructive" }),
+    onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
   });
 
   const filterDeposits = (items: DepositWithUser[]) => {
@@ -231,7 +231,7 @@ export default function BankerPage() {
             data-testid="button-logout"
           >
             <LogOut className="w-4 h-4 mr-1" />
-            Déconnexion
+            Log out
           </Button>
         </div>
       </div>
@@ -241,7 +241,7 @@ export default function BankerPage() {
         <Card className="border-yellow-500/30 bg-yellow-500/5">
           <CardContent className="p-3 text-center">
             <p className="text-2xl font-bold text-yellow-600">{pendingDepositsCount}</p>
-            <p className="text-xs text-muted-foreground mt-1">Dépôts en attente</p>
+            <p className="text-xs text-muted-foreground mt-1">Pending deposits</p>
           </CardContent>
         </Card>
         <Card className="border-orange-500/30 bg-orange-500/5">
@@ -258,7 +258,7 @@ export default function BankerPage() {
           <TabsList className="w-full grid grid-cols-4 mb-4">
             <TabsTrigger value="deposits" className="relative" data-testid="tab-deposits">
               <ArrowDownCircle className="w-4 h-4 mr-1" />
-              Dépôts
+              Deposits
               {pendingDepositsCount > 0 && (
                 <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-4 h-4 flex items-center justify-center">
                   {pendingDepositsCount > 9 ? "9+" : pendingDepositsCount}
@@ -290,7 +290,7 @@ export default function BankerPage() {
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
-                  placeholder="Rechercher nom, téléphone, référence..."
+                  placeholder="Search name, phone, or reference..."
                   value={depositSearch}
                   onChange={(e) => setDepositSearch(e.target.value)}
                   className="pl-10"
@@ -302,7 +302,7 @@ export default function BankerPage() {
               {(["pending", "approved", "rejected", "all"] as const).map(s => (
                 <Button key={s} size="sm" variant={depositStatus === s ? "default" : "outline"}
                   onClick={() => setDepositStatus(s)} className="whitespace-nowrap" data-testid={`button-deposit-filter-${s}`}>
-                  {s === "all" ? "Tous" : s === "pending" ? "En attente" : s === "approved" ? "Validés" : "Rejetés"}
+                  {s === "all" ? "All" : s === "pending" ? "Pending" : s === "approved" ? "Approved" : "Rejected"}
                 </Button>
               ))}
             </div>
@@ -312,7 +312,7 @@ export default function BankerPage() {
             ) : (
               <div className="space-y-3">
                 {filterDeposits(allDeposits || []).length === 0 ? (
-                  <EmptyState className="py-8">Aucun dépôt trouvé</EmptyState>
+                  <EmptyState className="py-8">No deposits found</EmptyState>
                 ) : filterDeposits(allDeposits || []).map(deposit => (
                   <Card key={deposit.id} className={deposit.status === "pending" ? "border-yellow-500/30" : ""}>
                     <CardContent className="p-4">
@@ -329,23 +329,23 @@ export default function BankerPage() {
                       <div className="grid grid-cols-2 gap-2 text-sm bg-secondary/50 rounded-lg p-3 mb-3">
                         <div>
                           <p className="text-muted-foreground text-xs">Montant</p>
-                          <p className="font-bold text-lg text-primary">{Number(deposit.amount).toLocaleString()} F</p>
+                          <p className="font-bold text-lg text-primary">{Number(deposit.amount).toLocaleString("en-PH")} PHP</p>
                         </div>
                         <div>
                           <p className="text-muted-foreground text-xs">Canal</p>
                           <p className="font-medium">{deposit.channelName || "Manuel"}</p>
                         </div>
                         <div>
-                          <p className="text-muted-foreground text-xs">Numéro payeur</p>
+                          <p className="text-muted-foreground text-xs">Payer number</p>
                           <p className="font-mono font-medium">{deposit.accountNumber}</p>
                         </div>
                         <div>
-                          <p className="text-muted-foreground text-xs">Référence / ID transaction</p>
+                          <p className="text-muted-foreground text-xs">Reference / transaction ID</p>
                           <p className="font-mono text-sm break-all">{deposit.reference?.trim() || "—"}</p>
                         </div>
                         <div className="col-span-2">
                           <p className="text-muted-foreground text-xs">Date</p>
-                          <p className="text-sm">{new Date(deposit.createdAt).toLocaleString("fr-FR")}</p>
+                          <p className="text-sm">{new Date(deposit.createdAt).toLocaleString("en-PH")}</p>
                         </div>
                       </div>
 
@@ -353,7 +353,7 @@ export default function BankerPage() {
                         <div className="mb-3 rounded-lg bg-orange-50 dark:bg-orange-950 p-3">
                           <div className="flex items-center gap-1 mb-1">
                             <MessageSquare className="w-3.5 h-3.5 text-orange-600" />
-                            <p className="text-xs font-medium text-orange-600">Message de paiement reçu</p>
+                            <p className="text-xs font-medium text-orange-600">Payment message received</p>
                           </div>
                           <p className="text-sm text-foreground whitespace-pre-wrap break-words">{deposit.paymentMessage}</p>
                         </div>
@@ -395,7 +395,7 @@ export default function BankerPage() {
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
-                  placeholder="Rechercher nom, téléphone, numéro..."
+                  placeholder="Search name, phone, or account number..."
                   value={withdrawalSearch}
                   onChange={(e) => setWithdrawalSearch(e.target.value)}
                   className="pl-10"
@@ -407,7 +407,7 @@ export default function BankerPage() {
               {(["pending", "approved", "rejected", "processing", "all"] as const).map(s => (
                 <Button key={s} size="sm" variant={withdrawalStatus === s ? "default" : "outline"}
                   onClick={() => setWithdrawalStatus(s)} className="whitespace-nowrap" data-testid={`button-withdrawal-filter-${s}`}>
-                  {s === "all" ? "Tous" : s === "pending" ? "En attente" : s === "approved" ? "Validés" : s === "rejected" ? "Rejetés" : "En cours"}
+                  {s === "all" ? "All" : s === "pending" ? "Pending" : s === "approved" ? "Approved" : s === "rejected" ? "Rejected" : "Processing"}
                 </Button>
               ))}
             </div>
@@ -417,7 +417,7 @@ export default function BankerPage() {
             ) : (
               <div className="space-y-3">
                 {filterWithdrawals(allWithdrawals || []).length === 0 ? (
-                  <EmptyState className="py-8">Aucun retrait trouvé</EmptyState>
+                  <EmptyState className="py-8">No withdrawals found</EmptyState>
                 ) : filterWithdrawals(allWithdrawals || []).map(w => (
                   <Card key={w.id} className={w.status === "pending" ? "border-yellow-500/30" : ""}>
                     <CardContent className="p-4">
@@ -433,27 +433,27 @@ export default function BankerPage() {
                       <div className="grid grid-cols-2 gap-2 text-sm bg-secondary/50 rounded-lg p-3 mb-3">
                         <div>
                           <p className="text-muted-foreground text-xs">Montant brut</p>
-                          <p className="font-bold text-lg">{Number(w.amount).toLocaleString()} F</p>
+                          <p className="font-bold text-lg">{Number(w.amount).toLocaleString("en-PH")} PHP</p>
                         </div>
                         <div>
                           <p className="text-muted-foreground text-xs">Montant net</p>
-                          <p className="font-bold text-lg text-primary">{Number(w.netAmount).toLocaleString()} F</p>
+                          <p className="font-bold text-lg text-primary">{Number(w.netAmount).toLocaleString("en-PH")} PHP</p>
                         </div>
                         <div>
-                          <p className="text-muted-foreground text-xs">Bénéficiaire</p>
+                          <p className="text-muted-foreground text-xs">Recipient</p>
                           <p className="font-medium">{w.accountName}</p>
                         </div>
                         <div>
-                          <p className="text-muted-foreground text-xs">Numéro</p>
+                          <p className="text-muted-foreground text-xs">Number</p>
                           <p className="font-mono font-medium">{w.accountNumber}</p>
                         </div>
                         <div>
-                          <p className="text-muted-foreground text-xs">Méthode</p>
+                          <p className="text-muted-foreground text-xs">Method</p>
                           <p className="font-medium">{w.paymentMethod}</p>
                         </div>
                         <div>
                           <p className="text-muted-foreground text-xs">Date</p>
-                          <p className="text-sm">{new Date(w.createdAt).toLocaleString("fr-FR")}</p>
+                          <p className="text-sm">{new Date(w.createdAt).toLocaleString("en-PH")}</p>
                         </div>
                       </div>
 
@@ -497,17 +497,17 @@ export default function BankerPage() {
                   setUserSearch(event.target.value);
                   setUsersPage(1);
                 }}
-                placeholder="Rechercher par nom ou téléphone..."
+                placeholder="Search by name or phone..."
                 className="pl-10"
                 data-testid="input-banker-user-search"
               />
             </div>
             <p className="text-xs text-muted-foreground">
-              Consultation uniquement : le solde affiché ne peut pas être modifié ici.
+              Read-only: balances cannot be changed here.
             </p>
 
             {normalizedUserSearch.length < 2 ? (
-              <EmptyState className="py-8">Saisissez au moins deux caractères pour rechercher un utilisateur.</EmptyState>
+              <EmptyState className="py-8">Enter at least two characters to search for a user.</EmptyState>
             ) : usersLoading ? (
               Array(3).fill(0).map((_, index) => <Skeleton key={index} className="h-36" />)
             ) : usersError ? (
@@ -563,7 +563,7 @@ export default function BankerPage() {
                       onClick={() => setUsersPage((page) => Math.max(1, page - 1))}
                       disabled={usersPage <= 1}
                     >
-                      Précédent
+                      Previous
                     </Button>
                     <Button
                       type="button"
@@ -578,7 +578,7 @@ export default function BankerPage() {
                 </div>
               </>
             ) : (
-              <EmptyState className="py-8">Aucun utilisateur trouvé.</EmptyState>
+              <EmptyState className="py-8">No users found.</EmptyState>
             )}
           </TabsContent>
 
@@ -588,7 +588,7 @@ export default function BankerPage() {
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
-                  placeholder="Nom, téléphone, numéro, référence..."
+                  placeholder="Name, phone, account number, or reference..."
                   value={historySearch}
                   onChange={(e) => setHistorySearch(e.target.value)}
                   className="pl-10"
@@ -600,7 +600,7 @@ export default function BankerPage() {
               {(["all", "deposit", "withdrawal"] as const).map(t => (
                 <Button key={t} size="sm" variant={historyType === t ? "default" : "outline"}
                   onClick={() => setHistoryType(t)} className="whitespace-nowrap" data-testid={`button-history-filter-${t}`}>
-                  {t === "all" ? "Tous" : t === "deposit" ? "Dépôts" : "Retraits"}
+                  {t === "all" ? "All" : t === "deposit" ? "Deposits" : "Withdrawals"}
                 </Button>
               ))}
             </div>
@@ -610,7 +610,7 @@ export default function BankerPage() {
             ) : (
               <div className="space-y-2">
                 {filterHistory().length === 0 ? (
-                  <EmptyState className="py-8">Aucun historique trouvé</EmptyState>
+                  <EmptyState className="py-8">No history found</EmptyState>
                 ) : filterHistory().map(({ type, item, date }) => (
                   <Card key={`${type}-${item.id}`}>
                     <CardContent className="p-3">
@@ -627,12 +627,12 @@ export default function BankerPage() {
                             <p className="text-xs text-muted-foreground mt-0.5">
                               {type === "deposit" ? `Ref: ${item.reference || item.accountNumber}` : `${item.accountName} · ${item.accountNumber}`}
                             </p>
-                            <p className="text-xs text-muted-foreground">{date.toLocaleString("fr-FR")}</p>
+                            <p className="text-xs text-muted-foreground">{date.toLocaleString("en-PH")}</p>
                           </div>
                         </div>
                         <div className="text-right">
                           <p className={`font-bold ${type === "deposit" ? "text-green-600" : "text-orange-600"}`}>
-                            {type === "deposit" ? "+" : "-"}{Number(type === "deposit" ? item.amount : item.netAmount).toLocaleString()} F
+                            {type === "deposit" ? "+" : "-"}{Number(type === "deposit" ? item.amount : item.netAmount).toLocaleString("en-PH")} PHP
                           </p>
                           <StatusBadge status={item.status} />
                         </div>

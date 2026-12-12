@@ -109,7 +109,7 @@ export default function DepositPage() {
   });
 
   const countryInfo = apiCountries.find(c => c.code === country && c.isActive);
-  const currency = countryInfo?.currency || "FCFA";
+  const currency = countryInfo?.currency || "PHP";
 
   const { data: platformSettings } = useQuery<Record<string, string>>({
     queryKey: ["/api/settings"],
@@ -225,7 +225,7 @@ export default function DepositPage() {
     queryKey: ["/api/payment-numbers", country],
     queryFn: async () => {
       const res = await fetch(`/api/payment-numbers?country=${country}`, { credentials: "include" });
-      if (!res.ok) throw new Error("Erreur");
+      if (!res.ok) throw new Error("Error");
       return res.json();
     },
     enabled: !!country,
@@ -236,7 +236,7 @@ export default function DepositPage() {
     queryKey: ["/api/sendavapay/operators", svCountry],
     queryFn: async () => {
       const res = await fetch(`/api/sendavapay/operators/${svCountry}`, { credentials: "include" });
-      if (!res.ok) throw new Error("Erreur");
+      if (!res.ok) throw new Error("Error");
       return res.json();
     },
     enabled: step === "sv-operator" && !!svCountry,
@@ -252,7 +252,7 @@ export default function DepositPage() {
     queryKey: ["/api/ashtechpay/countries"],
     queryFn: async () => {
       const res = await fetch("/api/ashtechpay/countries", { credentials: "include" });
-      if (!res.ok) throw new Error("Impossible de charger les opérateurs");
+      if (!res.ok) throw new Error("Could not load payment operators.");
       return res.json();
     },
     enabled: step === "ashtech-operator" && ashtechAvailable,
@@ -278,7 +278,7 @@ export default function DepositPage() {
         if (data.status === "approved") {
           clearInterval(interval);
           setSvPolling(false);
-          toast({ title: "Paiement confirmé !", description: "Votre solde a été crédité." });
+          toast({ title: "Payment confirmed", description: "Your balance has been credited." });
           refreshUser();
           queryClient.invalidateQueries({ queryKey: ["/api/deposits/history"] });
           // reset
@@ -293,7 +293,7 @@ export default function DepositPage() {
         } else if (data.status === "rejected") {
           clearInterval(interval);
           setSvPolling(false);
-          toast({ title: "Paiement échoué", description: "Le paiement a été refusé ou annulé.", variant: "destructive" });
+          toast({ title: "Payment failed", description: "The payment was declined or cancelled.", variant: "destructive" });
           setStep("sv-operator");
         }
       } catch (e) {
@@ -313,7 +313,7 @@ export default function DepositPage() {
         if (data.status === "approved") {
           clearInterval(interval);
           setAshtechPolling(false);
-          toast({ title: "Paiement confirmé !", description: "Votre solde a été crédité." });
+          toast({ title: "Payment confirmed", description: "Your balance has been credited." });
           refreshUser();
           queryClient.invalidateQueries({ queryKey: ["/api/deposits/history"] });
           setStep("amount");
@@ -323,7 +323,7 @@ export default function DepositPage() {
         } else if (data.status === "rejected") {
           clearInterval(interval);
           setAshtechPolling(false);
-          toast({ title: "Paiement échoué", description: "Le paiement a été refusé ou annulé.", variant: "destructive" });
+          toast({ title: "Payment failed", description: "The payment was declined or cancelled.", variant: "destructive" });
           setStep("ashtech-operator");
         }
       } catch {
@@ -342,17 +342,17 @@ export default function DepositPage() {
       setCopiedId(number.id);
       setTimeout(() => setCopiedId(null), 2000);
       toast({
-        title: number.paymentLink ? "Lien copié" : "Numéro copié",
+        title: number.paymentLink ? "Link copied" : "Number copied",
         description: number.paymentLink
-          ? "Le lien de paiement a été copié."
-          : `Le numéro ${number.phone} a été copié.`,
+          ? "The payment link was copied."
+          : `The number ${number.phone} was copied.`,
       });
     } catch {
       toast({
         title: "Copie impossible",
         description: number.paymentLink
           ? "Impossible de copier le lien. Ouvrez-le pour effectuer le paiement."
-          : `Impossible de copier le numéro ${number.phone}. Copiez-le manuellement.`,
+          : `Could not copy the number ${number.phone}. Copy it manually.`,
         variant: "destructive",
       });
     }
@@ -360,7 +360,7 @@ export default function DepositPage() {
 
   const depositMutation = useMutation({
     mutationFn: async () => {
-      if (!selectedNumber) throw new Error("Aucun numéro sélectionné");
+      if (!selectedNumber) throw new Error("No payment number selected.");
       const res = await apiRequest("POST", "/api/deposits", {
         amount: Number(amount),
         accountName: user?.fullName || "",
@@ -376,20 +376,20 @@ export default function DepositPage() {
       });
       if (!res.ok) {
         const d = await res.json();
-        throw new Error(d.message || "Erreur");
+        throw new Error(d.message || "Error");
       }
       return res.json();
     },
     onSuccess: (data) => {
       toast(data.telegramNotificationSent === false
         ? {
-            title: "Dépôt enregistré",
-            description: "La notification à l’administration n’a pas abouti. Ne relancez pas le paiement ; contactez l’administration avec votre référence.",
+            title: "Deposit recorded",
+            description: "The administrator notification failed. Do not pay again; contact support with your reference.",
             variant: "destructive",
           }
         : {
-            title: "Demande envoyée !",
-            description: "Votre dépôt est en attente de validation",
+            title: "Request submitted",
+            description: "Your deposit is awaiting review.",
           });
       queryClient.invalidateQueries({ queryKey: ["/api/deposits/history"] });
       refreshUser();
@@ -400,7 +400,7 @@ export default function DepositPage() {
       setPaymentMessage("");
       setReference("");
     },
-    onError: (e: any) => toast({ title: "Erreur", description: e.message, variant: "destructive" }),
+    onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
   });
 
   // WestPay: create deposit + get redirect URL
@@ -417,7 +417,7 @@ export default function DepositPage() {
       // clean URL
       window.history.replaceState({}, "", "/deposit");
       if (s === "success") {
-        toast({ title: "Paiement en cours de confirmation", description: "Votre dépôt sera crédité dès confirmation WestPay." });
+        toast({ title: "Payment confirmation pending", description: "Your deposit will be credited after payment is confirmed." });
         queryClient.invalidateQueries({ queryKey: ["/api/deposits/history"] });
       }
     }
@@ -429,8 +429,8 @@ export default function DepositPage() {
 
     window.history.replaceState({}, "", "/deposit");
     toast({
-      title: "Retour du paiement reçu",
-      description: "Le solde sera crédité uniquement après confirmation du paiement.",
+      title: "Payment response received",
+      description: "Your balance will be credited only after the payment is confirmed.",
     });
     queryClient.invalidateQueries({ queryKey: ["/api/deposits/history"] });
   }, []);
@@ -447,7 +447,7 @@ export default function DepositPage() {
       });
       if (!res.ok) {
         const d = await res.json();
-        throw new Error(d.message || "Erreur WestPay");
+        throw new Error(d.message || "WestPay error");
       }
       return res.json();
     },
@@ -456,25 +456,18 @@ export default function DepositPage() {
         window.location.href = data.westpayUrl;
       }
     },
-    onError: (e: any) => toast({ title: "Erreur WestPay", description: e.message, variant: "destructive" }),
+    onError: (e: any) => toast({ title: "WestPay error", description: e.message, variant: "destructive" }),
   });
 
   const ppayprosInitiateMutation = useMutation({
     mutationFn: async () => {
       const paymentCountry = country.trim().toUpperCase();
       if (user?.country?.trim().toUpperCase() !== paymentCountry) {
-        throw new Error("Le pays choisi doit correspondre au pays enregistré sur votre compte.");
+        throw new Error("The selected payment country must match your account country.");
       }
       const customerPhone = normalizePpayProsPhone(user?.phone, paymentCountry);
       if (!customerPhone) {
-        const phoneMessages: Record<string, string> = {
-          BJ: "Le numéro béninois enregistré sur votre compte est invalide. Les 8 chiffres locaux sont complétés avec 01.",
-          TG: "Le numéro togolais enregistré sur votre compte doit contenir 8 chiffres.",
-          CI: "Le numéro ivoirien enregistré sur votre compte doit commencer par 0 et contenir 10 chiffres.",
-          CM: "Le numéro camerounais enregistré sur votre compte doit contenir 9 ou 10 chiffres.",
-          BF: "Le numéro burkinabè enregistré sur votre compte est invalide.",
-        };
-        throw new Error(phoneMessages[paymentCountry] || "Le numéro enregistré sur votre compte est invalide.");
+        throw new Error("The phone number on your account is invalid.");
       }
       const res = await apiRequest("POST", "/api/deposits", {
         amount: Number(amount),
@@ -489,8 +482,8 @@ export default function DepositPage() {
         const message = String(data.message || "");
         throw new Error(
           /ppaypros/i.test(message)
-            ? "Impossible de préparer le paiement. Réessayez ou contactez le service client."
-            : message || "Impossible de préparer le paiement."
+            ? "Could not prepare the payment. Try again or contact support."
+            : message || "Could not prepare the payment."
         );
       }
       return res.json();
@@ -499,18 +492,18 @@ export default function DepositPage() {
       if (data.ppayprosUrl) {
         window.location.assign(data.ppayprosUrl);
       } else {
-      toast({ title: "Lien de paiement indisponible", description: "Impossible de récupérer le lien de paiement. Réessayez ou contactez le service client.", variant: "destructive" });
+      toast({ title: "Payment link unavailable", description: "Could not retrieve the payment link. Try again or contact support.", variant: "destructive" });
       }
     },
     onError: (error: any) => {
       const signatureRejected = /signature verification failed/i.test(String(error.message || ""));
       const providerNamedError = /ppaypros/i.test(String(error.message || ""));
       toast({
-        title: signatureRejected ? "Paiement refusé" : "Erreur de paiement",
+        title: signatureRejected ? "Payment declined" : "Payment error",
         description: signatureRejected
-          ? "Une erreur de configuration a empêché le paiement. Réessayez plus tard ou contactez le service client."
+          ? "A configuration error prevented payment. Try again later or contact support."
           : providerNamedError
-            ? "Impossible de préparer le paiement. Réessayez ou contactez le service client."
+            ? "Could not prepare the payment. Try again or contact support."
             : error.message,
         variant: "destructive",
       });
@@ -529,7 +522,7 @@ export default function DepositPage() {
       });
       if (!res.ok) {
         const d = await res.json();
-        throw new Error(d.message || "Erreur InPay");
+        throw new Error(d.message || "InPay error");
       }
       return res.json();
     },
@@ -543,7 +536,7 @@ export default function DepositPage() {
 
   const ashtechCollectMutation = useMutation({
     mutationFn: async (otp?: string) => {
-      if (!ashtechOperator || !ashtechPhone.trim()) throw new Error("Sélectionnez un opérateur et saisissez votre numéro");
+      if (!ashtechOperator || !ashtechPhone.trim()) throw new Error("Select an operator and enter your phone number.");
       const res = await apiRequest("POST", "/api/ashtechpay/collect", {
         amount: Number(amount),
         country: selectedAshtechCountryCode,
@@ -554,7 +547,7 @@ export default function DepositPage() {
       });
       if (!res.ok) {
         const d = await res.json();
-        throw new Error(d.message || "Erreur AshtechPay");
+        throw new Error(d.message || "AshtechPay error");
       }
       return res.json();
     },
@@ -577,7 +570,7 @@ export default function DepositPage() {
       if (e.data?.requiresOtp) {
         setAshtechDepositId(e.data.depositId || ashtechDepositId);
         setAshtechUssdCode(e.data.ussdCode || "");
-        setAshtechMessage(e.message || "Composez le code indiqué puis saisissez le code OTP.");
+        setAshtechMessage(e.message || "Dial the displayed code, then enter the OTP.");
         setAshtechOtp("");
         setStep("ashtech-otp");
         return;
@@ -589,7 +582,7 @@ export default function DepositPage() {
   // SendavaPay: create + initiate
   const svInitiateMutation = useMutation({
     mutationFn: async () => {
-      if (!svOperator) throw new Error("Sélectionnez un opérateur");
+      if (!svOperator) throw new Error("Select an operator.");
       // Step 1: create payment on backend
       const createRes = await apiRequest("POST", "/api/sendavapay/create", {
         amount: Number(amount),
@@ -600,7 +593,7 @@ export default function DepositPage() {
       });
       if (!createRes.ok) {
         const d = await createRes.json();
-        throw new Error(d.message || "Erreur création paiement");
+        throw new Error(d.message || "Could not create the payment.");
       }
       const createData = await createRes.json();
       setSvDepositId(createData.depositId);
@@ -616,19 +609,18 @@ export default function DepositPage() {
       });
       if (!initRes.ok) {
         const d = await initRes.json();
-        throw new Error(d.message || "Erreur initiation paiement");
+        throw new Error(d.message || "Could not start payment.");
       }
       return initRes.json();
     },
     onSuccess: (data: any) => {
       const isWave = svOperator?.name?.toLowerCase().includes("wave");
       if (data.requiresRedirect && data.redirectUrl && isWave) {
-        // Seul Wave nécessite une redirection vers une page externe
+        // Only Wave requires a redirect to an external page.
         setSvRedirectUrl(data.redirectUrl);
         setStep("sv-redirect");
       } else if (data.requiresRedirect && !isWave) {
-        // Les autres opérateurs (MTN, Moov, etc.) envoient un push USSD directement
-        // sur le téléphone — pas besoin de redirection, on attend juste le webhook
+        // Other operators send a USSD push directly to the phone; wait for the webhook.
         setSvPolling(true);
         setStep("sv-waiting");
       } else if (data.requiresOtp && data.otpToken) {
@@ -642,10 +634,10 @@ export default function DepositPage() {
         setSvPolling(true);
         setStep("sv-waiting");
       } else {
-        toast({ title: "Erreur", description: data.error || data.message || "Erreur paiement", variant: "destructive" });
+        toast({ title: "Error", description: data.error || data.message || "Payment error", variant: "destructive" });
       }
     },
-    onError: (e: any) => toast({ title: "Erreur", description: e.message, variant: "destructive" }),
+    onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
   });
 
   // SendavaPay: retry failed payment
@@ -658,7 +650,7 @@ export default function DepositPage() {
       });
       if (!res.ok) {
         const d = await res.json();
-        throw new Error(d.message || "Erreur retry");
+        throw new Error(d.message || "Retry error");
       }
       return res.json();
     },
@@ -669,9 +661,9 @@ export default function DepositPage() {
       setSvStatus("");
       setSvPolling(false);
       setStep("sv-operator");
-      toast({ title: "Prêt à réessayer", description: "Sélectionnez un opérateur et relancez le paiement." });
+      toast({ title: "Ready to retry", description: "Select an operator and try the payment again." });
     },
-    onError: (e: any) => toast({ title: "Erreur retry", description: e.message, variant: "destructive" }),
+    onError: (e: any) => toast({ title: "Retry error", description: e.message, variant: "destructive" }),
   });
 
   // SendavaPay: submit OTP
@@ -684,7 +676,7 @@ export default function DepositPage() {
       });
       if (!res.ok) {
         const d = await res.json();
-        throw new Error(d.message || "Erreur OTP");
+        throw new Error(d.message || "OTP error");
       }
       return res.json();
     },
@@ -692,14 +684,14 @@ export default function DepositPage() {
       setSvPolling(true);
       setStep("sv-waiting");
     },
-    onError: (e: any) => toast({ title: "Erreur OTP", description: e.message, variant: "destructive" }),
+    onError: (e: any) => toast({ title: "OTP error", description: e.message, variant: "destructive" }),
   });
 
   const handleAmountNext = () => {
     if (!amount || Number(amount) < MIN_DEPOSIT) {
       toast({
         title: "Montant invalide",
-        description: `Le montant minimum est de ${MIN_DEPOSIT.toLocaleString()} ${currency}.`,
+        description: `The minimum deposit is ${MIN_DEPOSIT.toLocaleString("en-PH")} ${currency}.`,
         variant: "destructive",
       });
       return;
@@ -710,7 +702,7 @@ export default function DepositPage() {
     ) {
       toast({
         title: "Montant InPay invalide",
-        description: "Saisissez un montant entier, par exemple 300, 305 ou 310 FCFA.",
+        description: "Enter a whole amount, for example 300, 305, or 310 PHP.",
         variant: "destructive",
       });
       return;
@@ -718,7 +710,7 @@ export default function DepositPage() {
     if (ppayprosAvailable && !Number.isInteger(Number(amount))) {
       toast({
         title: "Montant invalide",
-        description: "Pour ce paiement, saisissez un montant entier en FCFA.",
+        description: "Enter a whole amount in PHP for this payment.",
         variant: "destructive",
       });
       return;
@@ -729,22 +721,22 @@ export default function DepositPage() {
 
   const openRobotPay = () => {
     if (!depositCountry) {
-      toast({ title: "Pays requis", description: "Sélectionnez le pays depuis lequel vous effectuez le paiement.", variant: "destructive" });
+      toast({ title: "Country required", description: "Select the country you are paying from.", variant: "destructive" });
       return;
     }
     if (ppayprosAvailable) {
       if (user?.country?.toUpperCase() !== country.toUpperCase()) {
         toast({
-          title: "Pays du compte différent",
-          description: "Le pays du paiement doit correspondre au pays enregistré sur votre compte.",
+          title: "Account country mismatch",
+          description: "The payment country must match the country on your account.",
           variant: "destructive",
         });
         return;
       }
       if (!normalizePpayProsPhone(user?.phone, country)) {
         toast({
-          title: "Numéro du compte invalide",
-          description: "Le numéro enregistré ne correspond pas au format attendu pour ce pays. Vérifiez-le dans votre compte.",
+          title: "Invalid account number",
+          description: "The saved number does not match the format required for this country. Check your account details.",
           variant: "destructive",
         });
         return;
@@ -776,11 +768,11 @@ export default function DepositPage() {
 
   const handleSubmit = () => {
     if (!senderPhone.trim()) {
-      toast({ title: "Numéro requis", description: "Entrez le numéro depuis lequel vous avez payé", variant: "destructive" });
+      toast({ title: "Phone number required", description: "Enter the number you paid from.", variant: "destructive" });
       return;
     }
     if (!reference.trim()) {
-      toast({ title: "Référence requise", description: "Saisissez la référence ou l’identifiant de la transaction.", variant: "destructive" });
+      toast({ title: "Reference required", description: "Enter the transaction reference or ID.", variant: "destructive" });
       return;
     }
     depositMutation.mutate();
@@ -792,7 +784,7 @@ export default function DepositPage() {
     <div
       className="fixed inset-0 z-[100] flex h-[100dvh] w-full items-center justify-center overflow-hidden bg-[#eeeeee]"
       role="status"
-      aria-label="Chargement du paiement"
+      aria-label="Loading payment"
     >
       <svg viewBox="0 0 48 48" className="h-11 w-11 animate-spin" aria-hidden="true">
         <g stroke="#173956" strokeWidth="4" strokeLinecap="round">
@@ -2118,7 +2110,7 @@ export default function DepositPage() {
             type="button"
             className="recharge-back"
             onClick={() => navigate("/account")}
-            aria-label="Retour"
+            aria-label="Back"
             data-testid="button-back-deposit"
           >
             <ChevronLeft className="h-6 w-6" aria-hidden="true" />
@@ -2129,7 +2121,7 @@ export default function DepositPage() {
         <section className="balance-card" aria-label="Solde actuel">
           <span className="balance-label">Solde actuel</span>
           <strong className="balance-value">
-            {Number.parseFloat(user.balance || "0").toLocaleString("fr-FR", {
+            {Number.parseFloat(user.balance || "0").toLocaleString("en-PH", {
               minimumFractionDigits: 2,
               maximumFractionDigits: 2,
             })} {currency}
@@ -2162,7 +2154,7 @@ export default function DepositPage() {
                 onClick={() => setAmount(preset)}
                 aria-pressed={amount === preset}
               >
-                {preset.toLocaleString("fr-FR")} {currency}
+                {preset.toLocaleString("en-PH")} {currency}
               </button>
             ))}
           </div>
@@ -2175,7 +2167,7 @@ export default function DepositPage() {
               onClick={() => setCountryPickerOpen(true)}
               aria-haspopup="dialog"
               aria-expanded={countryPickerOpen}
-              aria-label={`Sélectionner le pays du paiement${selectedDepositCountry ? `, actuellement ${selectedDepositCountry.name}` : ""}`}
+              aria-label={`Select payment country${selectedDepositCountry ? `, currently ${selectedDepositCountry.name}` : ""}`}
               data-testid="button-deposit-country"
             >
               <Globe2 aria-hidden="true" className="country-select-icon" />
@@ -2184,7 +2176,7 @@ export default function DepositPage() {
                 <span className="country-selected-value">
                   {selectedDepositCountry
                     ? `${selectedDepositCountry.name} · ${selectedDepositCountry.currency}`
-                    : "Sélectionner un pays"}
+                    : "Select a country"}
                 </span>
               </span>
               <ChevronDown aria-hidden="true" className="country-select-chevron" />
@@ -2199,14 +2191,14 @@ export default function DepositPage() {
           >
             {(inpayInitiateMutation.isPending || wpInitiateMutation.isPending || ppayprosInitiateMutation.isPending)
               ? <><Loader2 aria-hidden="true" className="continue-loader" /> Chargement…</>
-              : "Déposez maintenant"}
+              : "Deposit now"}
           </button>
 
           <section className="instructions" aria-label="Instructions de recharge">
-            <p className="instruction"><span className="instruction-number">1.</span> Montant minimum de recharge : <strong>{MIN_DEPOSIT.toLocaleString("fr-FR")} {currency}</strong>.</p>
-            <p className="instruction"><span className="instruction-number">2.</span> Le service de recharge est disponible 24h/24 et 7j/7. Vous pouvez soumettre une demande de recharge à tout moment.</p>
-            <p className="instruction"><span className="instruction-number">3.</span> Avant chaque recharge, vérifiez les dernières informations du compte de réception affichées sur la plateforme.</p>
-            <p className="instruction"><span className="instruction-number">4.</span> Après le paiement, le système traite généralement la transaction dans un délai <strong>de 10 à 30 minutes</strong>.</p>
+            <p className="instruction"><span className="instruction-number">1.</span> Minimum deposit: <strong>{MIN_DEPOSIT.toLocaleString("en-PH")} {currency}</strong>.</p>
+            <p className="instruction"><span className="instruction-number">2.</span> Deposits are available 24/7. You can submit a deposit request at any time.</p>
+            <p className="instruction"><span className="instruction-number">3.</span> Before paying, check the latest recipient account details shown on the platform.</p>
+            <p className="instruction"><span className="instruction-number">4.</span> After payment, processing usually takes <strong>10–30 minutes</strong>.</p>
             <p className="instruction"><span className="instruction-number">5.</span> Effectuez vos rechargements et transactions uniquement via l’application officielle de la plateforme.</p>
           </section>
         </section>
@@ -2227,17 +2219,17 @@ export default function DepositPage() {
             onClick={(event) => event.stopPropagation()}
           >
             <header className="deposit-country-dialog-header">
-              <h2 id="deposit-country-title">Sélectionner un pays</h2>
+              <h2 id="deposit-country-title">Select a country</h2>
               <button
                 type="button"
                 className="deposit-country-close"
                 onClick={() => setCountryPickerOpen(false)}
-                aria-label="Fermer la sélection du pays"
+                aria-label="Close country selection"
               >
                 <X aria-hidden="true" />
               </button>
             </header>
-            <div className="deposit-country-list" aria-label="Pays disponibles">
+            <div className="deposit-country-list" aria-label="Available countries">
               {countriesLoading ? (
                 <p className="deposit-country-empty" role="status">Chargement des pays…</p>
               ) : activeDepositCountries.length ? (
@@ -2274,7 +2266,7 @@ export default function DepositPage() {
                   })
               ) : (
                 <EmptyState size="compact" className="deposit-country-empty">
-                  Aucun pays de dépôt actif.
+                  No active deposit countries.
                 </EmptyState>
               )}
             </div>
@@ -2298,17 +2290,17 @@ export default function DepositPage() {
         <Link href="/history"><button className="rounded-full border border-[#00CC2C] px-3 py-1.5 text-xs font-semibold text-[#00CC2C]">Historique</button></Link>
       </header>
       <div className="mx-4 mt-4 flex items-center justify-between rounded-xl border border-orange-100 bg-orange-50 p-4">
-        <div><p className="text-xs text-gray-500">Montant à déposer</p><p className="text-xl font-bold text-[#00CC2C]">{Number(amount).toLocaleString()} FCFA</p></div>
+        <div><p className="text-xs text-gray-500">Deposit amount</p><p className="text-xl font-bold text-[#00CC2C]">{Number(amount).toLocaleString("en-PH")} PHP</p></div>
         <button onClick={() => setStep("amount")} className="text-xs text-[#00CC2C] underline">Modifier</button>
       </div>
       <div className="p-4">
         <div className="rounded-2xl border-2 border-[#00CC2C] bg-green-50 p-4">
           <p className="mb-2 text-sm font-bold text-gray-900">Pays du paiement</p>
           <select value={depositCountry} onChange={e => setDepositCountry(e.target.value)} className="w-full appearance-none rounded-xl border border-gray-300 bg-white px-4 py-4 text-sm text-gray-700 outline-none">
-            <option value="">Sélectionnez un pays</option>
+            <option value="">Select a country</option>
             {activeDepositCountries.map(c => <option key={c.code} value={c.code}>{c.name} ({c.currency})</option>)}
           </select>
-          <p className="mt-2 text-xs text-gray-500">Seuls les pays activés par l’administration sont affichés.</p>
+          <p className="mt-2 text-xs text-gray-500">Only countries enabled by an administrator are shown.</p>
         </div>
         <button onClick={openRobotPay} disabled={!depositCountry} className="mt-5 w-full rounded-xl bg-[#00CC2C] py-3 font-semibold text-white disabled:opacity-50">Recharger maintenant</button>
       </div>
@@ -2335,7 +2327,7 @@ export default function DepositPage() {
             </div>
           )}
           <div className="flex-1">
-            <p className="text-xs text-gray-500">{selectedNumber.paymentLink ? "Lien de paiement" : "Numéro destinataire"}</p>
+            <p className="text-xs text-gray-500">{selectedNumber.paymentLink ? "Payment link" : "Recipient number"}</p>
             {selectedNumber.paymentLink ? (
               <a
                 href={selectedNumber.paymentLink}
@@ -2352,42 +2344,42 @@ export default function DepositPage() {
           </div>
           <div className="text-right">
             <p className="text-xs text-gray-500">Montant</p>
-            <p className="font-bold text-gray-800">{Number(amount).toLocaleString()} {currency}</p>
+            <p className="font-bold text-gray-800">{Number(amount).toLocaleString("en-PH")} {currency}</p>
           </div>
         </div>
 
         <div>
-          <p className="text-sm font-semibold text-gray-800 mb-2">Votre numéro payeur</p>
+          <p className="text-sm font-semibold text-gray-800 mb-2">Your payment phone number</p>
           <div className="border border-gray-300 rounded-md flex items-center overflow-hidden bg-white">
             <Phone className="w-4 h-4 text-gray-400 ml-4" />
             <input
               type="tel"
               value={senderPhone}
               onChange={(e) => setSenderPhone(e.target.value)}
-              placeholder="Numéro depuis lequel vous avez payé"
+              placeholder="Number you paid from"
               className="flex-1 px-3 py-4 text-sm text-gray-700 outline-none bg-transparent"
             />
           </div>
         </div>
 
         <div>
-          <p className="text-sm font-semibold text-gray-800 mb-2">Référence / ID transaction <span className="text-red-500">*</span></p>
+          <p className="text-sm font-semibold text-gray-800 mb-2">Transaction reference / ID <span className="text-red-500">*</span></p>
           <input
             type="text"
             value={reference}
             onChange={(e) => setReference(e.target.value)}
-            placeholder="Numéro de référence de la transaction"
+            placeholder="Transaction reference number"
             required
             className="w-full border border-gray-300 rounded-md px-4 py-4 text-sm text-gray-700 outline-none bg-white"
           />
         </div>
 
         <div>
-          <p className="text-sm font-semibold text-gray-800 mb-2">Message reçu après paiement <span className="text-gray-400 font-normal">(optionnel)</span></p>
+          <p className="text-sm font-semibold text-gray-800 mb-2">Payment confirmation message <span className="text-gray-400 font-normal">(optional)</span></p>
           <textarea
             value={paymentMessage}
             onChange={(e) => setPaymentMessage(e.target.value)}
-            placeholder="Collez ici le SMS ou message de confirmation reçu..."
+            placeholder="Paste the SMS or confirmation message here..."
             rows={3}
             className="w-full border border-gray-300 rounded-md px-4 py-3 text-sm text-gray-700 outline-none bg-white resize-none"
           />
@@ -2423,8 +2415,8 @@ export default function DepositPage() {
         {/* Amount recap */}
         <div className="mx-0 rounded-xl p-4 border border-orange-100 bg-orange-50 flex items-center justify-between">
           <div>
-            <p className="text-xs text-gray-500">Montant à déposer</p>
-            <p className="text-xl font-bold text-[#00CC2C]">{Number(amount).toLocaleString()} {currency}</p>
+            <p className="text-xs text-gray-500">Deposit amount</p>
+            <p className="text-xl font-bold text-[#00CC2C]">{Number(amount).toLocaleString("en-PH")} {currency}</p>
           </div>
           <button onClick={() => setStep("amount")} className="text-xs text-[#00CC2C] underline">Modifier</button>
         </div>
@@ -2433,16 +2425,16 @@ export default function DepositPage() {
         <div className="rounded-xl border border-gray-100 bg-gray-50 p-4 space-y-2">
           <div className="flex items-center gap-2">
             <Zap className="w-5 h-5 text-[#00CC2C]" />
-            <p className="font-semibold text-gray-900 text-sm">Comment ça marche ?</p>
+            <p className="font-semibold text-gray-900 text-sm">How does it work?</p>
           </div>
           <p className="text-xs text-gray-600 leading-relaxed">
-            1. Cliquez <strong>Payer avec {westpayChannelName}</strong> — vous serez redirigé vers la page de paiement sécurisée.
+            1. Click <strong>Pay with {westpayChannelName}</strong> to open the secure payment page.
           </p>
           <p className="text-xs text-gray-600 leading-relaxed">
-            2. Entrez votre numéro Mobile Money et validez le paiement USSD depuis votre téléphone.
+            2. Enter your mobile wallet number and confirm the USSD payment on your phone.
           </p>
           <p className="text-xs text-gray-600 leading-relaxed">
-            3. Après paiement, vous serez automatiquement redirigé ici. Votre solde est crédité après confirmation.
+            3. After payment, you will return here automatically. Your balance is credited after confirmation.
           </p>
         </div>
 
@@ -2460,7 +2452,7 @@ export default function DepositPage() {
         </button>
 
         <p className="text-xs text-center text-gray-400">
-          Paiement sécurisé via {westpayChannelName} — USSD Mobile Money
+          Secure payment via {westpayChannelName} — mobile wallet USSD
         </p>
       </div>
     </div>
@@ -2477,7 +2469,7 @@ export default function DepositPage() {
         <Link href="/history"><button className="text-xs text-[#00CC2C] font-semibold px-3 py-1.5 rounded-full border border-[#00CC2C]">Historique</button></Link>
       </header>
       <div className="mx-4 mt-4 rounded-xl p-4 border border-orange-100 bg-orange-50 flex items-center justify-between">
-        <div><p className="text-xs text-gray-500">Montant à déposer</p><p className="text-xl font-bold text-[#00CC2C]">{Number(amount).toLocaleString()} {currency}</p></div>
+        <div><p className="text-xs text-gray-500">Deposit amount</p><p className="text-xl font-bold text-[#00CC2C]">{Number(amount).toLocaleString("en-PH")} {currency}</p></div>
         <button onClick={() => setStep("amount")} className="text-xs text-[#00CC2C] underline">Modifier</button>
       </div>
       <div className="p-4 space-y-4 pb-10">
@@ -2485,9 +2477,9 @@ export default function DepositPage() {
           <p className="text-sm font-semibold text-gray-800 mb-2">Pays</p>
           {ashtechCountriesLoading ? <Loader2 className="w-6 h-6 animate-spin text-[#00CC2C] mx-auto" /> : ashtechCountriesFailed ? (
             <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-center text-sm text-red-700">
-              <p>Impossible de charger les pays et opérateurs AshtechPay.</p>
+              <p>Could not load AshtechPay countries and operators.</p>
               <button type="button" onClick={() => void refetchAshtechCountries()} className="mt-2 font-semibold underline">
-                Réessayer
+                Try again
               </button>
             </div>
           ) : availableAshtechCountries.length === 0 ? (
@@ -2502,19 +2494,19 @@ export default function DepositPage() {
           )}
         </div>
         <div>
-          <p className="text-sm font-semibold text-gray-800 mb-2">Numéro Mobile Money</p>
+          <p className="text-sm font-semibold text-gray-800 mb-2">Mobile wallet number</p>
           <div className="border border-gray-300 rounded-md flex items-center overflow-hidden bg-white">
             <Phone className="w-4 h-4 text-gray-400 ml-4 flex-shrink-0" />
             <input type="tel" inputMode="numeric" value={ashtechPhone} onChange={(e) => setAshtechPhone(e.target.value)}
-              placeholder="Votre numéro Mobile Money" className="flex-1 px-3 py-4 text-sm text-gray-700 outline-none bg-transparent" />
+              placeholder="Your mobile wallet number" className="flex-1 px-3 py-4 text-sm text-gray-700 outline-none bg-transparent" />
           </div>
         </div>
         <div>
-          <p className="text-sm font-semibold text-gray-800 mb-2">Opérateur Mobile Money</p>
-          {ashtechCountriesFailed ? null : ashtechOperators.length === 0 ? <EmptyState size="compact" className="text-sm text-gray-400 text-center py-5">Aucun opérateur disponible pour ce pays</EmptyState> : (
+          <p className="text-sm font-semibold text-gray-800 mb-2">Mobile wallet operator</p>
+          {ashtechCountriesFailed ? null : ashtechOperators.length === 0 ? <EmptyState size="compact" className="text-sm text-gray-400 text-center py-5">No operator is available for this country.</EmptyState> : (
             <div className="space-y-2">
               {ashtechOperators.map((operator, index) => {
-                const name = typeof operator === "string" ? operator : (operator.name || operator.code || `Opérateur ${index + 1}`);
+                const name = typeof operator === "string" ? operator : (operator.name || operator.code || `Operator ${index + 1}`);
                 return <button key={`${name}-${index}`} onClick={() => setAshtechOperator(name)}
                   className={`w-full flex items-center justify-between px-4 py-4 rounded-xl border-2 ${ashtechOperator === name ? "border-[#00CC2C] bg-green-50" : "border-gray-200 bg-white"}`}>
                   <span className="font-semibold text-gray-900 text-sm">{name}</span>
@@ -2540,19 +2532,19 @@ export default function DepositPage() {
       </header>
       <div className="p-4 space-y-5 pb-10">
         <div className="rounded-2xl border-2 border-orange-200 bg-orange-50 p-4">
-          <p className="font-bold text-gray-900 text-sm mb-2">Code à composer</p>
+          <p className="font-bold text-gray-900 text-sm mb-2">Dial code</p>
           {ashtechUssdCode && <p className="bg-white rounded-xl border border-orange-200 px-4 py-3 text-center font-mono font-black text-2xl text-[#00CC2C] tracking-widest">{ashtechUssdCode}</p>}
           <p className="text-sm text-gray-600 mt-3">
             {ashtechUssdCode
-              ? "Composez ce code sur votre téléphone pour obtenir le code OTP, puis saisissez-le ci-dessous."
-              : "Un code OTP vous a été envoyé. Saisissez-le ci-dessous."}
+              ? "Dial this code on your phone to receive an OTP, then enter it below."
+              : "An OTP was sent to your phone. Enter it below."}
           </p>
         </div>
         <input type="text" inputMode="numeric" value={ashtechOtp} onChange={(e) => setAshtechOtp(e.target.value)} maxLength={8}
-          placeholder="Code OTP reçu par SMS" className="w-full border-2 border-gray-200 rounded-xl px-4 py-4 text-center text-2xl tracking-widest font-black text-gray-800 outline-none bg-white focus:border-[#00CC2C]" />
+          placeholder="OTP received by SMS" className="w-full border-2 border-gray-200 rounded-xl px-4 py-4 text-center text-2xl tracking-widest font-black text-gray-800 outline-none bg-white focus:border-[#00CC2C]" />
         <button onClick={() => ashtechCollectMutation.mutate(ashtechOtp)} disabled={!ashtechOtp.trim() || ashtechCollectMutation.isPending}
           className="w-full py-5 rounded-full text-white font-bold text-base shadow-lg disabled:opacity-40" style={{ background: TON_GRADIENT }}>
-          {ashtechCollectMutation.isPending ? <span className="flex items-center justify-center gap-2"><Loader2 className="w-5 h-5 animate-spin" /> Vérification...</span> : "Valider le code OTP"}
+          {ashtechCollectMutation.isPending ? <span className="flex items-center justify-center gap-2"><Loader2 className="w-5 h-5 animate-spin" /> Checking...</span> : "Confirm OTP"}
         </button>
       </div>
     </div>
@@ -2566,7 +2558,7 @@ export default function DepositPage() {
       </header>
       <div className="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-6">
         <div className="w-20 h-20 rounded-full bg-orange-100 flex items-center justify-center"><ExternalLink className="w-10 h-10 text-[#00CC2C]" /></div>
-        <div><p className="font-bold text-gray-900 text-xl mb-2">Finaliser avec Wave</p><p className="text-sm text-gray-500">Ouvrez la page Wave pour confirmer votre dépôt de <strong>{Number(amount).toLocaleString()} {currency}</strong>.</p></div>
+        <div><p className="font-bold text-gray-900 text-xl mb-2">Finish with Wave</p><p className="text-sm text-gray-500">Open the Wave page to confirm your deposit of <strong>{Number(amount).toLocaleString("en-PH")} {currency}</strong>.</p></div>
         <a href={ashtechWaveUrl} target="_blank" rel="noopener noreferrer" onClick={() => { setAshtechPolling(true); setStep("ashtech-waiting"); }}
           className="w-full py-5 rounded-full text-white font-bold text-base shadow-lg flex items-center justify-center gap-2" style={{ background: TON_GRADIENT }}>
           <ExternalLink className="w-5 h-5" /> Ouvrir Wave
@@ -2581,7 +2573,7 @@ export default function DepositPage() {
       <header className="flex items-center gap-2 px-4 py-4 bg-white border-b border-gray-100"><span className="font-semibold text-base text-gray-800">Paiement en cours</span></header>
       <div className="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-6">
         <div className="w-20 h-20 rounded-full bg-orange-100 flex items-center justify-center"><RefreshCw className="w-10 h-10 text-[#00CC2C] animate-spin" style={{ animationDuration: "2s" }} /></div>
-        <div><p className="font-bold text-gray-900 text-xl">En attente de confirmation</p><p className="text-sm text-gray-500 mt-2">Validez le paiement sur votre téléphone. Cette page se met à jour automatiquement.</p></div>
+        <div><p className="font-bold text-gray-900 text-xl">Waiting for confirmation</p><p className="text-sm text-gray-500 mt-2">Approve the payment on your phone. This page updates automatically.</p></div>
         <div className="flex gap-3 w-full"><Link href="/history" className="flex-1"><button className="w-full py-3 rounded-full border border-[#00CC2C] text-[#00CC2C] font-semibold text-sm">Voir l'historique</button></Link>
           <button onClick={() => { setStep("amount"); setAmount(""); setAshtechDepositId(null); setAshtechPolling(false); setAshtechStatus(""); }} className="flex-1 py-3 rounded-full bg-gray-100 text-gray-600 font-semibold text-sm">Nouvelle recharge</button>
         </div>
@@ -2605,8 +2597,8 @@ export default function DepositPage() {
       {/* Amount recap */}
       <div className="mx-4 mt-4 rounded-xl p-4 border border-orange-100 bg-orange-50 flex items-center justify-between">
         <div>
-          <p className="text-xs text-gray-500">Montant à déposer</p>
-          <p className="text-xl font-bold text-[#00CC2C]">{Number(amount).toLocaleString()} {currency}</p>
+          <p className="text-xs text-gray-500">Deposit amount</p>
+          <p className="text-xl font-bold text-[#00CC2C]">{Number(amount).toLocaleString("en-PH")} {currency}</p>
         </div>
         <button onClick={() => setStep("amount")} className="text-xs text-[#00CC2C] underline">Modifier</button>
       </div>
@@ -2628,7 +2620,7 @@ export default function DepositPage() {
 
         {/* Phone number */}
         <div>
-          <p className="text-sm font-semibold text-gray-800 mb-2">Numéro Mobile Money</p>
+          <p className="text-sm font-semibold text-gray-800 mb-2">Mobile wallet number</p>
           <div className="border border-gray-300 rounded-md flex items-center overflow-hidden bg-white">
             <Phone className="w-4 h-4 text-gray-400 ml-4 flex-shrink-0" />
             <input
@@ -2636,7 +2628,7 @@ export default function DepositPage() {
               inputMode="numeric"
               value={svPhone}
               onChange={(e) => setSvPhone(e.target.value)}
-              placeholder="Numéro sur lequel envoyer la demande"
+              placeholder="Number to send the request to"
               className="flex-1 px-3 py-4 text-sm text-gray-700 outline-none bg-transparent"
             />
           </div>
@@ -2644,14 +2636,14 @@ export default function DepositPage() {
 
         {/* Operator selector */}
         <div>
-          <p className="text-sm font-semibold text-gray-800 mb-2">Opérateur Mobile Money</p>
+          <p className="text-sm font-semibold text-gray-800 mb-2">Mobile wallet operator</p>
           {svOperatorsLoading ? (
             <div className="flex items-center justify-center py-8">
             <Loader2 className="w-6 h-6 animate-spin text-[#00CC2C]" />
             </div>
           ) : svOperators.length === 0 ? (
             <div className="text-center py-8 text-gray-400">
-              <EmptyState size="compact" className="text-sm">Aucun opérateur disponible pour ce pays</EmptyState>
+              <EmptyState size="compact" className="text-sm">No operator is available for this country.</EmptyState>
             </div>
           ) : (
             <div className="space-y-2">
@@ -2724,16 +2716,16 @@ export default function DepositPage() {
             <div className="w-7 h-7 rounded-full bg-[#00CC2C] flex items-center justify-center flex-shrink-0">
               <span className="text-white font-bold text-xs">1</span>
             </div>
-            <p className="font-bold text-gray-900 text-sm">Composez ce code sur votre téléphone</p>
+            <p className="font-bold text-gray-900 text-sm">Dial this code on your phone</p>
           </div>
           {svUssdCode ? (
             <div className="bg-white rounded-xl border border-orange-200 px-4 py-3 text-center">
               <p className="font-mono font-black text-2xl text-[#00CC2C] tracking-widest">{svUssdCode}</p>
-              <p className="text-xs text-gray-400 mt-1">Composez ce code USSD sur votre téléphone</p>
+              <p className="text-xs text-gray-400 mt-1">Dial this USSD code on your phone</p>
             </div>
           ) : (
             <p className="text-sm text-gray-600">
-              Composez le code USSD de votre opérateur (ex&nbsp;: <span className="font-mono font-bold text-[#00CC2C]">*144#</span>) sur votre téléphone pour recevoir le code OTP par SMS.
+              Dial your operator's USSD code (for example, <span className="font-mono font-bold text-[#00CC2C]">*144#</span>) on your phone to receive an OTP by SMS.
             </p>
           )}
         </div>
@@ -2744,17 +2736,17 @@ export default function DepositPage() {
             <div className="w-7 h-7 rounded-full bg-[#00CC2C] flex items-center justify-center flex-shrink-0">
               <span className="text-white font-bold text-xs">2</span>
             </div>
-            <p className="font-bold text-gray-900 text-sm">Entrez le code OTP reçu par SMS</p>
+            <p className="font-bold text-gray-900 text-sm">Enter the OTP received by SMS</p>
           </div>
           <p className="text-xs text-gray-500 mb-3">
-            Après avoir composé le code, vous recevrez un SMS avec un code OTP. Saisissez-le ci-dessous pour confirmer le paiement de <strong>{Number(amount).toLocaleString()} {currency}</strong>.
+            After dialing the code, you will receive an SMS with an OTP. Enter it below to confirm your payment of <strong>{Number(amount).toLocaleString("en-PH")} {currency}</strong>.
           </p>
           <input
             type="text"
             inputMode="numeric"
             value={svOtp}
             onChange={(e) => setSvOtp(e.target.value)}
-            placeholder="Code OTP reçu par SMS"
+            placeholder="OTP received by SMS"
             className="w-full border-2 border-gray-200 rounded-xl px-4 py-4 text-center text-2xl tracking-widest font-black text-gray-800 outline-none bg-white focus:border-[#00CC2C]"
             maxLength={8}
           />
@@ -2767,7 +2759,7 @@ export default function DepositPage() {
           style={{ background: TON_GRADIENT }}
         >
           {svOtpMutation.isPending ? (
-            <span className="flex items-center justify-center gap-2"><Loader2 className="w-5 h-5 animate-spin" /> Vérification...</span>
+            <span className="flex items-center justify-center gap-2"><Loader2 className="w-5 h-5 animate-spin" /> Checking...</span>
           ) : "Valider le code OTP"}
         </button>
       </div>
@@ -2789,10 +2781,10 @@ export default function DepositPage() {
           <ExternalLink className="w-10 h-10 text-[#00CC2C]" />
         </div>
         <div>
-          <p className="font-bold text-gray-900 text-xl mb-2">Finaliser sur l'application</p>
+          <p className="font-bold text-gray-900 text-xl mb-2">Finish in the app</p>
           <p className="text-sm text-gray-500">
-            Appuyez sur le bouton ci-dessous pour ouvrir la page de paiement de l'opérateur
-            et confirmer votre dépôt de <strong>{Number(amount).toLocaleString()} {currency}</strong>.
+            Tap the button below to open your operator's payment page
+            and confirm your deposit of <strong>{Number(amount).toLocaleString("en-PH")} {currency}</strong>.
           </p>
         </div>
         <a
@@ -2823,8 +2815,8 @@ export default function DepositPage() {
               <CheckCircle className="w-10 h-10 text-green-500" />
             </div>
             <div>
-              <p className="font-bold text-gray-900 text-xl">Paiement confirmé !</p>
-              <p className="text-sm text-gray-500 mt-1">Votre solde a été crédité de <strong>{Number(amount).toLocaleString()} {currency}</strong></p>
+              <p className="font-bold text-gray-900 text-xl">Payment confirmed</p>
+              <p className="text-sm text-gray-500 mt-1">Your balance was credited with <strong>{Number(amount).toLocaleString("en-PH")} {currency}</strong></p>
             </div>
           </>
         ) : svStatus === "rejected" ? (
@@ -2833,8 +2825,8 @@ export default function DepositPage() {
               <RefreshCw className="w-10 h-10 text-red-400" />
             </div>
             <div>
-              <p className="font-bold text-gray-900 text-xl">Paiement échoué</p>
-              <p className="text-sm text-gray-500 mt-1">Le paiement a été refusé ou annulé.</p>
+              <p className="font-bold text-gray-900 text-xl">Payment failed</p>
+              <p className="text-sm text-gray-500 mt-1">The payment was declined or cancelled.</p>
             </div>
             <div className="flex gap-3 w-full">
               {svPaymentToken && (
@@ -2845,7 +2837,7 @@ export default function DepositPage() {
                    style={{ background: TON_GRADIENT }}
                 >
                   {svRetryMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
-                  Réessayer
+                  Try again
                 </button>
               )}
               <button
@@ -2864,8 +2856,8 @@ export default function DepositPage() {
             <div>
               <p className="font-bold text-gray-900 text-xl">En attente de confirmation</p>
               <p className="text-sm text-gray-500 mt-2">
-                Une demande de paiement de <strong>{Number(amount).toLocaleString()} {currency}</strong> a été envoyée sur votre téléphone.<br />
-                Acceptez-la sur votre téléphone. Cette page se met à jour automatiquement.
+                A payment request for <strong>{Number(amount).toLocaleString("en-PH")} {currency}</strong> was sent to your phone.<br />
+                Approve it on your phone. This page updates automatically.
               </p>
             </div>
             <div className="flex gap-3 w-full">

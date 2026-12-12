@@ -14,23 +14,19 @@ import { ChevronDown, Loader2 } from "lucide-react";
 import phoneFieldIcon from "@assets/phone_1793195291747.png";
 import passwordFieldIcon from "@assets/password_1793195291656.png";
 import invitationFieldIcon from "@assets/vip_(1)_1793195291791.png";
-import { normalizeBeninPhone } from "@shared/phone";
 
 const registerSchema = z.object({
-  phone: z.string().min(8, "Numéro de téléphone invalide"),
-  country: z.string().min(2, "Sélectionnez un pays"),
-  password: z.string().min(6, "Au moins 6 caractères"),
-  confirmPassword: z.string().min(1, "Confirmez votre mot de passe"),
+  phone: z.string().min(8, "Enter a valid phone number"),
+  country: z.string().min(2, "Select a country"),
+  password: z.string().min(6, "Use at least 6 characters"),
+  confirmPassword: z.string().min(1, "Confirm your password"),
   invitationCode: z.string().optional(),
 })
   .refine((data) => data.password === data.confirmPassword, {
-    message: "Les mots de passe ne correspondent pas.",
+    message: "Passwords do not match.",
     path: ["confirmPassword"],
   })
-  .refine((data) => data.country.toUpperCase() !== "BJ" || normalizeBeninPhone(data.phone) !== null, {
-    message: "Au Bénin, saisissez 8 chiffres locaux ou 01 suivi de 8 chiffres.",
-    path: ["phone"],
-  });
+  ;
 
 type RegisterForm = z.infer<typeof registerSchema>;
 
@@ -111,11 +107,9 @@ export default function RegisterPage() {
   })();
 
   async function onSubmit(data: RegisterForm) {
-    const phone = data.country.toUpperCase() === "BJ"
-      ? normalizeBeninPhone(data.phone)
-      : data.phone.trim();
+    const phone = data.phone.trim();
     if (!phone) {
-      form.setError("phone", { message: "Au Bénin, saisissez 8 chiffres locaux ou 01 suivi de 8 chiffres." });
+      form.setError("phone", { message: "Enter a valid phone number." });
       return;
     }
     setIsLoading(true);
@@ -128,10 +122,10 @@ export default function RegisterPage() {
         confirmPassword: data.confirmPassword,
         invitationCode: data.invitationCode,
       });
-      toast({ title: "Inscription réussie", description: "Votre inscription est terminée. Bienvenue chez BCB Farm !" });
+      toast({ title: "Sign-up complete", description: "Your account is ready. Welcome!" });
       navigate("/");
     } catch (error: any) {
-      toast({ title: "Erreur d'inscription", description: error.message || "Une erreur est survenue", variant: "destructive" });
+      toast({ title: "Sign-up failed", description: error.message || "Something went wrong.", variant: "destructive" });
     } finally {
       setIsLoading(false);
     }
@@ -148,15 +142,15 @@ export default function RegisterPage() {
           <div className="auth-field auth-field-stacked auth-phone-field">
             <div className="auth-field-heading">
               <img className="auth-phone-icon auth-field-icon auth-gold-icon" src={phoneFieldIcon} alt="" aria-hidden="true" />
-              <span className="auth-field-caption">Téléphone</span>
+              <span className="auth-field-caption">Phone</span>
               <button
                 type="button"
                 className="auth-country-button"
                 onClick={() => setCountryModalOpen(true)}
                 aria-haspopup="dialog"
                 aria-expanded={countryModalOpen}
-                aria-label={`Choisir le pays : ${countryData?.name || "non sélectionné"}, indicatif +${displayedPrefix}`}
-                title="Choisir un autre pays"
+                aria-label={`Selected country: ${countryData?.name || "none"}, dialing code +${displayedPrefix}`}
+                title="Choose a country"
                 data-testid="button-select-country"
               >
                 <span className="auth-country-value">
@@ -170,18 +164,12 @@ export default function RegisterPage() {
                 {...phoneField}
                 onBlur={(event) => {
                   phoneField.onBlur(event);
-                  if (selectedCountry.toUpperCase() === "BJ") {
-                    const normalized = normalizeBeninPhone(event.currentTarget.value);
-                    if (normalized && normalized !== event.currentTarget.value) {
-                      form.setValue("phone", normalized, { shouldDirty: true, shouldValidate: true });
-                    }
-                  }
                 }}
                 type="tel"
                 inputMode="tel"
                 autoComplete="tel"
-                placeholder={selectedCountry.toUpperCase() === "BJ" ? "01 00 00 00 00" : "Numéro de téléphone"}
-                aria-label="Numéro de téléphone"
+                placeholder="Phone number"
+                aria-label="Phone number"
                 aria-invalid={Boolean(form.formState.errors.phone)}
                 data-testid="input-phone"
               />
@@ -191,15 +179,15 @@ export default function RegisterPage() {
           <div className="auth-field auth-field-stacked auth-password-field">
             <div className="auth-field-heading">
               <img className="auth-leading-icon auth-field-icon auth-gold-icon" src={passwordFieldIcon} alt="" aria-hidden="true" />
-              <span className="auth-field-caption">Mot de passe</span>
+              <span className="auth-field-caption">Password</span>
             </div>
             <div className="auth-field-input-row">
               <input
                 {...form.register("password")}
                 type="password"
                 autoComplete="new-password"
-                placeholder="Mot de passe"
-                aria-label="Mot de passe"
+                placeholder="Password"
+                aria-label="Password"
                 aria-invalid={Boolean(form.formState.errors.password)}
                 data-testid="input-password"
               />
@@ -210,15 +198,15 @@ export default function RegisterPage() {
           <div className="auth-field auth-field-stacked auth-password-field">
             <div className="auth-field-heading">
               <img className="auth-leading-icon auth-field-icon auth-gold-icon" src={passwordFieldIcon} alt="" aria-hidden="true" />
-              <span className="auth-field-caption">Confirmer le mot de passe</span>
+              <span className="auth-field-caption">Confirm password</span>
             </div>
             <div className="auth-field-input-row">
               <input
                 {...form.register("confirmPassword")}
                 type="password"
                 autoComplete="new-password"
-                placeholder="Confirmer le mot de passe"
-                aria-label="Confirmer le mot de passe"
+                placeholder="Confirm password"
+                aria-label="Confirm password"
                 aria-invalid={Boolean(form.formState.errors.confirmPassword)}
                 data-testid="input-confirm-password"
               />
@@ -229,13 +217,13 @@ export default function RegisterPage() {
           <div className="auth-field auth-field-stacked auth-invitation-field">
             <div className="auth-field-heading">
               <img className="auth-leading-icon auth-field-icon auth-gold-icon" src={invitationFieldIcon} alt="" aria-hidden="true" />
-              <span className="auth-field-caption">Code d’invitation</span>
+              <span className="auth-field-caption">Invitation code</span>
             </div>
             <div className="auth-field-input-row">
               <input
                 {...form.register("invitationCode")}
-                placeholder="Code d’invitation"
-                aria-label="Code d’invitation"
+                placeholder="Invitation code"
+                aria-label="Invitation code"
                 data-testid="input-invitation-code"
               />
             </div>
@@ -243,12 +231,12 @@ export default function RegisterPage() {
         </div>
 
         <button type="submit" disabled={isLoading} className="auth-submit" data-testid="button-register">
-          {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : "S’inscrire"}
+          {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Create account"}
         </button>
         <p className="auth-switch-copy">
-          <span>Déjà un compte ?</span>
+          <span>Already have an account?</span>
           <button type="button" className="auth-switch-link" onClick={() => navigate("/login")} data-testid="link-login">
-            J’ai un compte
+            Log in
           </button>
         </p>
       </form>

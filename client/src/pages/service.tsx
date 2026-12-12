@@ -1,17 +1,28 @@
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft } from "lucide-react";
 import { useLocation } from "wouter";
-import { openTawkChat } from "@/lib/tawk-chat";
 import "./service-screenshot.css";
 
 interface LinksSettings {
   supportEnabled?: string | boolean;
+  supportLink?: string;
+  supportLabel?: string;
   channelLink?: string;
   channelEnabled?: string | boolean;
 }
 
 function isEnabled(value?: string | boolean) {
   return value === undefined || value === true || value === "true";
+}
+
+function getExternalLink(value?: string) {
+  if (!value) return undefined;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.toString() : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 function getWhatsAppLink(value?: string) {
@@ -34,7 +45,6 @@ function ServiceCard({
   title,
   action,
   href,
-  onAction,
   testId,
   icon,
 }: {
@@ -42,7 +52,6 @@ function ServiceCard({
   title: string;
   action: string;
   href?: string;
-  onAction?: () => void;
   testId: string;
   icon: string;
 }) {
@@ -65,24 +74,15 @@ function ServiceCard({
         >
           <span>{action}</span>
         </a>
-      ) : onAction ? (
-        <button
-          className="service-card-action"
-          type="button"
-          onClick={onAction}
-          data-testid={testId}
-        >
-          <span>{action}</span>
-        </button>
       ) : (
         <button
           className="service-card-action is-disabled"
           type="button"
           disabled
-          aria-label={`${title} : lien WhatsApp non configuré`}
+          aria-label={`${title}: link is not configured`}
           data-testid={testId}
         >
-          <span>Lien WhatsApp non configuré</span>
+          <span>Link is not configured</span>
         </button>
       )}
     </article>
@@ -102,30 +102,30 @@ export default function ServicePage() {
           <button
             className="service-client-back"
             type="button"
-            aria-label="Retour au compte"
+            aria-label="Back to account"
             onClick={() => navigate("/account")}
           >
             <ChevronLeft aria-hidden="true" />
-            <span>Retour</span>
+            <span>Back</span>
           </button>
-          <h1>Foire aux questions</h1>
+          <h1>Customer support</h1>
         </header>
 
-        <section className="service-client-brand" aria-label="Centre d’assistance BCB Farm">
+        <section className="service-client-brand" aria-label="BCB Farm customer support">
           <img src="/floating-whatsapp.png" alt="" />
           <div>
-            <strong>Assistante WhatsApp</strong>
-            <span>Horaires : 8 h–20 h</span>
+            <strong>{settings?.supportLabel || "Customer support"}</strong>
+            <span>Contact our support team</span>
           </div>
         </section>
 
-        <section className="service-client-contacts" aria-label="Assistante et chaîne WhatsApp">
+        <section className="service-client-contacts" aria-label="Support and community links">
           {isEnabled(settings?.supportEnabled) && (
             <ServiceCard
               kind="support"
-              title="Assistante WhatsApp"
-              action="Écrire à l’assistante"
-              onAction={openTawkChat}
+              title={settings?.supportLabel || "Customer support"}
+              action="Contact support"
+              href={getExternalLink(settings?.supportLink)}
               testId="button-support-link"
               icon="/service-online.png"
             />
@@ -133,8 +133,8 @@ export default function ServicePage() {
           {isEnabled(settings?.channelEnabled) && (
             <ServiceCard
               kind="community"
-              title="Chaîne WhatsApp"
-              action="Rejoindre la chaîne"
+              title="WhatsApp channel"
+              action="Join channel"
               href={getWhatsAppLink(settings?.channelLink)}
               testId="button-channel-link"
               icon="/floating-whatsapp.png"

@@ -26,13 +26,13 @@ test("fortune wheel uses the nine prize amounts shown to users", () => {
   assert.ok(FORTUNE_WHEEL_PRIZES.every((amount) => amount >= 100));
 });
 
-test("wheel payouts never exceed 500 FCFA and keep the higher labels display-only", () => {
+test("wheel payouts never exceed PHP 500 and keep the higher labels display-only", () => {
   assert.deepEqual(FORTUNE_WHEEL_DRAW_PRIZES, [100, 200, 300, 500]);
   assert.deepEqual(FORTUNE_WHEEL_DRAW_PRIZES, FORTUNE_WHEEL_PRIZES.slice(0, 4));
   assert.ok(FORTUNE_WHEEL_DRAW_PRIZES.every((amount) => amount <= 500));
 });
 
-test("500 FCFA is a rare 5 percent wheel prize", () => {
+test("PHP 500 is a rare 5 percent wheel prize", () => {
   const counts = new Map<number, number>();
   for (let roll = 0; roll < 100; roll += 1) {
     const prizeIndex = selectFortuneWheelPrizeIndex(roll);

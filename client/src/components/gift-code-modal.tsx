@@ -50,12 +50,12 @@ export default function GiftCodeModal({
         onClaimSuccess?.(data.message);
         onOpenChange(false);
       } else {
-        setSuccessMessage(data.message || "Votre code cadeau a été réclamé avec succès.");
+        setSuccessMessage(data.message || "Your gift code was claimed successfully.");
       }
       void refreshUser();
     },
     onError: (error: Error) => {
-      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+      toast({ title: "Error", description: error.message, variant: "destructive" });
     },
   });
 
@@ -73,7 +73,7 @@ export default function GiftCodeModal({
     event.preventDefault();
     const normalizedCode = code.trim().toUpperCase();
     if (!normalizedCode) {
-      toast({ title: "Erreur", description: "Veuillez saisir un code", variant: "destructive" });
+      toast({ title: "Error", description: "Enter a code.", variant: "destructive" });
       return;
     }
     claimMutation.mutate(normalizedCode);
@@ -89,11 +89,11 @@ export default function GiftCodeModal({
         {variant === "treasure" ? (
           <>
             <DialogTitle className="gift-code-modal-title">
-              Veuillez saisir la clé secrète
+              Enter the secret key
             </DialogTitle>
             <form className="gift-code-treasure-form" onSubmit={handleSubmit}>
               <label className="sr-only" htmlFor="gift-code-treasure-input">
-                Clé secrète
+                Secret key
               </label>
               <input
                 id="gift-code-treasure-input"
@@ -120,7 +120,7 @@ export default function GiftCodeModal({
                   data-testid="button-submit-code"
                 >
                   {claimMutation.isPending
-                    ? <Loader2 className="gift-code-modal-spinner" aria-label="Vérification en cours" />
+                    ? <Loader2 className="gift-code-modal-spinner" aria-label="Verifying" />
                     : "D'ACCORD"}
                 </button>
               </div>
@@ -143,7 +143,7 @@ export default function GiftCodeModal({
         ) : (
           <>
             <img className="gift-code-modal-art" src={giftBoxImage} alt="" aria-hidden="true" />
-            <DialogTitle className="gift-code-modal-title">Échanger des cadeaux</DialogTitle>
+            <DialogTitle className="gift-code-modal-title">Redeem a gift code</DialogTitle>
 
             <form className="gift-code-modal-form" onSubmit={handleSubmit}>
               <label className="sr-only" htmlFor="gift-code-modal-input">Code cadeau</label>
@@ -164,8 +164,8 @@ export default function GiftCodeModal({
                 data-testid="button-submit-code"
               >
                 {claimMutation.isPending
-                  ? <Loader2 className="gift-code-modal-spinner" aria-label="Réclamation en cours" />
-                  : "Réclamer"}
+                  ? <Loader2 className="gift-code-modal-spinner" aria-label="Claiming" />
+                  : "Claim"}
               </button>
             </form>
 
@@ -180,15 +180,15 @@ export default function GiftCodeModal({
                   event.preventDefault();
                   if (!settingsLoading) {
                     toast({
-                      title: "Lien Telegram indisponible",
-                      description: "Le groupe Telegram n’est pas configuré.",
+                      title: "Telegram link unavailable",
+                      description: "The Telegram group is not configured.",
                       variant: "destructive",
                     });
                   }
                 }
               }}
             >
-              Obtenir un code d’échange.
+              Get a redemption code.
             </a>
           </>
         )}

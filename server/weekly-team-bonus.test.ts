@@ -54,7 +54,7 @@ test("returns no credit for invalid inputs", () => {
   assert.equal(calculateWeeklyTeamBonusAmount(1000, 101), 0);
 });
 
-test("checks the configured payout day using Chad local time", () => {
+test("checks the configured payout day using Philippines local time", () => {
   assert.equal(getWeeklyTeamBonusWeekday(new Date("2026-11-10T12:00:00.000Z")), "tuesday");
   assert.equal(getWeeklyTeamBonusWeekday(new Date("2026-11-10T23:30:00.000Z")), "wednesday");
   assert.equal(getWeeklyTeamBonusWeekday(new Date("invalid")), null);

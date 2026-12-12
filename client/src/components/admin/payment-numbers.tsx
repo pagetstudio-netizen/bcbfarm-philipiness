@@ -38,12 +38,9 @@ interface AdminPaymentNumberStatistics {
   }[];
 }
 
-const formatFcfa = (amount: number) => `${Math.round(amount).toLocaleString("fr-FR")} FCFA`;
+const formatPHP = (amount: number) => `${Math.round(amount).toLocaleString("en-PH")} PHP`;
 
-const COUNTRY_FLAGS: Record<string, string> = {
-  CM: "🇨🇲", BF: "🇧🇫", TG: "🇹🇬", BJ: "🇧🇯", CI: "🇨🇮", CG: "🇨🇬",
-  TD: "🇹🇩", NE: "🇳🇪", CD: "🇨🇩", CF: "🇨🇫",
-};
+const COUNTRY_FLAGS: Record<string, string> = { PH: "🇵🇭" };
 
 const emptyForm = { ownerName: "", phone: "", paymentLink: "", paymentType: "phone" as "phone" | "link", operatorName: "", country: "", logoUrl: "", ussdCode: "", isActive: true };
 
@@ -78,50 +75,50 @@ export default function AdminPaymentNumbers() {
         ussdCode: form.paymentType === "phone" ? form.ussdCode.trim() : "",
         country: manualCountry ? manualCountryInput.toUpperCase().trim() : form.country,
       };
-      if (!payload.country) throw new Error("Veuillez sélectionner ou saisir un pays");
+      if (!payload.country) throw new Error("Select or enter a country.");
       if (editTarget) {
         const res = await apiRequest("PUT", `/api/admin/payment-numbers/${editTarget.id}`, payload);
-        if (!res.ok) { const d = await res.json(); throw new Error(d.message || "Erreur"); }
+        if (!res.ok) { const d = await res.json(); throw new Error(d.message || "Error"); }
         return res.json();
       } else {
         const res = await apiRequest("POST", "/api/admin/payment-numbers", payload);
-        if (!res.ok) { const d = await res.json(); throw new Error(d.message || "Erreur"); }
+        if (!res.ok) { const d = await res.json(); throw new Error(d.message || "Error"); }
         return res.json();
       }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/payment-numbers"] });
       queryClient.invalidateQueries({ queryKey: ["/api/payment-numbers"] });
-      toast({ title: editTarget ? "Numéro mis à jour" : "Numéro ajouté" });
+      toast({ title: editTarget ? "Number updated" : "Number added" });
       closeForm();
     },
-    onError: (e: any) => toast({ title: "Erreur", description: e.message, variant: "destructive" }),
+    onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
   });
 
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => {
       const res = await apiRequest("DELETE", `/api/admin/payment-numbers/${id}`, {});
-      if (!res.ok) { const d = await res.json(); throw new Error(d.message || "Erreur"); }
+      if (!res.ok) { const d = await res.json(); throw new Error(d.message || "Error"); }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/payment-numbers"] });
       queryClient.invalidateQueries({ queryKey: ["/api/payment-numbers"] });
-      toast({ title: "Numéro supprimé" });
+      toast({ title: "Number deleted" });
     },
-    onError: (e: any) => toast({ title: "Erreur", description: e.message, variant: "destructive" }),
+    onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
   });
 
   const toggleActiveMutation = useMutation({
     mutationFn: async ({ id, isActive }: { id: number; isActive: boolean }) => {
       const res = await apiRequest("PUT", `/api/admin/payment-numbers/${id}`, { isActive });
-      if (!res.ok) { const d = await res.json(); throw new Error(d.message || "Erreur"); }
+      if (!res.ok) { const d = await res.json(); throw new Error(d.message || "Error"); }
       return res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/payment-numbers"] });
       queryClient.invalidateQueries({ queryKey: ["/api/payment-numbers"] });
     },
-    onError: (e: any) => toast({ title: "Erreur", description: e.message, variant: "destructive" }),
+    onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
   });
 
   const openAdd = () => {
@@ -195,11 +192,11 @@ export default function AdminPaymentNumbers() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-sm text-muted-foreground">{numbers.length} numéro(s) configuré(s)</p>
+          <p className="text-sm text-muted-foreground">{numbers.length} number(s) configured</p>
         </div>
         <Button onClick={openAdd} data-testid="button-add-payment-number">
           <Plus className="w-4 h-4 mr-2" />
-          Ajouter un numéro
+          Add a number
         </Button>
       </div>
 
@@ -207,8 +204,8 @@ export default function AdminPaymentNumbers() {
         Array(3).fill(0).map((_, i) => <Skeleton key={i} className="h-20" />)
       ) : numbers.length === 0 ? (
         <EmptyState className="py-12">
-          <p>Aucun numéro configuré</p>
-          <p className="text-xs mt-1">Ajoutez des numéros pour que les utilisateurs puissent déposer</p>
+          <p>No payment numbers configured</p>
+          <p className="text-xs mt-1">Add a number so users can make deposits.</p>
         </EmptyState>
       ) : (
         Object.entries(grouped).map(([country, nums]) => (
@@ -234,7 +231,7 @@ export default function AdminPaymentNumbers() {
                         <div className="flex items-center gap-2">
                           <p className="font-bold text-foreground">{num.operatorName}</p>
                           <Badge variant={num.isActive ? "default" : "secondary"} className="text-xs">
-                            {num.isActive ? "Actif" : "Inactif"}
+                            {num.isActive ? "Active" : "Inactive"}
                           </Badge>
                         </div>
                         {num.paymentLink ? (
@@ -243,7 +240,7 @@ export default function AdminPaymentNumbers() {
                           </a>
                         ) : (
                           <p className="font-mono text-primary font-bold">
-                            <span className="mr-1 text-xs font-normal text-muted-foreground">Numéro du destinataire:</span>{num.phone}
+                            <span className="mr-1 text-xs font-normal text-muted-foreground">Recipient number:</span>{num.phone}
                           </p>
                         )}
                         <p className="text-sm text-muted-foreground">{num.ownerName}</p>
@@ -264,7 +261,7 @@ export default function AdminPaymentNumbers() {
                           <Edit className="w-4 h-4" />
                         </Button>
                         <Button size="icon" variant="ghost" className="text-destructive"
-                          onClick={() => { if (confirm("Supprimer ce numéro ?")) deleteMutation.mutate(num.id); }}
+                          onClick={() => { if (confirm("Delete this number?")) deleteMutation.mutate(num.id); }}
                           disabled={deleteMutation.isPending}
                           data-testid={`button-delete-${num.id}`}>
                           <Trash2 className="w-4 h-4" />
@@ -273,18 +270,18 @@ export default function AdminPaymentNumbers() {
                     </div>
                     <div className="mt-4 grid grid-cols-2 gap-2 border-t border-border pt-3">
                       <div className="rounded-md bg-muted/40 px-3 py-2">
-                        <p className="text-xs text-muted-foreground">Dépôts validés aujourd’hui</p>
+                        <p className="text-xs text-muted-foreground">Approved deposits today</p>
                         {statisticsLoading ? <Skeleton className="mt-2 h-4 w-24" /> : (
                           <p className="mt-1 text-sm font-semibold text-foreground">
-                            {formatFcfa(paymentStatistics.get(num.id)?.todayAmount ?? 0)}
+                            {formatPHP(paymentStatistics.get(num.id)?.todayAmount ?? 0)}
                           </p>
                         )}
                       </div>
                       <div className="rounded-md bg-muted/40 px-3 py-2">
-                        <p className="text-xs text-muted-foreground">Total dépôts validés</p>
+                        <p className="text-xs text-muted-foreground">Total approved deposits</p>
                         {statisticsLoading ? <Skeleton className="mt-2 h-4 w-24" /> : (
                           <p className="mt-1 text-sm font-semibold text-foreground">
-                            {formatFcfa(paymentStatistics.get(num.id)?.totalAmount ?? 0)}
+                            {formatPHP(paymentStatistics.get(num.id)?.totalAmount ?? 0)}
                           </p>
                         )}
                       </div>
@@ -301,9 +298,9 @@ export default function AdminPaymentNumbers() {
         <CardContent className="p-4">
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
-              <h3 className="font-semibold text-foreground">Retraits validés par bankier</h3>
+              <h3 className="font-semibold text-foreground">Withdrawals approved by bankers</h3>
               <p className="text-sm text-muted-foreground">
-                Totaux cumulés et montants validés aujourd’hui
+                Cumulative totals and amounts approved today
               </p>
             </div>
             {statistics?.bankers && (
@@ -330,15 +327,15 @@ export default function AdminPaymentNumbers() {
                   </div>
                   <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                     <div className="rounded-md bg-muted/40 px-3 py-2">
-                      <p className="text-xs text-muted-foreground">Total des retraits validés</p>
+                      <p className="text-xs text-muted-foreground">Total approved withdrawals</p>
                       <p className="mt-1 text-sm font-semibold text-foreground">
-                        {formatFcfa(banker.totalWithdrawals)}
+                        {formatPHP(banker.totalWithdrawals)}
                       </p>
                     </div>
                     <div className="rounded-md bg-muted/40 px-3 py-2">
-                      <p className="text-xs text-muted-foreground">Retraits validés aujourd’hui</p>
+                      <p className="text-xs text-muted-foreground">Approved withdrawals today</p>
                       <p className="mt-1 text-sm font-semibold text-foreground">
-                        {formatFcfa(banker.todayWithdrawals)}
+                        {formatPHP(banker.todayWithdrawals)}
                       </p>
                     </div>
                   </div>
@@ -347,7 +344,7 @@ export default function AdminPaymentNumbers() {
             </div>
           ) : (
             <EmptyState size="compact" className="py-4 text-sm text-muted-foreground">
-              Aucun bankier n’est enregistré.
+              No bankers are registered.
             </EmptyState>
           )}
         </CardContent>
@@ -356,7 +353,7 @@ export default function AdminPaymentNumbers() {
       <Dialog open={showForm} onOpenChange={closeForm}>
         <DialogContent className="max-h-[min(85dvh,42rem)] max-w-md overflow-y-auto overscroll-contain gap-3 p-4 sm:p-5">
           <DialogHeader>
-            <DialogTitle>{editTarget ? "Modifier le numéro" : "Ajouter un numéro de paiement"}</DialogTitle>
+            <DialogTitle>{editTarget ? "Edit number" : "Add payment number"}</DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
             <div>
@@ -407,7 +404,7 @@ export default function AdminPaymentNumbers() {
               )}
             </div>
             <div>
-              <label className="text-sm font-medium">Opérateur</label>
+              <label className="text-sm font-medium">Operator</label>
               {operatorOptions.length > 0 && !customOperator ? (
                 <select
                   value={form.operatorName}
@@ -422,9 +419,9 @@ export default function AdminPaymentNumbers() {
                   className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background text-foreground mt-1"
                   data-testid="select-operator"
                 >
-                  <option value="">-- Choisir un opérateur --</option>
+                  <option value="">-- Select an operator --</option>
                   {operatorOptions.map(operator => <option key={operator} value={operator}>{operator}</option>)}
-                  <option value="__custom__">✏️ Saisir un autre opérateur...</option>
+                  <option value="__custom__">Enter another operator...</option>
                 </select>
               ) : (
                 <div className="flex gap-2 mt-1">
@@ -446,13 +443,13 @@ export default function AdminPaymentNumbers() {
                 className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background text-foreground mt-1"
                 data-testid="select-payment-type"
               >
-                <option value="phone">Numéro Mobile Money</option>
+                <option value="phone">Mobile Money number</option>
                 <option value="link">Lien de paiement</option>
               </select>
             </div>
             <div>
               {form.paymentType === "phone" ? (
-              <label className="text-sm font-medium">Numéro du destinataire</label>
+              <label className="text-sm font-medium">Recipient number</label>
               ) : (
                 <label className="text-sm font-medium">Lien de paiement</label>
               )}
@@ -460,7 +457,7 @@ export default function AdminPaymentNumbers() {
                 <div>
                   <Input value={form.phone} onChange={(e) => setForm(f => ({ ...f, phone: e.target.value }))}
                     placeholder="Ex: 1442213 ou +23599000000" className="mt-1" data-testid="input-phone" />
-                  <p className="mt-1 text-xs text-muted-foreground">Le client doit envoyer l’argent à ce numéro.</p>
+                  <p className="mt-1 text-xs text-muted-foreground">The customer must send the payment to this number.</p>
                 </div>
               ) : (
                 <Input value={form.paymentLink} onChange={(e) => setForm(f => ({ ...f, paymentLink: e.target.value }))}
@@ -468,7 +465,7 @@ export default function AdminPaymentNumbers() {
               )}
             </div>
             <div>
-              <label className="text-sm font-medium">Nom du propriétaire</label>
+              <label className="text-sm font-medium">Account holder name</label>
               <Input value={form.ownerName} onChange={(e) => setForm(f => ({ ...f, ownerName: e.target.value }))}
                 placeholder="Ex: Jean Dupont" className="mt-1" data-testid="input-owner-name" />
             </div>
@@ -478,13 +475,13 @@ export default function AdminPaymentNumbers() {
                 <Input
                   value={form.ussdCode}
                   onChange={(e) => setForm(f => ({ ...f, ussdCode: e.target.value }))}
-                  placeholder="Ex. *145*5*{montant}*1442213#"
+                  placeholder="Example: *145*5*{amount}*1442213#"
                   maxLength={200}
                   className="mt-1 font-mono"
                   data-testid="input-ussd-code"
                 />
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Utilisez {"{montant}"} pour insérer automatiquement le montant choisi par l’utilisateur.
+                  Use {"{amount}"} to insert the amount selected by the user.
                 </p>
               </div>
             )}
@@ -508,7 +505,7 @@ export default function AdminPaymentNumbers() {
                 disabled={saveMutation.isPending || !form.ownerName || !form.operatorName || (form.paymentType === "phone" ? !form.phone : !form.paymentLink) || (!manualCountry && !form.country) || (manualCountry && !manualCountryInput.trim())}
                 data-testid="button-save-payment-number"
               >
-                {saveMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : (editTarget ? "Modifier" : "Ajouter")}
+                {saveMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : (editTarget ? "Update" : "Add")}
               </Button>
             </div>
           </div>

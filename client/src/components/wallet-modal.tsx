@@ -18,8 +18,8 @@ import type { WithdrawalWallet } from "@shared/schema";
 import EmptyState from "@/components/empty-state";
 
 const walletSchema = z.object({
-  accountName: z.string().min(2, "Nom du compte requis"),
-  accountNumber: z.string().min(8, "Numéro requis"),
+  accountName: z.string().min(2, "Account name is required"),
+  accountNumber: z.string().min(8, "Account number is required"),
   paymentMethod: z.string().min(2, "Moyen de paiement requis"),
 });
 
@@ -57,18 +57,18 @@ export default function WalletModal({ open, onClose }: WalletModalProps) {
       });
       if (!response.ok) {
         const result = await response.json();
-        throw new Error(result.message || "Erreur");
+        throw new Error(result.message || "Error");
       }
       return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/wallets"] });
-      toast({ title: "Portefeuille ajouté!" });
+      toast({ title: "Wallet added" });
       form.reset();
       setShowForm(false);
     },
     onError: (error: any) => {
-      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+      toast({ title: "Error", description: error.message, variant: "destructive" });
     },
   });
 
@@ -77,16 +77,16 @@ export default function WalletModal({ open, onClose }: WalletModalProps) {
       const response = await apiRequest("DELETE", `/api/wallets/${walletId}`, {});
       if (!response.ok) {
         const result = await response.json();
-        throw new Error(result.message || "Erreur");
+        throw new Error(result.message || "Error");
       }
       return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/wallets"] });
-      toast({ title: "Portefeuille supprimé!" });
+      toast({ title: "Wallet removed" });
     },
     onError: (error: any) => {
-      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+      toast({ title: "Error", description: error.message, variant: "destructive" });
     },
   });
 
@@ -95,16 +95,16 @@ export default function WalletModal({ open, onClose }: WalletModalProps) {
       const response = await apiRequest("PATCH", `/api/wallets/${walletId}/default`, {});
       if (!response.ok) {
         const result = await response.json();
-        throw new Error(result.message || "Erreur");
+        throw new Error(result.message || "Error");
       }
       return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/wallets"] });
-      toast({ title: "Portefeuille par défaut mis à jour!" });
+      toast({ title: "Default wallet updated" });
     },
     onError: (error: any) => {
-      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+      toast({ title: "Error", description: error.message, variant: "destructive" });
     },
   });
 
@@ -162,7 +162,7 @@ export default function WalletModal({ open, onClose }: WalletModalProps) {
                   </div>
                   {wallet.isDefault && (
                     <div className="mt-2">
-                      <span className="text-xs bg-primary/20 text-primary px-2 py-1 rounded">Par défaut</span>
+                      <span className="text-xs bg-primary/20 text-primary px-2 py-1 rounded">Default</span>
                     </div>
                   )}
                 </CardContent>
@@ -170,7 +170,7 @@ export default function WalletModal({ open, onClose }: WalletModalProps) {
             ))
           ) : !showForm ? (
              <EmptyState className="text-center py-8">
-              <p className="text-muted-foreground mb-4">Aucun portefeuille enregistré</p>
+              <p className="text-muted-foreground mb-4">No wallet saved</p>
              </EmptyState>
           ) : null}
 
@@ -184,7 +184,7 @@ export default function WalletModal({ open, onClose }: WalletModalProps) {
                     <FormItem>
                       <FormLabel>Nom du compte</FormLabel>
                       <FormControl>
-                        <Input {...field} placeholder="Votre nom complet" data-testid="input-wallet-name" />
+                        <Input {...field} placeholder="Your full name" data-testid="input-wallet-name" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -196,9 +196,9 @@ export default function WalletModal({ open, onClose }: WalletModalProps) {
                   name="accountNumber"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Numéro</FormLabel>
+                      <FormLabel>Account number</FormLabel>
                       <FormControl>
-                        <Input {...field} type="tel" placeholder="Votre numéro" data-testid="input-wallet-number" />
+                        <Input {...field} type="tel" placeholder="Your number" data-testid="input-wallet-number" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -214,7 +214,7 @@ export default function WalletModal({ open, onClose }: WalletModalProps) {
                       <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
                           <SelectTrigger data-testid="select-wallet-method">
-                            <SelectValue placeholder="Choisir" />
+                            <SelectValue placeholder="Select" />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
@@ -235,7 +235,7 @@ export default function WalletModal({ open, onClose }: WalletModalProps) {
                     Annuler
                   </Button>
                   <Button type="submit" className="flex-1" disabled={addMutation.isPending}>
-                    {addMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Ajouter"}
+                    {addMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Add"}
                   </Button>
                 </div>
               </form>

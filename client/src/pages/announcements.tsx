@@ -7,7 +7,7 @@ import type { AnnouncementPost } from "@shared/announcements";
 import "./announcements.css";
 
 function formatDate(value: string) {
-  return new Date(value).toLocaleString("fr-FR", {
+  return new Date(value).toLocaleString("en-PH", {
     day: "2-digit",
     month: "long",
     year: "numeric",
@@ -35,7 +35,7 @@ export default function AnnouncementsPage() {
           type="button"
           className="announcements-back"
           onClick={() => navigate("/account")}
-          aria-label="Retour au compte"
+          aria-label="Back to account"
           data-testid="button-back-announcements"
         >
           <ChevronLeft aria-hidden="true" size={25} strokeWidth={2.5} />
@@ -46,13 +46,13 @@ export default function AnnouncementsPage() {
 
       <section className="announcements-content" aria-label="Annonces">
         {isLoading ? (
-          <div className="announcements-status" role="status" aria-label="Chargement des annonces">
+          <div className="announcements-status" role="status" aria-label="Loading announcements">
             <Loader2 className="h-8 w-8 animate-spin text-[#16845b]" />
           </div>
         ) : isError ? (
           <div className="announcements-status announcements-status--message" role="alert">
             <p>Impossible de charger les annonces.</p>
-            <Button variant="outline" onClick={() => void refetch()}>Réessayer</Button>
+            <Button variant="outline" onClick={() => void refetch()}>Try again</Button>
           </div>
         ) : announcements.length === 0 ? (
           <EmptyState className="announcements-empty" fixedPage>

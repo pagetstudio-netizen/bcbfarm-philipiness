@@ -3,38 +3,38 @@ import { useLocation } from "wouter";
 const navItems = [
   {
     path: "/",
-    label: "Accueil",
+    label: "Home",
     icon: "/bcb-farm-icons/nav-home.png",
     activeIcon: "/bcb-farm-icons/nav-home-active.png",
-    testId: "nav-accueil",
+    testId: "nav-home",
   },
   {
     path: "/orders",
-    label: "Commande",
+    label: "Products",
     icon: "/bcb-farm-icons/nav-orders.png",
     activeIcon: "/bcb-farm-icons/nav-orders-active.png",
-    testId: "nav-commande",
+    testId: "nav-products",
   },
   {
     path: "/checkin",
-    label: "Jeu",
+    label: "Play",
     icon: "/bcb-farm-icons/nav-game.png",
-    testId: "nav-jeu",
+    testId: "nav-play",
     isGame: true,
   },
   {
     path: "/team",
-    label: "Partage",
+    label: "Share",
     icon: "/bcb-farm-icons/nav-share.png",
     activeIcon: "/bcb-farm-icons/nav-share-active.png",
-    testId: "nav-partage",
+    testId: "nav-share",
   },
   {
     path: "/account",
-    label: "Compte",
+    label: "Account",
     icon: "/bcb-farm-icons/nav-account.png",
     activeIcon: "/bcb-farm-icons/nav-account-active.png",
-    testId: "nav-compte",
+    testId: "nav-account",
   },
 ];
 
@@ -48,7 +48,7 @@ export default function BottomNav() {
   return (
     <nav
       className="fixed bottom-0 left-0 right-0 z-50 border-t border-[#e1e8e2] rounded-t-[18px] bg-white/95 text-[#17845B] shadow-[0_-5px_18px_rgba(26,71,45,.08)] backdrop-blur"
-      aria-label="Navigation principale"
+      aria-label="Main navigation"
       style={{
         paddingBottom: "env(safe-area-inset-bottom, 0px)",
       }}

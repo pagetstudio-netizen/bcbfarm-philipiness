@@ -18,28 +18,28 @@ export default function AdminBlockedIps() {
   const addMutation = useMutation({
     mutationFn: async () => {
       const response = await apiRequest("POST", "/api/admin/blocked-ips", { ip: ip.trim() });
-      if (!response.ok) throw new Error((await response.json()).message || "Impossible de bloquer cette IP");
+      if (!response.ok) throw new Error((await response.json()).message || "Could not block this IP.");
       return response.json();
     },
     onSuccess: () => {
       setIp("");
       queryClient.invalidateQueries({ queryKey: ["/api/admin/blocked-ips"] });
-      toast({ title: "IP bloquée" });
+      toast({ title: "IP blocked" });
     },
-    onError: (error: Error) => toast({ title: "Erreur", description: error.message, variant: "destructive" }),
+    onError: (error: Error) => toast({ title: "Error", description: error.message, variant: "destructive" }),
   });
 
   const unblockMutation = useMutation({
     mutationFn: async (value: string) => {
       const response = await apiRequest("DELETE", `/api/admin/blocked-ips/${encodeURIComponent(value)}`);
-      if (!response.ok) throw new Error((await response.json()).message || "Impossible de débloquer cette IP");
+      if (!response.ok) throw new Error((await response.json()).message || "Could not unblock this IP.");
       return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/blocked-ips"] });
-      toast({ title: "IP débloquée" });
+      toast({ title: "IP unblocked" });
     },
-    onError: (error: Error) => toast({ title: "Erreur", description: error.message, variant: "destructive" }),
+    onError: (error: Error) => toast({ title: "Error", description: error.message, variant: "destructive" }),
   });
 
   return (
@@ -65,12 +65,12 @@ export default function AdminBlockedIps() {
           </Button>
         </form>
         <p className="text-xs text-muted-foreground">
-          Une adresse bloquée ne pourra plus accéder à l’application. Vérifie ton adresse avant de la bloquer.
+          A blocked address will no longer be able to access the app. Verify the address before blocking it.
         </p>
         {isLoading ? (
           <Loader2 className="h-5 w-5 animate-spin" />
         ) : blockedIps.length === 0 ? (
-          <EmptyState size="compact">Aucune adresse IP bloquée.</EmptyState>
+          <EmptyState size="compact">No IP addresses are blocked.</EmptyState>
         ) : (
           <div className="space-y-2">
             {blockedIps.map((value) => (
@@ -84,7 +84,7 @@ export default function AdminBlockedIps() {
                   disabled={unblockMutation.isPending}
                 >
                   <Trash2 className="mr-1 h-4 w-4" />
-                  Débloquer
+                  Unblock
                 </Button>
               </div>
             ))}

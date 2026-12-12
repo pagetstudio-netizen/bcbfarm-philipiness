@@ -7,7 +7,7 @@ import {
 } from "@shared/home-popup-content";
 import { INVITATION_TASK_DEFAULTS, INVITATION_TASK_KEY_PREFIX } from "./invitation-tasks";
 import bcrypt from "bcrypt";
-import { and, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { hashAdminPin, isBcryptHash, verifyAdminPin, verifyPassword } from "./password-utils";
 import {
   mayProvisionExistingAdmin,
@@ -147,7 +147,7 @@ export async function seed() {
         await db.insert(users).values({
           fullName: "Super Admin",
           phone: adminPhone,
-          country: "TG",
+          country: "PH",
           password: hashedPassword,
           referralCode: "ADMIN1",
           balance: "0",
@@ -161,7 +161,7 @@ export async function seed() {
     } else if (!mayProvisionExistingAdmin(existingAdmin[0])) {
       console.warn("ADMIN_PHONE matches a non-admin account; startup left its role and credentials unchanged.");
     } else {
-      const updateData: any = { country: "TG" };
+      const updateData: any = { country: "PH" };
       let adminPasswordChanged = false;
       let adminPinChanged = false;
       if (adminPassword) {
@@ -206,57 +206,102 @@ export async function seed() {
       .where(and(eq(users.id, account.id), eq(users.adminPin, account.adminPin)));
   }
 
-  // Seed countries only on first install — never overwrite admin changes
+  // Seed the Philippines as the only public country on a fresh install.
   const existingCountries = await db.select().from(countries);
   if (existingCountries.length === 0) {
-    const defaultCountries = [
-      {
-        code: "TG",
-        name: "Togo",
-        currency: "XOF",
-        phonePrefix: "228",
-        operators: JSON.stringify(["Togocel", "Moov Africa Togo"]),
-        isActive: true,
-      },
-      {
-        code: "CM",
-        name: "Cameroun",
-        currency: "XAF",
-        phonePrefix: "237",
-        operators: JSON.stringify(["Orange Cameroun", "MTN Cameroun"]),
-        isActive: true,
-      },
-      {
-        code: "BF",
-        name: "Burkina Faso",
-        currency: "XOF",
-        phonePrefix: "226",
-        operators: JSON.stringify(["Orange Burkina", "Moov Africa Burkina"]),
-        isActive: true,
-      },
-      {
-        code: "NE",
-        name: "Niger",
-        currency: "XOF",
-        phonePrefix: "227",
-        operators: JSON.stringify(["NITA TRANSFERT", "AMANA TRANSFERT"]),
-        isActive: true,
-      },
-      {
-        code: "BJ",
-        name: "Benin",
-        currency: "XOF",
-        phonePrefix: "229",
-        operators: JSON.stringify(["MTN Benin", "Moov Africa Benin"]),
-        isActive: true,
-      },
-    ];
-    for (const countryData of defaultCountries) {
-      await db.insert(countries).values(countryData);
-      console.log(`Country added: ${countryData.name}`);
-    }
+    await db.insert(countries).values({
+      code: "PH",
+      name: "Philippines",
+      currency: "PHP",
+      phonePrefix: "63",
+      operators: "[]",
+      isActive: true,
+    });
+    console.log("Country added: Philippines");
   } else {
     console.log(`Countries skipped — ${existingCountries.length} existing countries preserved`);
+  }
+
+  // One-time country launch migration: keep historical country/account records,
+  // but expose only the Philippines and PHP to new app flows.
+  const philippinesMigrationKey = "philippinesLaunchV2";
+  const philippinesMigration = await db.select({ key: platformSettings.key })
+    .from(platformSettings)
+    .where(eq(platformSettings.key, philippinesMigrationKey))
+    .limit(1);
+  if (philippinesMigration.length === 0) {
+    await db.transaction(async (tx) => {
+      const [philippines] = await tx.select({ id: countries.id })
+        .from(countries)
+        .where(eq(countries.code, "PH"))
+        .limit(1);
+      if (philippines) {
+        await tx.update(countries)
+          .set({
+            name: "Philippines",
+            currency: "PHP",
+            phonePrefix: "63",
+            isActive: true,
+          })
+          .where(eq(countries.id, philippines.id));
+      } else {
+        await tx.insert(countries).values({
+          code: "PH",
+          name: "Philippines",
+          currency: "PHP",
+          phonePrefix: "63",
+          operators: "[]",
+          isActive: true,
+        });
+      }
+      await tx.update(countries)
+        .set({ isActive: false })
+        .where(sql`upper(${countries.code}) <> 'PH'`);
+      await tx.update(users)
+        .set({ country: "PH" })
+        .where(sql`upper(${users.country}) <> 'PH'`);
+
+      const migratedDefaults = [
+        { key: "signupBonus", oldValue: "200", value: "20" },
+        { key: "signupBonus", oldValue: "500", value: "20" },
+        { key: "minWithdrawal", oldValue: "1000", value: "30" },
+        { key: "minWithdrawal", oldValue: "1200", value: "30" },
+        { key: "minWithdrawal", oldValue: "1500", value: "30" },
+        { key: "withdrawalFees", oldValue: "15", value: "0" },
+        { key: "withdrawalFees", oldValue: "18", value: "0" },
+        { key: "withdrawalStartHour", oldValue: "8", value: "9" },
+        { key: "ashtechEnabled", oldValue: "true", value: "false" },
+        { key: "ashtechCountries", oldValue: "BF,TG,CM,BJ", value: "" },
+        { key: "ppayprosPayinCountries", oldValue: "BJ", value: "" },
+        { key: "supportLabel", oldValue: "Service client", value: "Customer support" },
+        { key: "support2Label", oldValue: "Service client 2", value: "Customer support 2" },
+        { key: "channelLabel", oldValue: "Chaîne officielle", value: "Official channel" },
+        { key: "groupLabel", oldValue: "Groupe de discussion", value: "Discussion group" },
+        {
+          key: "noticeText",
+          oldValue: "Scotgold Resources Ltd. explore des projets aurifères en Écosse, dont la mine de Cononish dans les Highlands.",
+          value: "Scotgold Resources Ltd. explores gold projects in Scotland, including the Cononish mine in the Highlands.",
+        },
+      ];
+      for (const setting of migratedDefaults) {
+        await tx.update(platformSettings)
+          .set({ value: setting.value })
+          .where(and(
+            eq(platformSettings.key, setting.key),
+            eq(platformSettings.value, setting.oldValue),
+          ));
+      }
+      await tx.update(platformSettings)
+        .set({ value: "Asia/Manila" })
+        .where(and(
+          eq(platformSettings.key, "withdrawalTimezone"),
+          eq(platformSettings.value, "Africa/Ndjamena"),
+        ));
+      await tx.insert(platformSettings)
+        .values({ key: philippinesMigrationKey, value: "1" })
+        .onConflictDoNothing();
+    });
+    console.log("Philippines defaults applied; historical country and transaction records preserved");
   }
 
   // One-time migration: replace old invitation tiers while preserving claimed-task history.
@@ -303,14 +348,30 @@ export async function seed() {
     console.log("Invitation task tiers migrated to the five requested milestones");
   }
 
-  // Check if payment channels exist
-  const existingChannels = await db.select().from(paymentChannels);
-  if (existingChannels.length === 0) {
-    await db.insert(paymentChannels).values([
-      { name: "LeekPay", redirectUrl: "https://leekpay.com/pay", isApi: false },
-      { name: "FedaPay", redirectUrl: "https://fedapay.com/payment", isApi: false },
-    ]);
-    console.log("Payment channels seeded");
+  // Retire only the old demo payment links. Do not invent a Philippine payment provider.
+  const paymentSetupMigrationKey = "philippinesPaymentSetupV1";
+  const paymentSetupMigration = await db.select({ key: platformSettings.key })
+    .from(platformSettings)
+    .where(eq(platformSettings.key, paymentSetupMigrationKey))
+    .limit(1);
+  if (paymentSetupMigration.length === 0) {
+    await db.transaction(async (tx) => {
+      await tx.update(paymentChannels)
+        .set({ isActive: false })
+        .where(or(
+          and(
+            eq(paymentChannels.name, "LeekPay"),
+            eq(paymentChannels.redirectUrl, "https://leekpay.com/pay"),
+          ),
+          and(
+            eq(paymentChannels.name, "FedaPay"),
+            eq(paymentChannels.redirectUrl, "https://fedapay.com/payment"),
+          ),
+        ));
+      await tx.insert(platformSettings)
+        .values({ key: paymentSetupMigrationKey, value: "1" })
+        .onConflictDoNothing();
+    });
   }
 
   // Check if settings exist - apply new values for new keys or update existing
@@ -318,32 +379,33 @@ export async function seed() {
   const requiredSettings = [
     { key: "supportLink", value: "https://t.me/sybotx" },
     { key: "supportType", value: "telegram" },
-    { key: "supportLabel", value: "Service client" },
+    { key: "supportLabel", value: "Customer support" },
     { key: "support2Link", value: "https://t.me/sybotx" },
     { key: "support2Type", value: "telegram" },
-    { key: "support2Label", value: "Service client 2" },
+    { key: "support2Label", value: "Customer support 2" },
     { key: "channelLink", value: "https://t.me/sybotx" },
     { key: "channelType", value: "telegram" },
-    { key: "channelLabel", value: "Chaîne officielle" },
+    { key: "channelLabel", value: "Official channel" },
     { key: "groupLink", value: "https://t.me/sybotx" },
     { key: "groupType", value: "telegram" },
-    { key: "groupLabel", value: "Groupe de discussion" },
+    { key: "groupLabel", value: "Discussion group" },
     { key: "popupButtonLabel", value: DEFAULT_HOME_POPUP_BUTTON_LABEL },
-    { key: "noticeText", value: "Scotgold Resources Ltd. explore des projets aurifères en Écosse, dont la mine de Cononish dans les Highlands." },
+    { key: "noticeText", value: "Scotgold Resources Ltd. explores gold projects in Scotland, including the Cononish mine in the Highlands." },
     { key: "supportEnabled", value: "true" },
     { key: "support2Enabled", value: "true" },
     { key: "channelEnabled", value: "true" },
     { key: "groupEnabled", value: "true" },
     { key: "minDeposit", value: "3000" },
-    { key: "minWithdrawal", value: "1500" },
-    { key: "withdrawalFees", value: "18" },
+    { key: "minWithdrawal", value: "30" },
+    { key: "withdrawalFees", value: "0" },
     { key: "withdrawalStartHour", value: "9" },
     { key: "withdrawalEndHour", value: "17" },
     { key: "maxWithdrawalsPerDay", value: "1" },
     { key: "level1Commission", value: "25" },
     { key: "level2Commission", value: "3" },
     { key: "level3Commission", value: "2" },
-    { key: "signupBonus", value: "500" },
+    { key: "signupBonus", value: "20" },
+    { key: "withdrawalTimezone", value: "Asia/Manila" },
     { key: "omnipayEnabled", value: "false" },
     { key: "omnipayChannelName", value: "OmniPay" },
     { key: "omnipayCallbackKey", value: "" },
@@ -354,11 +416,11 @@ export async function seed() {
     { key: "westpayChannelName", value: "WestPay" },
     { key: "westpayCountries", value: "" },
     { key: "westpayWebhookSecret", value: "" },
-    { key: "ashtechEnabled", value: "true" },
+    { key: "ashtechEnabled", value: "false" },
     { key: "ashtechChannelName", value: "AshtechPay" },
-    { key: "ashtechCountries", value: "BF,TG,CM,BJ" },
+    { key: "ashtechCountries", value: "" },
     { key: "ashtechWebhookSecret", value: "" },
-    { key: "ppayprosPayinCountries", value: "BJ" },
+    { key: "ppayprosPayinCountries", value: "" },
     { key: "ppayprosPayinCiConfirmed", value: "false" },
     { key: "ppayprosPayoutCiConfirmed", value: "false" },
     { key: "inpayEnabled", value: "false" },

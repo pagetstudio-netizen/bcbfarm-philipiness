@@ -55,7 +55,7 @@ export default function AccountPage() {
       const response = await apiRequest("POST", "/api/admin/verify-pin", { pin });
       if (!response.ok) {
         const data = await response.json();
-        throw new Error(data.message || "Code PIN incorrect");
+        throw new Error(data.message || "Incorrect PIN");
       }
       return response.json();
     },
@@ -71,14 +71,14 @@ export default function AccountPage() {
 
   const formatFcfa = (value: string | number | null | undefined) => {
     const amount = Number(value || 0);
-    return `${new Intl.NumberFormat("fr-FR", {
+    return `${new Intl.NumberFormat("en-PH", {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
-    }).format(Number.isFinite(amount) ? amount : 0)} FCFA`;
+    }).format(Number.isFinite(amount) ? amount : 0)} PHP`;
   };
 
   const showComingSoon = (feature: string) => {
-    toast({ title: "Bientôt disponible", description: `${feature} sera bientôt disponible.` });
+    toast({ title: "Coming soon", description: `${feature} will be available soon.` });
   };
 
   const handleLogout = async () => {
@@ -87,8 +87,8 @@ export default function AccountPage() {
       navigate("/login");
     } catch {
       toast({
-        title: "Déconnexion impossible",
-        description: "Veuillez réessayer dans un instant.",
+        title: "Could not log out",
+        description: "Please try again in a moment.",
         variant: "destructive",
       });
     }
@@ -116,8 +116,8 @@ export default function AccountPage() {
     })._installPrompt;
     if (!installPrompt) {
       toast({
-        title: "Installation indisponible",
-        description: "Ouvrez ce site dans un navigateur compatible pour l’installer.",
+        title: "Installation unavailable",
+        description: "Open this site in a compatible browser to install it.",
       });
       return;
     }
@@ -126,8 +126,8 @@ export default function AccountPage() {
       await installPrompt.userChoice;
     } catch {
       toast({
-        title: "Installation non disponible",
-        description: "Vous pourrez réessayer depuis le menu de votre navigateur.",
+        title: "Installation unavailable",
+        description: "You can try again from your browser menu.",
       });
     } finally {
       (window as Window & { _installPrompt?: BeforeInstallPromptEvent | null })._installPrompt = null;
@@ -142,17 +142,17 @@ export default function AccountPage() {
   };
 
   const accountActions: AccountAction[] = [
-    { label: "Annonce", icon: "/account-icons/announcement.png", onSelect: () => navigate("/announcements") },
-    { label: "Informations personnelles", icon: "/account-icons/wallet.png", onSelect: () => navigate("/personal-info") },
-    { label: "Relevé du solde", icon: "/account-icons/record.png", onSelect: () => navigate("/history") },
-    { label: "Historique des dépôts", icon: "/account-icons/cards.png", onSelect: () => navigate("/deposit-history") },
-    { label: "Historique des retraits", icon: "/account-icons/income.png", onSelect: () => navigate("/withdrawal-history") },
-    { label: "Mon équipe", icon: "/account-icons/team-new.png", onSelect: () => navigate("/my-team") },
-    { label: "Compte de retrait", icon: "/account-icons/bank-new.png", onSelect: () => navigate("/wallet") },
-    { label: "Mes commandes", icon: "/account-icons/cards.png", onSelect: () => navigate("/orders") },
-    { label: "Changer le mot de passe", icon: "/account-icons/record.png", onSelect: () => navigate("/change-password") },
-    { label: "Profil de l’entreprise", icon: "/account-icons/bank-new.png", onSelect: () => navigate("/about") },
-    { label: "Service client", icon: "/account-icons/service-online.png", onSelect: () => navigate("/service"), greenIcon: true },
+    { label: "Announcements", icon: "/account-icons/announcement.png", onSelect: () => navigate("/announcements") },
+    { label: "Personal information", icon: "/account-icons/wallet.png", onSelect: () => navigate("/personal-info") },
+    { label: "Balance history", icon: "/account-icons/record.png", onSelect: () => navigate("/history") },
+    { label: "Deposit history", icon: "/account-icons/cards.png", onSelect: () => navigate("/deposit-history") },
+    { label: "Withdrawal history", icon: "/account-icons/income.png", onSelect: () => navigate("/withdrawal-history") },
+    { label: "My team", icon: "/account-icons/team-new.png", onSelect: () => navigate("/my-team") },
+    { label: "Withdrawal account", icon: "/account-icons/bank-new.png", onSelect: () => navigate("/wallet") },
+    { label: "My orders", icon: "/account-icons/cards.png", onSelect: () => navigate("/orders") },
+    { label: "Change password", icon: "/account-icons/record.png", onSelect: () => navigate("/change-password") },
+    { label: "Company profile", icon: "/account-icons/bank-new.png", onSelect: () => navigate("/about") },
+    { label: "Customer support", icon: "/account-icons/service-online.png", onSelect: () => navigate("/service"), greenIcon: true },
   ];
 
   const memberCode = user.referralCode || "—";
@@ -166,7 +166,7 @@ export default function AccountPage() {
       <div className="account-shell">
         <header className="account-identity">
           <div className="account-identity-copy">
-            <h1>Mon compte</h1>
+            <h1>My account</h1>
             <p className="account-phone">{user.phone}</p>
             <p className="account-member-id"><span>ID :</span> {memberCode}</p>
           </div>
@@ -174,49 +174,49 @@ export default function AccountPage() {
             type="button"
             className={`account-logo${user.isAdmin || user.isBanker ? " is-admin-access" : ""}`}
             onClick={user.isAdmin || user.isBanker ? handleRolePanelClick : undefined}
-            aria-label={user.isBanker ? "Accéder à l’espace banquier" : user.isAdmin ? "Accéder à l’administration" : "BCB Farm"}
+            aria-label={user.isBanker ? "Open banker workspace" : user.isAdmin ? "Open administration" : "BCB Farm"}
             tabIndex={user.isAdmin || user.isBanker ? 0 : -1}
           >
             <img src="/bcb-farm-logo.png" alt="" />
           </button>
         </header>
 
-        <section className="account-balance-overview" aria-label="Résumé du compte">
+        <section className="account-balance-overview" aria-label="Account summary">
           <div className="account-balance-stat account-balance-main">
-            <span>Solde du compte</span>
+            <span>Account balance</span>
             <strong>{formatFcfa(user.balance)}</strong>
           </div>
           <div className="account-balance-stat">
-            <span>Revenus de la ferme</span>
+            <span>Product earnings</span>
             <strong>{formatFcfa(user.totalEarnings)}</strong>
           </div>
           <div className="account-balance-stat">
-            <span>Revenus des commissions</span>
-            <strong aria-label={commissionsLoading ? "Chargement des commissions" : commissionsError ? "Commissions indisponibles" : undefined}>
+            <span>Referral commissions</span>
+            <strong aria-label={commissionsLoading ? "Loading commissions" : commissionsError ? "Commissions unavailable" : undefined}>
               {commissionsLoading || commissionsError ? "—" : commissionAmount}
             </strong>
           </div>
         </section>
 
         <section className="account-transactions" aria-labelledby="account-transactions-title">
-          <h2 id="account-transactions-title">Dépôt et retrait</h2>
+          <h2 id="account-transactions-title">Deposits and withdrawals</h2>
           <div className="account-transaction-actions">
-            <button type="button" onClick={() => navigate("/deposit")} aria-label="Effectuer un dépôt">
+            <button type="button" onClick={() => navigate("/deposit")} aria-label="Make a deposit">
               <span className="account-transaction-icon"><img src="/account-icons/deposit-action.png" alt="" /></span>
-              <span>Paiement</span>
+              <span>Deposit</span>
             </button>
-            <button type="button" onClick={() => navigate("/withdrawal")} aria-label="Effectuer un retrait">
+            <button type="button" onClick={() => navigate("/withdrawal")} aria-label="Make a withdrawal">
               <span className="account-transaction-icon is-withdrawal"><img src="/account-icons/withdraw-action.png" alt="" /></span>
-              <span>Retirer</span>
+              <span>Withdraw</span>
             </button>
           </div>
         </section>
 
-        <a className="account-promo" href="/orders" aria-label="Voir les offres BCB Farm">
-          <img src="/bcb-farm-home/banner-poultry.jpg" alt="Élevage de volailles BCB Farm" />
+        <a className="account-promo" href="/orders" aria-label="View BCB Farm offers">
+          <img src="/bcb-farm-home/banner-poultry.jpg" alt="BCB Farm poultry farming" />
         </a>
 
-        <section className="account-management" aria-label="Gestion du compte">
+        <section className="account-management" aria-label="Account management">
           {accountActions.map(({ label, icon, onSelect, badge, greenIcon }, index) => (
             <button
               className="account-management-item"
@@ -235,12 +235,12 @@ export default function AccountPage() {
           ))}
         </section>
 
-        <section className="account-more" aria-label="Autres options">
+        <section className="account-more" aria-label="More options">
           <button type="button" onClick={() => void handleInstall()}>
-            <img src="/account-icons/robot.png" alt="" aria-hidden="true" /><span>Télécharger l’application</span><ChevronRight aria-hidden="true" />
+            <img src="/account-icons/robot.png" alt="" aria-hidden="true" /><span>Install the app</span><ChevronRight aria-hidden="true" />
           </button>
           <button type="button" onClick={() => void handleLogout()}>
-            <img src="/account-icons/logout.png" alt="" aria-hidden="true" /><span>Se déconnecter</span><ChevronRight aria-hidden="true" />
+            <img src="/account-icons/logout.png" alt="" aria-hidden="true" /><span>Log out</span><ChevronRight aria-hidden="true" />
           </button>
         </section>
       </div>
@@ -248,18 +248,18 @@ export default function AccountPage() {
       <Dialog open={showPinModal} onOpenChange={setShowPinModal}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle className="text-center">Code d’accès administrateur</DialogTitle>
+            <DialogTitle className="text-center">Administrator access code</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
             <p className="text-center text-sm text-muted-foreground">
-              Saisissez votre code PIN pour accéder à l’administration.
+              Enter your PIN to open administration.
             </p>
             <Input
               type="password"
               value={adminPin}
               onChange={(event) => setAdminPin(event.target.value)}
-              placeholder="Code PIN"
-              aria-label="Code PIN administrateur"
+              placeholder="PIN"
+              aria-label="Administrator PIN"
               className="text-center text-2xl tracking-widest"
               maxLength={8}
               data-testid="input-admin-pin"
@@ -267,7 +267,7 @@ export default function AccountPage() {
             <Button
               onClick={() => {
                 if (adminPin.length < 4) {
-                  toast({ title: "Le code PIN doit contenir au moins 4 caractères", variant: "destructive" });
+                  toast({ title: "The PIN must contain at least 4 characters.", variant: "destructive" });
                   return;
                 }
                 verifyPinMutation.mutate(adminPin);
@@ -277,7 +277,7 @@ export default function AccountPage() {
               data-testid="button-verify-pin"
             >
               {verifyPinMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Confirmer
+              Confirm
             </Button>
           </div>
         </DialogContent>

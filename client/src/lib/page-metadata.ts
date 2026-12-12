@@ -8,48 +8,48 @@ interface PageMetadata {
 const LEGACY_ROBOTPAY_DESCRIPTION =
   "Scotgold Resources Ltd. is a Scottish gold exploration company focused on the Cononish mine in the Scottish Highlands.";
 const COMPANY_DESCRIPTION =
-  "Fondée en 2016, BCB Farm est un leader de l’élevage moderne de volailles, grâce à une technologie d’élevage avancée et une chaîne de vente complète.";
+  "Founded in 2016, BCB Farm is a modern poultry farming company with advanced farming technology and a complete sales network.";
 
-const DEFAULT_TITLE = "Page introuvable";
+const DEFAULT_TITLE = "Page not found";
 
 const PAGE_TITLES: Record<string, string> = {
-  "/": "Accueil",
-  "/login": "Connexion",
-  "/register": "Inscription",
-  "/invitation": "Inscription par invitation",
-  "/rejoindre": "Rejoindre",
-  "/tasks": "Tâche",
-  "/invest": "Produits",
-  "/orders": "Commandes",
-  "/team": "Partager",
-  "/my-team": "Mon équipe",
-  "/my-products": "Mes produits",
-  "/checkin": "Roue de la fortune",
-  "/account": "Mon compte",
-  "/personal-info": "Centre de compte",
-  "/announcements": "Annonce",
-  "/deposit": "Dépôt",
-  "/robotpay": "Paiement RobotPay",
-  "/withdrawal": "Retrait",
-  "/deposit-history": "Relevé des dépôts",
-  "/deposits-history": "Relevé des dépôts",
-  "/deposit-proof": "Ajouter un justificatif de dépôt",
-  "/history": "Détails de l’actif",
-  "/withdrawal-history": "Relevé des retraits",
-  "/withdrawal-proof": "Ajouter une preuve de retrait",
-  "/proof": "Preuve",
-  "/deposit-orders": "Ordres de dépôt",
-  "/service": "Foire aux questions",
-  "/wallet": "Compte de retrait",
-  "/change-password": "Changer le mot de passe",
-  "/about": "Profil de l’entreprise",
-  "/rules": "Règles",
-  "/gift-code": "Code cadeau",
-  "/team-details": "Détails des filleuls",
-  "/daily-bonus": "Récompenses",
+  "/": "Home",
+  "/login": "Log in",
+  "/register": "Sign up",
+  "/invitation": "Invitation sign-up",
+  "/rejoindre": "Join",
+  "/tasks": "Tasks",
+  "/invest": "Products",
+  "/orders": "Orders",
+  "/team": "Share",
+  "/my-team": "My team",
+  "/my-products": "My products",
+  "/checkin": "Prize wheel",
+  "/account": "My account",
+  "/personal-info": "Account details",
+  "/announcements": "Announcements",
+  "/deposit": "Deposit",
+  "/robotpay": "RobotPay",
+  "/withdrawal": "Withdrawal",
+  "/deposit-history": "Deposit history",
+  "/deposits-history": "Deposit history",
+  "/deposit-proof": "Add deposit proof",
+  "/history": "Asset details",
+  "/withdrawal-history": "Withdrawal history",
+  "/withdrawal-proof": "Add withdrawal proof",
+  "/proof": "Proof",
+  "/deposit-orders": "Deposit orders",
+  "/service": "Frequently asked questions",
+  "/wallet": "Withdrawal account",
+  "/change-password": "Change password",
+  "/about": "Company profile",
+  "/rules": "Rules",
+  "/gift-code": "Gift code",
+  "/team-details": "Referral details",
+  "/daily-bonus": "Rewards",
   "/salary-bonus": "Bonus",
-  "/banker": "Espace banquier",
-  "/news": "Nouvelles",
+  "/banker": "Banker",
+  "/news": "News",
 };
 
 function normalizedPath(location: string) {
@@ -62,15 +62,15 @@ export function getPageMetadata(location: string): PageMetadata {
   let title = PAGE_TITLES[pathname];
 
   if (!title && /^\/products\/[^/]+$/.test(pathname)) {
-    title = "Détail du produit";
+    title = "Product details";
   } else if (!title && pathname === "/news/faq") {
-    title = "Foire aux questions";
+    title = "Frequently asked questions";
   } else if (!title && /^\/news\/[^/]+$/.test(pathname)) {
-    title = "Nouvelles";
+    title = "News";
   } else if (!title && /^\/withdrawal-proof\/[^/]+$/.test(pathname)) {
-    title = "Ajouter une preuve de retrait";
+    title = "Add withdrawal proof";
   } else if (!title && /^\/deposit-proof\/[^/]+$/.test(pathname)) {
-    title = "Ajouter un justificatif de dépôt";
+    title = "Add deposit proof";
   } else if (!title && (pathname === ADMIN_PATH || pathname.startsWith(`${ADMIN_PATH}/`))) {
     title = "Administration";
   }
@@ -98,8 +98,8 @@ export function applyPageMetadata(location: string) {
   const absoluteUrl = new URL(normalizedPath(location), window.location.origin).toString();
   const imagePath = isRobotPay ? "/scotgold-og.jpg" : "/bcb-farm-og.jpg";
   const imageAlt = isRobotPay
-    ? "Scotgold Resources Ltd. — exploration aurifère en Écosse"
-    : "Logo BCB Farm, élevage moderne de volailles";
+    ? "Scotgold Resources Ltd. — gold exploration in Scotland"
+    : "BCB Farm logo, modern poultry farming";
   const brandName = isRobotPay ? "Scotgold Resources Ltd." : "BCB Farm";
   const absoluteImageUrl = new URL(imagePath, window.location.origin).toString();
   const faviconPrefix = isRobotPay ? "/scotgold" : "/bcb-farm";
@@ -115,7 +115,7 @@ export function applyPageMetadata(location: string) {
   setMeta("name", "description", metadata.description);
   setMeta("property", "og:type", "website");
   setMeta("property", "og:site_name", brandName);
-  setMeta("property", "og:locale", "fr_FR");
+  setMeta("property", "og:locale", "en_PH");
   setMeta("property", "og:url", absoluteUrl);
   setMeta("property", "og:image", absoluteImageUrl);
   setMeta("property", "og:image:type", "image/jpeg");

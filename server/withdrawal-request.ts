@@ -42,7 +42,7 @@ export async function requestWithdrawal(
   const user = await storage.getUser(userId);
 
   if (!user) {
-    throw new WithdrawalRequestError("Non authentifié", 401);
+    throw new WithdrawalRequestError("Not authenticated", 401);
   }
 
   const settings = await storage.getSettings();
@@ -50,21 +50,21 @@ export async function requestWithdrawal(
     const blockReason = settings.withdrawalBlockReason?.trim();
     if (!blockReason) {
       throw new WithdrawalRequestError(
-        "Les retraits sont temporairement suspendus. Veuillez réessayer plus tard.",
+        "Withdrawals are temporarily suspended. Please try again later.",
         503,
       );
     }
     throw new WithdrawalRequestError(blockReason, 423);
   }
-  const startHour = settings.withdrawalStartHour;
-  const endHour = settings.withdrawalEndHour;
+  const startHour = settings.withdrawalStartHour || "9";
+  const endHour = settings.withdrawalEndHour || "17";
   const timeZone = settings.withdrawalTimezone || DEFAULT_WITHDRAWAL_TIME_ZONE;
   if (settings.disableSundayWithdrawals === "true") {
     let isSunday = false;
     try {
       isSunday = isSundayInTimeZone(now, timeZone);
     } catch {
-      throw new WithdrawalRequestError("Le fuseau horaire des retraits n’est pas correctement configuré.", 500);
+      throw new WithdrawalRequestError("The withdrawal timezone is not configured correctly.", 500);
     }
     if (isSunday) throw new WithdrawalRequestError(SUNDAY_WITHDRAWAL_BLOCK_MESSAGE);
   }
@@ -73,37 +73,37 @@ export async function requestWithdrawal(
   try {
     withinHours = isWithinWithdrawalHours(now, startHour, endHour, timeZone);
   } catch {
-    throw new WithdrawalRequestError("Les horaires de retrait ne sont pas correctement configurés.", 500);
+      throw new WithdrawalRequestError("Withdrawal hours are not configured correctly.", 500);
   }
   if (!withinHours) {
     throw new WithdrawalRequestError(
-      `Les retraits sont disponibles de ${startHour} h à ${endHour} h, heure du Tchad.`,
+      `Withdrawals are available from ${startHour}:00 to ${endHour}:00 Philippines time.`,
     );
   }
 
-  const minWithdrawal = parseInt(settings.minWithdrawal || "1000");
+  const minWithdrawal = parseInt(settings.minWithdrawal || "30");
   if (!Number.isInteger(numericAmount) || numericAmount < minWithdrawal) {
-    throw new WithdrawalRequestError(`Montant minimum: ${minWithdrawal} FCFA`);
+    throw new WithdrawalRequestError(`Minimum withdrawal: ${minWithdrawal} PHP`);
   }
 
   if (!await storage.hasActiveStableProduct(user.id)) {
-    throw new WithdrawalRequestError("Vous devez avoir un produit à gains quotidiens actif pour effectuer un retrait.");
+    throw new WithdrawalRequestError("You need an active daily-earning product to withdraw.");
   }
 
   if (user.isWithdrawalBlocked) {
-    throw new WithdrawalRequestError("Retraits bloqués sur ce compte");
+    throw new WithdrawalRequestError("Withdrawals are blocked for this account.");
   }
 
   if (user.mustInviteToWithdraw) {
     const stats = await storage.getTeamStats(user.id);
     if (stats.level1Invested < 1) {
-      throw new WithdrawalRequestError("Invitez quelqu'un qui investit");
+      throw new WithdrawalRequestError("Invite someone who makes a purchase first.");
     }
   }
 
   const balance = parseFloat(user.balance);
   if (numericAmount > balance) {
-    throw new WithdrawalRequestError("Votre solde est insuffisant pour effectuer ce retrait.");
+    throw new WithdrawalRequestError("Your balance is too low for this withdrawal.");
   }
 
   let wallet: WithdrawalWallet | undefined;
@@ -114,31 +114,31 @@ export async function requestWithdrawal(
         ? Number(rawWalletId)
         : Number.NaN;
     if (!Number.isSafeInteger(selectedWalletId) || selectedWalletId <= 0) {
-      throw new WithdrawalRequestError("Sélectionnez le portefeuille de retrait pour le Bénin.");
+      throw new WithdrawalRequestError("Select a withdrawal wallet.");
     }
 
     const userWallets = await storage.getWallets(user.id);
     wallet = userWallets.find((candidate) => candidate.id === selectedWalletId);
     if (!wallet || wallet.country.trim().toUpperCase() !== "BJ") {
-      throw new WithdrawalRequestError("Portefeuille de retrait invalide pour le Bénin.");
+      throw new WithdrawalRequestError("The selected withdrawal wallet is invalid.");
     }
   } else {
     wallet = await storage.getDefaultWallet(user.id);
   }
 
   if (!wallet) {
-    throw new WithdrawalRequestError("Enregistrez un portefeuille de retrait");
+    throw new WithdrawalRequestError("Add a withdrawal wallet first.");
   }
 
   const todayCount = await storage.getUserWithdrawalCountToday(user.id);
   const maxPerDay = parseInt(settings.maxWithdrawalsPerDay || "1");
   if (todayCount >= maxPerDay) {
     throw new WithdrawalRequestError(
-      `Maximum ${maxPerDay} retrait${maxPerDay > 1 ? "s" : ""} par jour`,
+      `Maximum ${maxPerDay} withdrawal${maxPerDay > 1 ? "s" : ""} per day.`,
     );
   }
 
-  const fees = parseFloat(settings.withdrawalFees || "18");
+  const fees = parseFloat(settings.withdrawalFees || "0");
   const feeAmount = Math.round(numericAmount * fees / 100);
   const netAmount = numericAmount - feeAmount;
 
@@ -152,7 +152,7 @@ export async function requestWithdrawal(
     status: "pending",
   });
   if (!withdrawal) {
-    throw new WithdrawalRequestError("Votre solde est insuffisant pour effectuer ce retrait.");
+    throw new WithdrawalRequestError("Your balance is too low for this withdrawal.");
   }
 
   return { user, wallet, withdrawal, amount: numericAmount, netAmount };

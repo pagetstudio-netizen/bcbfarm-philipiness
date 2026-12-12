@@ -3,7 +3,6 @@ import { useLocation } from "wouter";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useAuth } from "@/lib/auth";
-import { formatCurrency } from "@/lib/countries";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import "./checkin-game-visual.css";
 
@@ -43,16 +42,15 @@ function amountNumber(value: string | number | null | undefined) {
 }
 
 function formatBalance(value: number) {
-  return value.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return value.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 function currencyFor(country: string) {
-  const currency = formatCurrency(0, country).replace(/[\d.,\s]/g, "") || "FCFA";
-  return /^(XOF|XAF|FCFA)$/i.test(currency) ? "FCFA" : currency;
+  return "PHP";
 }
 
 function formatDemoAmount(value: number) {
-  return `${value.toLocaleString("fr-FR", { maximumFractionDigits: 0 })} FCFA`;
+  return `${value.toLocaleString("en-PH", { maximumFractionDigits: 0 })} PHP`;
 }
 
 export default function HomeDashboard() {
@@ -71,7 +69,7 @@ export default function HomeDashboard() {
       return response.json() as Promise<DailyCheckinClaimResult>;
     },
     onSuccess: (result) => {
-      setDailyBonusMessage(`Votre bonus de ${result.amount} FCFA a été crédité sur votre solde.`);
+      setDailyBonusMessage(`Your ${result.amount} PHP bonus has been added to your balance.`);
       void refreshUser();
       void queryClient.invalidateQueries({ queryKey: ["/api/daily-checkin/status"] });
       void queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
@@ -79,8 +77,8 @@ export default function HomeDashboard() {
     onError: (error: Error & { status?: number }) => {
       setDailyBonusMessage(
         error.status === 409
-          ? "Vous avez déjà récupéré votre bonus pour aujourd'hui. Revenez demain."
-          : error.message || "Impossible de récupérer le bonus. Réessayez.",
+          ? "You have already claimed today's bonus. Come back tomorrow."
+          : error.message || "Could not claim the bonus. Please try again.",
       );
       void queryClient.invalidateQueries({ queryKey: ["/api/daily-checkin/status"] });
     },
@@ -140,7 +138,7 @@ export default function HomeDashboard() {
         </header>
 
         <div className="scotgold-home-content">
-          <section className="scotgold-balance-card" aria-label="Solde et revenus">
+          <section className="scotgold-balance-card" aria-label="Balance and earnings">
             <svg className="scotgold-balance-lines" viewBox="0 0 478 163" preserveAspectRatio="none" aria-hidden="true">
               <g fill="none" stroke="#fff4ca" strokeOpacity=".22" strokeWidth="1">
                 <path d="M-20 145C76 105 96 53 173 15s114-49 180-27 76 19 145-5" />
@@ -161,7 +159,7 @@ export default function HomeDashboard() {
               <strong className="scotgold-balance-value">{formatBalance(balance)}</strong>
               <span className="scotgold-balance-label">
                 <img src="/scotgold-home/assets.png" alt="" />
-                Solde
+                Balance
               </span>
             </div>
             <div className="scotgold-balance-column">
@@ -169,19 +167,19 @@ export default function HomeDashboard() {
               <strong className="scotgold-balance-value">{formatBalance(totalEarnings)}</strong>
               <span className="scotgold-balance-label">
                 <img src="/scotgold-home/income.png" alt="" />
-                Mes revenus
+                My earnings
               </span>
             </div>
           </section>
 
-          <section className="scotgold-quick-actions" aria-label="Actions rapides">
+      <section className="scotgold-quick-actions" aria-label="Quick actions">
             <button type="button" className="scotgold-action" onClick={() => navigate("/deposit")}>
               <img src="/scotgold-home/recharge.png" alt="" />
-              <span>Recharger</span>
+              <span>Deposit</span>
             </button>
             <button type="button" className="scotgold-action" onClick={() => navigate("/withdrawal")}>
               <img src="/scotgold-home/withdraw.png" alt="" />
-              <span>Retrait</span>
+              <span>Withdraw</span>
             </button>
             <button
               type="button"
@@ -194,19 +192,19 @@ export default function HomeDashboard() {
               }}
             >
               <img src="/scotgold-home/checkin.png" alt="" />
-              <span>Présence</span>
+              <span>Daily bonus</span>
             </button>
             <button type="button" className="scotgold-action" onClick={() => navigate("/service")}>
               <img src="/scotgold-home/service.png" alt="" />
-              <span>Service client</span>
+              <span>Customer support</span>
             </button>
           </section>
 
-          <section className="scotgold-activity-panel" aria-label="Exemples fictifs de transactions">
+          <section className="scotgold-activity-panel" aria-label="Sample transactions">
             <h1 className="scotgold-activity-heading">
               <span aria-hidden="true" />
               <span>User Investment List</span>
-              <span className="scotgold-activity-demo">Du lourd</span>
+              <span className="scotgold-activity-demo">Sample</span>
             </h1>
             <div className="scotgold-activity-viewport">
               <div className="scotgold-activity-track">
@@ -251,7 +249,7 @@ export default function HomeDashboard() {
           >
             <div className="fortune-wheel-modal__content" aria-live="polite">
               <DialogPrimitive.Title asChild>
-                <h2 id="daily-checkin-title">Bonus de connexion</h2>
+                <h2 id="daily-checkin-title">Daily bonus</h2>
               </DialogPrimitive.Title>
               {dailyBonusMessage ? (
                 <DialogPrimitive.Description
@@ -265,21 +263,21 @@ export default function HomeDashboard() {
                   id="daily-checkin-message"
                   className="fortune-wheel-modal__message"
                 >
-                  Vérification de votre bonus…
+                  Checking your bonus…
                 </DialogPrimitive.Description>
               ) : dailyBonusStatusQuery.isError ? (
                 <DialogPrimitive.Description
                   id="daily-checkin-message"
                   className="fortune-wheel-modal__message"
                 >
-                  Impossible de vérifier votre bonus.
+                  Could not check your bonus.
                 </DialogPrimitive.Description>
               ) : dailyBonusStatusQuery.data?.claimedToday ? (
                 <DialogPrimitive.Description
                   id="daily-checkin-message"
                   className="fortune-wheel-modal__message"
                 >
-                  Vous avez déjà récupéré votre bonus pour aujourd'hui. Revenez demain.
+                  You have already claimed today's bonus. Come back tomorrow.
                 </DialogPrimitive.Description>
               ) : (
                 <>
@@ -287,11 +285,11 @@ export default function HomeDashboard() {
                     id="daily-checkin-message"
                     className="fortune-wheel-modal__message"
                   >
-                    Bonus de connexion disponible :{" "}
-                    {dailyBonusStatusQuery.data?.amount.toLocaleString("fr-FR") ?? "—"} FCFA.
+                    Available daily bonus:{" "}
+                    {dailyBonusStatusQuery.data?.amount.toLocaleString("en-PH") ?? "—"} PHP.
                   </DialogPrimitive.Description>
                   <p className="fortune-wheel-modal__detail">
-                    Vous pouvez récupérer ce bonus une fois par jour.
+                    You can claim this bonus once per day.
                   </p>
                 </>
               )}
@@ -303,11 +301,11 @@ export default function HomeDashboard() {
                   onClick={() => void dailyBonusStatusQuery.refetch()}
                   autoFocus
                 >
-                  RÉESSAYER
+                  TRY AGAIN
                 </button>
               ) : dailyBonusMessage || dailyBonusStatusQuery.data?.claimedToday ? (
                 <DialogPrimitive.Close asChild>
-                  <button type="button" autoFocus>D’ACCORD</button>
+                  <button type="button" autoFocus>OK</button>
                 </DialogPrimitive.Close>
               ) : (
                 <button
@@ -321,10 +319,10 @@ export default function HomeDashboard() {
                   autoFocus={!dailyBonusStatusQuery.isFetching}
                 >
                   {dailyBonusStatusQuery.isFetching
-                    ? "VÉRIFICATION…"
+                    ? "CHECKING…"
                     : dailyBonusClaimMutation.isPending
-                      ? "RÉCUPÉRATION…"
-                       : `RÉCUPÉRER ${dailyBonusStatusQuery.data?.amount.toLocaleString("fr-FR") ?? "—"} FCFA`}
+                      ? "CLAIMING…"
+                       : `CLAIM ${dailyBonusStatusQuery.data?.amount.toLocaleString("en-PH") ?? "—"} PHP`}
                 </button>
               )}
             </div>

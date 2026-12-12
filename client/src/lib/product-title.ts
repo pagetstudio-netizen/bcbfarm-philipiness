@@ -1,5 +1,5 @@
 export function getProductTitleParts(name?: string | null) {
-  const normalizedName = name?.trim() || "Produit";
+  const normalizedName = name?.trim() || "Product";
   const match = normalizedName.match(
     /^(VIP[1-8])\s*[—–-]\s*(Revenu des œufs \([A-H]\))$/i,
   );

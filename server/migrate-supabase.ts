@@ -300,9 +300,7 @@ async function run() {
 
     // ── Seed countries ──
     const countriesData = [
-      { code: "TD", name: "Tchad", currency: "XAF", phone_prefix: "235", operators: '["Airtel Tchad","Moov Africa Tchad"]' },
-      { code: "NE", name: "Niger", currency: "XOF", phone_prefix: "227", operators: '["NITA TRANSFERT","AMANA TRANSFERT"]' },
-      { code: "CF", name: "Centrafrique", currency: "XAF", phone_prefix: "236", operators: '["Telecel Centrafrique","Orange Centrafrique"]' },
+      { code: "PH", name: "Philippines", currency: "PHP", phone_prefix: "63", operators: "[]" },
     ];
     for (const c of countriesData) {
       await client.query(
@@ -318,16 +316,16 @@ async function run() {
 
     // ── Seed platform settings ──
     const settings = [
-      ["minDeposit", "4000"], ["minWithdrawal", "1500"], ["withdrawalFees", "18"],
+      ["minDeposit", "4000"], ["minWithdrawal", "30"], ["withdrawalFees", "0"],
       ["withdrawalStartHour", "9"], ["withdrawalEndHour", "17"], ["maxWithdrawalsPerDay", "1"],
       ["level1Commission", "15"], ["level2Commission", "2"], ["level3Commission", "1"],
-      ["signupBonus", "500"], ["omnipayEnabled", "false"],
+      ["signupBonus", "20"], ["omnipayEnabled", "false"],
       ["omnipayChannelName", "OmniPay"], ["omnipayCallbackKey", ""],
-       ["ashtechEnabled", "true"], ["ashtechChannelName", "AshtechPay"],
-       ["ashtechCountries", "BF,TG,CM,BJ"], ["ashtechWebhookSecret", ""],
+       ["ashtechEnabled", "false"], ["ashtechChannelName", "AshtechPay"],
+       ["ashtechCountries", ""], ["ashtechWebhookSecret", ""],
       ["supportLink", "https://t.me/intelappgroup"], ["supportType", "telegram"],
-      ["supportLabel", "Service client"], ["channelLink", "https://t.me/intelappgroup"],
-      ["channelType", "telegram"], ["channelLabel", "Chaîne officielle"],
+      ["supportLabel", "Customer support"], ["channelLink", "https://t.me/intelappgroup"],
+      ["channelType", "telegram"], ["channelLabel", "Official channel"],
     ];
     for (const [key, value] of settings) {
       await client.query(

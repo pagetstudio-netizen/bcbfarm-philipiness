@@ -1,12 +1,7 @@
 import type { ProductType } from "@shared/schema";
 
 const COUNTRY_TIME_ZONES: Record<string, string> = {
-  TG: "Africa/Lome",
-  BF: "Africa/Ouagadougou",
-  CI: "Africa/Abidjan",
-  BJ: "Africa/Porto-Novo",
-  CM: "Africa/Douala",
-  NE: "Africa/Niamey",
+  PH: "Asia/Manila",
 };
 
 const UTC_FALLBACK_TIME_ZONE = "Etc/UTC";

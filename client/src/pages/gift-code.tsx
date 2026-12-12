@@ -26,7 +26,7 @@ export default function GiftCodePage() {
   }, [isOpening, successMessage, toast]);
 
   const handleClaimSuccess = (message?: string) => {
-    setSuccessMessage(message || "Votre code cadeau a été réclamé avec succès.");
+    setSuccessMessage(message || "Your gift code was claimed successfully.");
     setIsOpening(true);
   };
 
@@ -37,17 +37,17 @@ export default function GiftCodePage() {
           className="treasure-back"
           type="button"
           onClick={() => navigate("/account")}
-          aria-label="Retour au compte"
+          aria-label="Back to account"
         >
           <ChevronLeft aria-hidden="true" />
           <span>Dos</span>
         </button>
-        <h1>Trésor</h1>
+        <h1>Treasure</h1>
       </header>
 
-      <section className="treasure-stage" aria-label="Ouvrir le trésor">
+      <section className="treasure-stage" aria-label="Open the treasure">
         <div className="treasure-lights" aria-hidden="true" />
-        <p className="treasure-intro">Trouvez un coffre au trésor</p>
+        <p className="treasure-intro">Find a treasure chest</p>
         <button
           className="treasure-trigger"
           type="button"

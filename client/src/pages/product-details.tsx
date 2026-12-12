@@ -19,8 +19,8 @@ type ProductWithClaimStatus = Omit<Product, "purchaseLimitPerUser"> & {
   canPurchaseThisLaunch?: boolean;
 };
 
-const formatFcfa = (amount: number) =>
-  `${Math.round(amount).toLocaleString("fr-FR")} FCFA`;
+const formatPHP = (amount: number) =>
+  `${Math.round(amount).toLocaleString("en-PH")} PHP`;
 
 export default function ProductDetailsPage() {
   const { user, refreshUser } = useAuth();
@@ -53,7 +53,7 @@ export default function ProductDetailsPage() {
       const response = await apiRequest("POST", endpoint, {});
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
-        throw new Error(data.message || "L'achat n'a pas pu être effectué.");
+        throw new Error(data.message || "The purchase could not be completed.");
       }
       await response.json();
       return { isFree: Boolean(selectedProduct.isFree) };
@@ -65,18 +65,18 @@ export default function ProductDetailsPage() {
       refreshUser();
       setConfirmationOpen(false);
       toast({
-        title: isFree ? "Produit réclamé !" : "Produit acheté !",
+        title: isFree ? "Product claimed!" : "Product purchased!",
         description: isFree
-          ? "Votre produit gratuit a été ajouté à votre compte."
+          ? "The free product was added to your account."
           : product?.productType === "stable"
-            ? "Les gains sont crédités toutes les 24 heures."
-            : "Les gains du produit d’activité sont versés à l’échéance.",
+            ? "Earnings are credited every 24 hours."
+            : "Activity product earnings are paid at maturity.",
       });
     },
     onError: (purchaseError: Error) => {
       setConfirmationOpen(false);
       toast({
-        title: "Achat impossible",
+        title: "Purchase failed",
         description: purchaseError.message,
         variant: "destructive",
       });
@@ -89,7 +89,7 @@ export default function ProductDetailsPage() {
     return (
       <main className="product-detail-page">
         <div className="product-detail-state">
-          <Loader2 aria-label="Chargement du produit" className="h-8 w-8 animate-spin text-[#367c2b]" />
+          <Loader2 aria-label="Loading product" className="h-8 w-8 animate-spin text-[#367c2b]" />
         </div>
       </main>
     );
@@ -99,12 +99,12 @@ export default function ProductDetailsPage() {
     return (
       <main className="product-detail-page">
         <div className="product-detail-state">
-          <p>{error instanceof Error ? error.message : "Impossible de charger ce produit."}</p>
+          <p>{error instanceof Error ? error.message : "Could not load this product."}</p>
           <button type="button" className="product-detail-state-button" onClick={() => refetch()}>
-            Réessayer
+            Try again
           </button>
           <button type="button" className="product-detail-back-link" onClick={() => navigate("/")}>
-            Retour aux produits
+            Back to products
           </button>
         </div>
       </main>
@@ -115,9 +115,9 @@ export default function ProductDetailsPage() {
     return (
       <main className="product-detail-page">
         <div className="product-detail-state">
-          <p>Ce produit n'est pas disponible.</p>
+          <p>This product is not available.</p>
           <button type="button" className="product-detail-state-button" onClick={() => navigate("/")}>
-            Retour aux produits
+            Back to products
           </button>
         </div>
       </main>
@@ -140,7 +140,7 @@ export default function ProductDetailsPage() {
   return (
     <main className="product-detail-page">
       <div className="product-detail-shell">
-        <section className="product-detail-hero" aria-label={`Image de ${displayName}`}>
+        <section className="product-detail-hero" aria-label={`${displayName} image`}>
           <img
             className="product-detail-image"
             src={image}
@@ -154,7 +154,7 @@ export default function ProductDetailsPage() {
             type="button"
             className="product-detail-back"
             onClick={() => navigate("/")}
-            aria-label="Retour à l'accueil"
+            aria-label="Back to home"
           >
             <ArrowLeft aria-hidden="true" className="h-5 w-5" />
           </button>
@@ -166,34 +166,34 @@ export default function ProductDetailsPage() {
             {displayTitle.subtitle && <small>{displayTitle.subtitle}</small>}
           </h1>
 
-          <div className="product-detail-metrics" aria-label="Détails des gains">
+          <div className="product-detail-metrics" aria-label="Earnings details">
             <div className="product-detail-metric-row">
               <span>
                 {product.isFree
-                  ? "Bonus quotidien :"
+                  ? "Daily bonus:"
                   : product.productType === "stable"
-                    ? "Gain quotidien :"
-                    : "Gain journalier calculé :"}
+                    ? "Daily earnings:"
+                    : "Calculated daily earnings:"}
               </span>
-              <strong>{formatFcfa(dailyEarnings)}</strong>
+              <strong>{formatPHP(dailyEarnings)}</strong>
             </div>
             <div className="product-detail-metric-row">
               <span>
                 {product.isFree
-                  ? "Gain total :"
+                  ? "Total earnings:"
                   : product.productType === "stable"
-                    ? "Gain total :"
-                    : "Gain total à l’échéance :"}
+                    ? "Total earnings:"
+                    : "Total earnings at maturity:"}
               </span>
-              <strong>{formatFcfa(totalReturn)}</strong>
+              <strong>{formatPHP(totalReturn)}</strong>
             </div>
             <div className="product-detail-metric-row">
-              <span>Durée :</span>
-              <strong>{cycleDays} {cycleDays === 1 ? "jour" : "jours"}</strong>
+              <span>Duration:</span>
+              <strong>{cycleDays} {cycleDays === 1 ? "day" : "days"}</strong>
             </div>
             {product.stockLimit != null && (
               <div className="product-detail-metric-row">
-                <span>Places disponibles :</span>
+                <span>Available stock:</span>
                 <strong>{Math.max(0, product.stockLimit - (product.stockCount || 0))} / {product.stockLimit}</strong>
               </div>
             )}
@@ -201,10 +201,10 @@ export default function ProductDetailsPage() {
 
           <p className="product-detail-note">
             {product.isFree
-              ? "Le bonus gratuit peut être réclamé selon les règles affichées dans l’application."
+              ? "The free reward can be claimed according to the rules shown in the app."
               : product.productType === "stable"
-                ? "Les gains sont crédités toutes les 24 heures, dans la limite du rendement total prévu pour le produit."
-                : "Les gains du produit d’activité sont crédités à l’échéance."}
+                ? "Earnings are credited every 24 hours, up to the product's stated total return."
+                : "Activity product earnings are credited at maturity."}
           </p>
         </section>
       </div>
@@ -212,8 +212,8 @@ export default function ProductDetailsPage() {
       <div className="product-detail-purchase-bar">
         <div className="product-detail-purchase-inner">
           <div className="product-detail-price">
-            <span>Prix d’achat :</span>
-            <strong>{product.isFree ? "Gratuit" : formatFcfa(price)}</strong>
+            <span>Purchase price:</span>
+            <strong>{product.isFree ? "Free" : formatPHP(price)}</strong>
           </div>
           <button
             type="button"
@@ -222,16 +222,16 @@ export default function ProductDetailsPage() {
             disabled={purchaseBlocked || purchaseMutation.isPending}
           >
             {purchaseMutation.isPending
-              ? "Traitement…"
+              ? "Processing…"
               : stockFull || purchaseLimitReached
-                ? "Stock épuisé"
+                ? "Out of stock"
                 : launchAlreadyPurchased
-                  ? "Déjà acheté"
+                  ? "Already purchased"
                   : cannotClaimFree
-                    ? "Déjà réclamé"
+                    ? "Already claimed"
                     : product.isFree
-                      ? "Réclamer"
-                      : "Acheter"}
+                      ? "Claim"
+                      : "Buy"}
           </button>
         </div>
       </div>
@@ -242,10 +242,10 @@ export default function ProductDetailsPage() {
         onConfirm={() => purchaseMutation.mutate(product)}
         message={
           product.isFree
-            ? "Confirmer la réclamation de ce produit ?"
-            : "Confirmer l'achat de ce produit ?"
+            ? "Confirm that you want to claim this product?"
+            : "Confirm that you want to buy this product?"
         }
-        confirmLabel={purchaseMutation.isPending ? "Traitement…" : "OUI"}
+        confirmLabel={purchaseMutation.isPending ? "Processing…" : "YES"}
         confirmDisabled={purchaseMutation.isPending || purchaseBlocked}
       />
     </main>

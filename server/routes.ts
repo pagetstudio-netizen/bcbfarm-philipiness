@@ -407,7 +407,7 @@ async function creditApprovedDeposit(
     [
       "✅ <b>Dépôt validé</b>",
       `Utilisateur : ${formatTelegramValue(user.fullName)}`,
-      `Montant : <b>${formatTelegramValue(deposit.amount)} XOF</b>`,
+      `Amount: <b>PHP ${formatTelegramValue(deposit.amount)}</b>`,
       `Référence : ${formatTelegramValue(deposit.id)}`,
       `Pays : ${formatTelegramValue(user.country)}`,
     ].join("\n"),
@@ -684,7 +684,7 @@ const SENSITIVE_SETTING_KEYS = new Set([
   "clapayWebhookSecret",
   "clapayWebhookUniqueKey",
 ]);
-const INPAY_COUNTRY_CODES = ["SN", "ML", "CI", "BF", "TG", "BJ", "GH", "CM", "CG", "KE", "TZ", "UG", "ZA"];
+const INPAY_COUNTRY_CODES = ["PH"];
 const INPAY_MERCHANT_SETTING_KEYS = new Set(
   INPAY_COUNTRY_CODES.map((country) => `inpayMerchantId_${country}`),
 );
@@ -1731,14 +1731,14 @@ export async function registerRoutes(
         return res.status(400).json({ message: "Montant invalide" });
        }
        if (requestedAmount < minDeposit) {
-        return res.status(400).json({ message: `Montant minimum: ${minDeposit.toLocaleString()} FCFA` });
+        return res.status(400).json({ message: `Minimum deposit: PHP ${minDeposit.toLocaleString("en-PH")}` });
       }
        if (
          useInpay === true &&
          (!Number.isInteger(requestedAmount) || requestedAmount % 5 !== 0)
        ) {
          return res.status(400).json({
-           message: "Le montant InPay doit être un nombre entier multiple de 5 (ex. 300, 305 ou 310 FCFA)",
+           message: "The InPay amount must be a whole-number multiple of 5 (for example, PHP 300, 305, or 310).",
            inpay: true,
          });
        }
@@ -1774,7 +1774,7 @@ export async function registerRoutes(
        }
        const normalizedDeposit = parsedDeposit.data;
        let selectedPaymentNumber: Awaited<ReturnType<typeof storage.getPaymentNumber>> | undefined;
-        let manualPaymentCurrency = "XOF";
+        let manualPaymentCurrency = "PHP";
         let manualPaymentCountryLabel = normalizedDeposit.country;
        if (hasManualPaymentNumber) {
          const parsedPaymentNumberId = Number(paymentNumberId);
@@ -1800,7 +1800,7 @@ export async function registerRoutes(
           const configuredCountry = (await storage.getCountries()).find(
             (item) => item.code.toUpperCase() === normalizedDeposit.country.toUpperCase(),
           );
-          manualPaymentCurrency = configuredCountry?.currency || "XOF";
+          manualPaymentCurrency = configuredCountry?.currency || "PHP";
           manualPaymentCountryLabel = configuredCountry
             ? `${configuredCountry.name} (${configuredCountry.code})`
             : normalizedDeposit.country;
@@ -2090,7 +2090,7 @@ export async function registerRoutes(
           const paymentNumber = result.source.paymentNumberId
             ? await storage.getPaymentNumber(result.source.paymentNumberId)
             : undefined;
-          const currency = country?.currency || "XOF";
+          const currency = country?.currency || "PHP";
           const countryLabel = country
             ? `${country.name} (${country.code})`
             : result.deposit.country;
@@ -2207,7 +2207,7 @@ export async function registerRoutes(
         return res.status(400).json({ message: "Montant invalide" });
       }
       if (amount < minDeposit) {
-        return res.status(400).json({ message: `Montant minimum: ${minDeposit.toLocaleString()} FCFA` });
+        return res.status(400).json({ message: `Minimum deposit: PHP ${minDeposit.toLocaleString("en-PH")}` });
       }
       const phone = normalizeDrimPayPhone(String(req.body?.phone || ""), countryRecord.phonePrefix);
       const baseUrl = getPaymentWebhookBaseUrl(req);
@@ -2340,7 +2340,7 @@ export async function registerRoutes(
       const amount = Number(req.body?.amount);
       const minDeposit = Number.parseInt(settings.minDeposit || "4000", 10);
       if (!Number.isSafeInteger(amount) || amount <= 0 || amount < minDeposit) {
-        return res.status(400).json({ message: `Montant minimum : ${minDeposit.toLocaleString()} FCFA.` });
+        return res.status(400).json({ message: `Minimum deposit: PHP ${minDeposit.toLocaleString("en-PH")}.` });
       }
       const countryData = await clapayGetCountryData(country);
       const expectedPhoneLength = Number(countryData.phone_length || countryData.phoneLength || 0) || undefined;
@@ -2558,7 +2558,7 @@ export async function registerRoutes(
         return res.status(409).json({ message: "Ce dépôt a déjà été refusé" });
       }
       if (numericAmount < minDeposit) {
-        return res.status(400).json({ message: `Montant minimum: ${minDeposit.toLocaleString()} FCFA` });
+        return res.status(400).json({ message: `Minimum deposit: PHP ${minDeposit.toLocaleString("en-PH")}` });
       }
       if (!country || !operator || !phone) {
         return res.status(400).json({ message: "Pays, opérateur et numéro requis" });
@@ -2763,7 +2763,7 @@ export async function registerRoutes(
         return res.status(400).json({ message: "Montant invalide" });
       }
       if (numericAmount < minDeposit) {
-        return res.status(400).json({ message: `Montant minimum: ${minDeposit.toLocaleString()} FCFA` });
+        return res.status(400).json({ message: `Minimum deposit: PHP ${minDeposit.toLocaleString("en-PH")}` });
       }
       if (!payerPhone || !payerPhone.trim()) {
         return res.status(400).json({ message: "Le numéro Mobile Money est requis" });
@@ -3428,8 +3428,8 @@ export async function registerRoutes(
         [
           "💸 <b>Retrait lancé</b>",
           `Utilisateur : ${formatTelegramValue(result.user.fullName)}`,
-          `Montant : <b>${formatTelegramValue(result.amount)} XOF</b>`,
-          `Net après frais : ${formatTelegramValue(result.netAmount)} XOF`,
+          `Amount: <b>PHP ${formatTelegramValue(result.amount)}</b>`,
+          `Net after fees: PHP ${formatTelegramValue(result.netAmount)}`,
           `Méthode : ${formatTelegramValue(result.wallet.paymentMethod)}`,
           `Pays : ${formatTelegramValue(result.wallet.country)}`,
           `ID retrait : ${formatTelegramValue(result.withdrawal.id)}`,
@@ -3493,7 +3493,7 @@ export async function registerRoutes(
       return res.status(400).json({ message: "Identifiant de preuve invalide." });
     }
     if (!Number.isSafeInteger(rewardAmount) || rewardAmount < 1 || rewardAmount > 10_000_000) {
-      return res.status(400).json({ message: "La récompense doit être un montant entier entre 1 et 10 000 000 FCFA." });
+      return res.status(400).json({ message: "The reward must be a whole amount between PHP 1 and PHP 10,000,000." });
     }
 
     try {
@@ -3509,7 +3509,7 @@ export async function registerRoutes(
         req.session.userId!,
         "approve_withdrawal_proof",
         result.proof.userId,
-        `Preuve de retrait ${result.proof.id} validée; récompense de ${rewardAmount} FCFA créditée.`,
+        `Withdrawal proof ${result.proof.id} approved; PHP ${rewardAmount} reward credited.`,
       ).catch((error) => console.error("[admin] withdrawal proof approval audit failed:", error));
       res.json({ success: true, balance: result.balance });
     } catch (error: any) {
@@ -3686,7 +3686,7 @@ export async function registerRoutes(
         req.session.userId!,
         "update_invitation_task",
         null,
-        `Tâche ${task.id} modifiée : seuil ${task.requiredInvites}, récompense ${task.reward} FCFA.`,
+        `Task ${task.id} updated: ${task.requiredInvites} required invites, PHP ${task.reward} reward.`,
       );
       return res.json(task);
     } catch (error: any) {
@@ -3813,7 +3813,7 @@ export async function registerRoutes(
         prizeIndex: outcome.prizeIndex,
         lossBoundaryIndex: null,
         availableSpins: spin.availableSpins,
-        message: `Vous avez gagné ${amount} FCFA !`,
+        message: `You won PHP ${amount}!`,
       });
     } catch (error: any) {
       return res.status(500).json({ message: error.message });
@@ -3886,10 +3886,10 @@ export async function registerRoutes(
         support2Enabled: settings.support2Enabled !== "false",
         channelEnabled: settings.channelEnabled !== "false",
         groupEnabled: settings.groupEnabled !== "false",
-        supportLabel: settings.supportLabel || "Service client",
-        support2Label: settings.support2Label || "Service client 2",
-        channelLabel: settings.channelLabel || "Chaîne officielle",
-        groupLabel: settings.groupLabel || "Groupe de discussion",
+        supportLabel: settings.supportLabel || "Customer support",
+        support2Label: settings.support2Label || "Customer support 2",
+        channelLabel: settings.channelLabel || "Official channel",
+        groupLabel: settings.groupLabel || "Discussion group",
         withdrawalStartHour: settings.withdrawalStartHour || "9",
         withdrawalEndHour: settings.withdrawalEndHour || "17",
       });
@@ -3902,7 +3902,7 @@ export async function registerRoutes(
     try {
       const settings = await storage.getSettings();
       res.json({
-        withdrawalFees: parseFloat(settings.withdrawalFees || "18"),
+        withdrawalFees: parseFloat(settings.withdrawalFees || "0"),
         withdrawalStartHour: parseInt(settings.withdrawalStartHour || "9"),
         withdrawalEndHour: parseInt(settings.withdrawalEndHour || "17"),
         withdrawalTimezone: settings.withdrawalTimezone || DEFAULT_WITHDRAWAL_TIME_ZONE,
@@ -3912,7 +3912,7 @@ export async function registerRoutes(
           ? settings.withdrawalBlockReason || ""
           : "",
         maxWithdrawalsPerDay: parseInt(settings.maxWithdrawalsPerDay || "1"),
-        minWithdrawal: parseInt(settings.minWithdrawal || "1000"),
+        minWithdrawal: parseInt(settings.minWithdrawal || "30"),
       });
     } catch (error: any) {
       res.status(500).json({ message: error.message });
@@ -4015,7 +4015,7 @@ export async function registerRoutes(
         req.session.userId!,
         "approve_deposit",
         deposit.userId,
-        `Dépôt ${deposit.id} approuvé: ${deposit.amount} FCFA; compte de paiement ${deposit.accountNumber || "non renseigné"}; opérateur ${deposit.paymentMethod || deposit.channelName || "non renseigné"}.`,
+        `Deposit ${deposit.id} approved: PHP ${deposit.amount}; payment account ${deposit.accountNumber || "not provided"}; operator ${deposit.paymentMethod || deposit.channelName || "not provided"}.`,
       );
       res.json(sanitizeDepositForClient(deposit));
     } catch (error: any) {
@@ -4130,7 +4130,7 @@ export async function registerRoutes(
         req.session.userId!,
         "approve_withdrawal",
         withdrawal.userId,
-        `Retrait ${withdrawal.id} approuvé: ${withdrawal.netAmount} FCFA; compte destinataire ${withdrawal.accountNumber}; titulaire ${withdrawal.accountName}; pays ${withdrawal.country}; opérateur ${withdrawal.paymentMethod}.`,
+        `Withdrawal ${withdrawal.id} approved: PHP ${withdrawal.netAmount}; destination account ${withdrawal.accountNumber}; account holder ${withdrawal.accountName}; country ${withdrawal.country}; operator ${withdrawal.paymentMethod}.`,
       );
       res.json(sanitizeWithdrawalForClient(withdrawal));
     } catch (error: any) {
@@ -4200,7 +4200,7 @@ export async function registerRoutes(
         req.session.userId!,
         "send_withdrawal_to_inpay",
         withdrawal.userId,
-        `Retrait ${withdrawal.id} envoyé à InPay: ${withdrawal.netAmount} FCFA; compte ${withdrawal.accountNumber}; titulaire ${withdrawal.accountName}; opérateur ${withdrawal.paymentMethod}; pays ${country}.`,
+        `Withdrawal ${withdrawal.id} sent to InPay: PHP ${withdrawal.netAmount}; account ${withdrawal.accountNumber}; holder ${withdrawal.accountName}; operator ${withdrawal.paymentMethod}; country ${country}.`,
       );
       res.json(updated ? sanitizeWithdrawalForClient(updated) : updated);
     } catch (error: any) {
@@ -4284,7 +4284,7 @@ export async function registerRoutes(
         req.session.userId!,
         "send_withdrawal_to_drimpay",
         withdrawal.userId,
-        `Retrait ${withdrawal.id} envoyé à DrimPay: ${withdrawal.netAmount} FCFA; compte ${withdrawal.accountNumber}; titulaire ${withdrawal.accountName}; opérateur ${withdrawal.paymentMethod}; pays ${country}.`,
+        `Withdrawal ${withdrawal.id} sent to DrimPay: PHP ${withdrawal.netAmount}; account ${withdrawal.accountNumber}; holder ${withdrawal.accountName}; operator ${withdrawal.paymentMethod}; country ${country}.`,
       );
       return res.json(updated ? sanitizeWithdrawalForClient(updated) : updated);
     } catch (error: any) {
@@ -4427,7 +4427,7 @@ export async function registerRoutes(
         req.session.userId!,
         "send_withdrawal_to_clapay",
         withdrawal.userId,
-        `Retrait ${withdrawal.id} envoyé à Clapay: ${withdrawal.netAmount} FCFA; compte ${withdrawal.accountNumber}; titulaire ${withdrawal.accountName}; opérateur ${withdrawal.paymentMethod}; pays ${country}.`,
+        `Withdrawal ${withdrawal.id} sent to ClaPay: PHP ${withdrawal.netAmount}; account ${withdrawal.accountNumber}; holder ${withdrawal.accountName}; operator ${withdrawal.paymentMethod}; country ${country}.`,
       );
       return res.json(updated ? sanitizeWithdrawalForClient(updated) : updated);
     } catch (error: any) {
@@ -4537,7 +4537,7 @@ export async function registerRoutes(
           req.session.userId!,
           "send_withdrawal_to_ppaypros",
           withdrawal.userId,
-          `Retrait ${withdrawal.id} envoyé à PPayPros: ${withdrawal.netAmount} FCFA; compte ${withdrawal.accountNumber}; titulaire ${withdrawal.accountName}; opérateur ${withdrawal.paymentMethod}; pays ${withdrawal.country}.`,
+          `Withdrawal ${withdrawal.id} sent to PPayPros: PHP ${withdrawal.netAmount}; account ${withdrawal.accountNumber}; holder ${withdrawal.accountName}; operator ${withdrawal.paymentMethod}; country ${withdrawal.country}.`,
         );
         return res.json(updated ? sanitizeWithdrawalForClient(updated) : updated);
       } catch (error: any) {
@@ -4774,17 +4774,17 @@ export async function registerRoutes(
           await storage.setBalance(userId, balance);
           const delta = balance - previousBalance;
           const formatAmount = (amount: number) =>
-            new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 }).format(amount);
+            new Intl.NumberFormat("en-PH", { maximumFractionDigits: 2 }).format(amount);
           const changeLabel = delta > 0
-            ? `Crédit de ${formatAmount(delta)} FCFA`
+            ? `Credit of PHP ${formatAmount(delta)}`
             : delta < 0
-              ? `Diminution de ${formatAmount(Math.abs(delta))} FCFA`
-              : "Solde réenregistré sans changement";
+              ? `Decrease of PHP ${formatAmount(Math.abs(delta))}`
+              : "Balance saved with no change";
           await storage.logAdminAction(
             req.session.userId!,
             "update_balance",
             userId,
-            `${changeLabel}; solde ${formatAmount(previousBalance)} → ${formatAmount(balance)} FCFA; compte ${targetUser.phone} (${targetUser.country}).`,
+            `${changeLabel}; balance ${formatAmount(previousBalance)} → PHP ${formatAmount(balance)}; account ${targetUser.phone} (${targetUser.country}).`,
           );
           break;
         }
@@ -5709,7 +5709,7 @@ export async function registerRoutes(
         createdBy: req.session.userId!,
       });
 
-      await storage.logAdminAction(req.session.userId!, "create_gift_code", null, `Code cadeau cree: ${code} - ${amount} FCFA`);
+      await storage.logAdminAction(req.session.userId!, "create_gift_code", null, `Gift code created: ${code} - PHP ${amount}`);
       res.json(giftCode);
     } catch (error: any) {
       res.status(400).json({ message: error.message });
@@ -5767,7 +5767,7 @@ export async function registerRoutes(
       
       res.json({ 
         success: true, 
-        message: `Félicitations! Vous avez reçu ${parseFloat(giftCode.amount).toLocaleString()} FCFA`,
+        message: `You received PHP ${parseFloat(giftCode.amount).toLocaleString("en-PH")}.`,
         amount: parseFloat(giftCode.amount)
       });
     } catch (error: any) {
@@ -5938,7 +5938,7 @@ export async function registerRoutes(
         req.session.userId!,
         "approve_deposit",
         deposit.userId,
-        `Dépôt ${deposit.id} approuvé: ${deposit.amount} FCFA; compte de paiement ${deposit.accountNumber || "non renseigné"}; opérateur ${deposit.paymentMethod || deposit.channelName || "non renseigné"}.`,
+        `Deposit ${deposit.id} approved: PHP ${deposit.amount}; payment account ${deposit.accountNumber || "not provided"}; operator ${deposit.paymentMethod || deposit.channelName || "not provided"}.`,
       );
       res.json(sanitizeDepositForClient(deposit));
     } catch (error: any) {
@@ -5978,7 +5978,7 @@ export async function registerRoutes(
         req.session.userId!,
         "approve_withdrawal",
         withdrawal.userId,
-        `Retrait ${withdrawal.id} approuvé: ${withdrawal.netAmount} FCFA; compte destinataire ${withdrawal.accountNumber}; titulaire ${withdrawal.accountName}; pays ${withdrawal.country}; opérateur ${withdrawal.paymentMethod}.`,
+        `Withdrawal ${withdrawal.id} approved: PHP ${withdrawal.netAmount}; destination account ${withdrawal.accountNumber}; account holder ${withdrawal.accountName}; country ${withdrawal.country}; operator ${withdrawal.paymentMethod}.`,
       );
       res.json(sanitizeWithdrawalForClient(withdrawal));
     } catch (error: any) {

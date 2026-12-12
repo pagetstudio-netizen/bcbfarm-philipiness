@@ -27,19 +27,19 @@ const finiteValue = (value: unknown): number | null => {
 };
 
 const formatCount = (value: number | null) =>
-  value === null ? "—" : Math.round(value).toLocaleString("fr-FR");
+  value === null ? "—" : Math.round(value).toLocaleString("en-PH");
 
 const formatMoney = (value: number | null) =>
   value === null
     ? "—"
-    : `${new Intl.NumberFormat("fr-FR", {
+    : `${new Intl.NumberFormat("en-PH", {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
       }).format(value)}`;
 
 function LevelCard({ level, count, commission }: LevelCardProps) {
   const levelTitle =
-    level === 1 ? "Revenus des utilisateurs" : "Revenus de l’équipe";
+    level === 1 ? "Member earnings" : "Team earnings";
 
   return (
     <section
@@ -72,10 +72,10 @@ function LevelCard({ level, count, commission }: LevelCardProps) {
         <Link
           href={`/team-details?level=${level}&from=account`}
           className="account-team-more"
-          aria-label={`Détails de vos filleuls, niveau ${level}`}
+          aria-label={`Referral details, level ${level}`}
           data-testid={`team-level-${level}-more`}
         >
-          Détails de vos filleuls
+          Referral details
         </Link>
       </footer>
     </section>
@@ -131,22 +131,22 @@ export default function MyTeamPage() {
           type="button"
           className="account-team-back"
           onClick={() => navigate("/account")}
-          aria-label="Retour au compte"
+          aria-label="Back to account"
           data-testid="button-back-account-team"
         >
           <ChevronLeft aria-hidden="true" />
           <span>Retour</span>
         </button>
-        <h1>Mon équipe</h1>
+        <h1>My team</h1>
       </header>
 
       <div className="account-team-content">
-        <section className="account-team-summary" aria-label="Résumé de l’équipe">
+        <section className="account-team-summary" aria-label="Team summary">
           <div className="account-team-summary-stat">
             <strong data-testid="team-member-count">
               {isLoading ? "—" : formatCount(teamCount)}
             </strong>
-            <span>Taille de l&apos;équipe</span>
+            <span>Team size</span>
           </div>
           <span className="account-team-summary-divider" aria-hidden="true" />
           <div className="account-team-summary-stat">
@@ -160,9 +160,9 @@ export default function MyTeamPage() {
 
         {isError && (
           <div className="account-team-error" role="alert">
-            <span>Les statistiques de votre équipe ne sont pas disponibles.</span>
+            <span>Your team statistics are unavailable.</span>
             <button type="button" onClick={() => void refetch()}>
-              Réessayer
+              Try again
             </button>
           </div>
         )}

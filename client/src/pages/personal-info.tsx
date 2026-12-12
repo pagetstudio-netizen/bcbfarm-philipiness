@@ -22,16 +22,16 @@ export default function PersonalInfoPage() {
       const response = await apiRequest("PATCH", "/api/profile/email", { email: value });
       if (!response.ok) {
         const result = await response.json();
-        throw new Error(result.message || "Impossible d’enregistrer l’adresse e-mail.");
+        throw new Error(result.message || "Could not save the email address.");
       }
       return response.json();
     },
     onSuccess: async () => {
       await refreshUser();
-      toast({ title: "Informations enregistrées" });
+      toast({ title: "Information saved" });
     },
     onError: (error: Error) => {
-      toast({ title: "Erreur", description: error.message, variant: "destructive" });
+      toast({ title: "Error", description: error.message, variant: "destructive" });
     },
   });
 
@@ -45,7 +45,7 @@ export default function PersonalInfoPage() {
             type="button"
             className="personal-info-back"
             onClick={() => navigate("/account")}
-            aria-label="Retour au compte"
+            aria-label="Back to account"
             data-testid="button-back-personal-info"
           >
             <ChevronLeft aria-hidden="true" />

@@ -66,7 +66,7 @@ function getVipLevel(name: string | null | undefined) {
 
 function formatAmount(value: number | string | null | undefined) {
   const amount = Number(value ?? 0);
-  return Math.round(Number.isFinite(amount) ? amount : 0).toLocaleString("fr-FR");
+  return Math.round(Number.isFinite(amount) ? amount : 0).toLocaleString("en-PH");
 }
 
 function formatMoney(value: number | string | null | undefined, currency: string) {
@@ -88,7 +88,7 @@ export default function HomeProductCatalog() {
       const response = await apiRequest("POST", endpoint, {});
       if (!response.ok) {
         const data = await response.json();
-        throw new Error(data.message || "Impossible de traiter ce produit.");
+        throw new Error(data.message || "Could not process this product.");
       }
       return { result: await response.json(), isFree };
     },
@@ -100,8 +100,8 @@ export default function HomeProductCatalog() {
       setConfirmProduct(null);
       setConfirmIsFree(false);
       toast({
-        title: isFree ? "Produit réclamé" : "Produit acheté",
-        description: isFree ? "Votre produit a été ajouté à vos commandes." : "Votre achat a été enregistré.",
+        title: isFree ? "Product claimed" : "Product purchased",
+        description: isFree ? "The product was added to your orders." : "Your purchase was recorded.",
       });
     },
     onError: (error: Error) => {
@@ -112,11 +112,10 @@ export default function HomeProductCatalog() {
   });
 
   const products = productsQuery.data ?? [];
-  const countryCurrency = getCountryByCode(user?.country ?? "")?.currency || "FCFA";
-  const currency = /^(XOF|XAF|FCFA)$/i.test(countryCurrency) ? "FCFA" : countryCurrency;
+  const currency = getCountryByCode(user?.country ?? "")?.currency || "PHP";
 
   return (
-    <section className="bcb-catalog" aria-label="Catálogo de productos">
+    <section className="bcb-catalog" aria-label="Product catalog">
       {productsQuery.isLoading ? (
         <div className="bcb-product-list" aria-label="Cargando productos">
           {Array.from({ length: 2 }, (_, index) => (
@@ -215,11 +214,11 @@ export default function HomeProductCatalog() {
                   data-testid={`home-product-buy-${product.id}`}
                 >
                   {product.isFree
-                    ? product.canClaimFree ? "Réclamer" : "Déjà réclamé"
+                    ? product.canClaimFree ? "Claim" : "Already claimed"
                     : stockFull || purchaseLimitReached
-                    ? "Indisponible"
+                    ? "Unavailable"
                     : launchAlreadyPurchased
-                      ? "Déjà acheté"
+                      ? "Already purchased"
                       : `Investir · ${formatMoney(product.price, currency)}`}
                 </button>
               </article>
@@ -237,8 +236,8 @@ export default function HomeProductCatalog() {
               setConfirmIsFree(false);
             }
           }}
-          message={confirmIsFree ? "Réclamer ce produit gratuit ?" : "Confirmer l’achat de ce produit ?"}
-          confirmLabel={purchaseMutation.isPending ? "Traitement…" : confirmIsFree ? "RÉCLAMER" : "OUI"}
+          message={confirmIsFree ? "Claim this free product?" : "Confirm this purchase?"}
+          confirmLabel={purchaseMutation.isPending ? "Processing…" : confirmIsFree ? "CLAIM" : "YES"}
           onConfirm={() => purchaseMutation.mutate({ productId: confirmProduct.id, isFree: confirmIsFree })}
           confirmDisabled={
             purchaseMutation.isPending

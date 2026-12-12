@@ -12,11 +12,11 @@ export default function RulesModal({ open, onClose }: RulesModalProps) {
     queryKey: ["/api/settings"],
   });
 
-  const signupBonus = settings?.signupBonus || "500";
+  const signupBonus = settings?.signupBonus || "20";
   const dailyCheckinBonus = settings?.dailyCheckinBonus;
   const minDeposit = settings?.minDeposit || "4000";
-  const minWithdrawal = settings?.minWithdrawal || "1500";
-  const withdrawalFees = settings?.withdrawalFees || "18";
+  const minWithdrawal = settings?.minWithdrawal || "30";
+  const withdrawalFees = settings?.withdrawalFees || "0";
   const withdrawalStartHour = settings?.withdrawalStartHour || "9";
   const withdrawalEndHour = settings?.withdrawalEndHour || "17";
   const maxWithdrawalsPerDay = settings?.maxWithdrawalsPerDay || "1";
@@ -29,57 +29,57 @@ export default function RulesModal({ open, onClose }: RulesModalProps) {
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="max-w-md max-h-[80vh]">
         <DialogHeader>
-          <DialogTitle>Règles de la plateforme</DialogTitle>
+          <DialogTitle>Platform rules</DialogTitle>
         </DialogHeader>
 
         <ScrollArea className="h-[60vh] pr-4">
           <div className="space-y-4 text-sm text-muted-foreground">
             <section>
-              <h4 className="font-medium text-foreground mb-2">1. Dépôts</h4>
+              <h4 className="font-medium text-foreground mb-2">1. Deposits</h4>
               <ul className="space-y-1">
-                <li>- Montant minimum : {parseInt(minDeposit).toLocaleString()} FCFA</li>
-                <li>- Les dépôts sont traités dans les plus brefs délais</li>
-                <li>- Assurez-vous que les informations de paiement sont correctes</li>
+                <li>- Minimum amount: {parseInt(minDeposit).toLocaleString("en-PH")} PHP</li>
+                <li>- Deposits are processed as soon as possible.</li>
+                <li>- Make sure your payment details are correct.</li>
               </ul>
             </section>
 
             <section>
-              <h4 className="font-medium text-foreground mb-2">2. Retraits</h4>
+              <h4 className="font-medium text-foreground mb-2">2. Withdrawals</h4>
               <ul className="space-y-1">
-                <li>- Montant minimum : {parseInt(minWithdrawal).toLocaleString()} FCFA</li>
-                <li>- Frais de retrait : {withdrawalFees}%</li>
-                <li>- Horaires : {withdrawalStartHour}h - {withdrawalEndHour}h, heure du Tchad</li>
-                <li>- Maximum {maxWithdrawalsPerDay} retrait(s) par jour</li>
-                {disableSundayWithdrawals && <li>- Les banques ne traitent pas les retraits le dimanche</li>}
-                <li>- Un produit actif est requis pour retirer</li>
-                <li>- Un portefeuille de retrait doit être enregistré</li>
+                <li>- Minimum amount: {parseInt(minWithdrawal).toLocaleString("en-PH")} PHP</li>
+                <li>- Withdrawal fee: {withdrawalFees}%</li>
+                <li>- Hours: {withdrawalStartHour}:00–{withdrawalEndHour}:00 Philippines time</li>
+                <li>- Maximum {maxWithdrawalsPerDay} withdrawal(s) per day.</li>
+                {disableSundayWithdrawals && <li>- Banks do not process withdrawals on Sundays.</li>}
+                <li>- An active product is required to withdraw.</li>
+                <li>- A withdrawal account must be registered.</li>
               </ul>
             </section>
 
             <section>
-              <h4 className="font-medium text-foreground mb-2">3. Produits</h4>
+              <h4 className="font-medium text-foreground mb-2">3. Products</h4>
               <ul className="space-y-1">
-                <li>- Cycle standard : 80 jours</li>
-                <li>- Les gains des produits sont crédités en une seule fois à l’échéance</li>
-                <li>- Produit gratuit : réclamez 50 FCFA/jour</li>
+                <li>- Standard cycle: 80 days.</li>
+                <li>- Product earnings are credited in one payment at maturity.</li>
+                <li>- Free product: claim PHP 50 per day</li>
               </ul>
             </section>
 
             <section>
-              <h4 className="font-medium text-foreground mb-2">4. Parrainage</h4>
+              <h4 className="font-medium text-foreground mb-2">4. Referrals</h4>
               <ul className="space-y-1">
-                <li>- Niveau 1 : {lv1}% de commission</li>
-                <li>- Niveau 2 : {lv2}% de commission</li>
-                <li>- Niveau 3 : {lv3}% de commission</li>
-                <li>- Commissions sur les achats de produits</li>
+                <li>- Level 1: {lv1}% commission.</li>
+                <li>- Level 2: {lv2}% commission.</li>
+                <li>- Level 3: {lv3}% commission.</li>
+                <li>- Commissions are earned on product purchases.</li>
               </ul>
             </section>
 
             <section>
-              <h4 className="font-medium text-foreground mb-2">5. Bonus d'inscription</h4>
+              <h4 className="font-medium text-foreground mb-2">5. Sign-up bonuses</h4>
               <ul className="space-y-1">
-                <li>- Inscription : {parseInt(signupBonus).toLocaleString()} FCFA</li>
-                <li>- Connexion quotidienne : {dailyCheckinBonus ? parseInt(dailyCheckinBonus).toLocaleString() : "—"} FCFA</li>
+                <li>- Sign-up bonus: {parseInt(signupBonus).toLocaleString("en-PH")} PHP</li>
+                <li>- Daily check-in: {dailyCheckinBonus ? parseInt(dailyCheckinBonus).toLocaleString("en-PH") : "—"} PHP</li>
               </ul>
             </section>
           </div>

@@ -2,7 +2,7 @@
 
 ## Overview
 
-Scotgold Resources Ltd. est une société d’exploration et d’exploitation aurifère basée en Écosse. Son projet phare est la mine d’or de Cononish, près de Tyndrum, dans les Highlands écossais. L’entreprise vise la production commerciale d’or et d’argent et explore d’autres zones aurifères en Écosse.
+This project is configured for English-speaking customers in the Philippines. Customer balances, product prices, rewards, fees, and administrator statistics use PHP directly. The existing product catalog remains database-managed.
 
 ## User Preferences
 
@@ -40,7 +40,7 @@ Complete already-open work directly when its requirements are clear. Do not crea
 - **Middleware**: `requireAuth` and `requireAdmin` middleware for route protection
 
 ### Key Features
-- **Multi-country Support**: 7 African countries with different currencies (XAF, XOF, CDF) and payment methods
+- **Country and Currency**: Philippines (PH) is the only active customer country; financial amounts use PHP without currency conversion
 - **Product System**: Scotgold-branded offers with earnings credited every 24 hours
 - **Referral System**: 3-level commission structure for team building
 - **Task System**: Invite-based tasks with bonus rewards
@@ -133,21 +133,15 @@ The "Start application" workflow runs `npm run dev` and serves the app on port 5
 - Removed emoji usage in favor of text country codes
 
 ## Business Rules
-- **Signup Bonus**: 500 FCFA
-- **Free Daily Product**: 50 FCFA per day
-- **Withdrawal Fees**: 15%
-- **Minimum Deposit**: 3000 FCFA
-- **Minimum Withdrawal**: 1200 FCFA
-- **Withdrawal Hours**: 8h-17h (9h-18h for Cameroon/Benin)
-- **Max Withdrawals/Day**: 2
+- **Signup Bonus**: 20 PHP by default
+- **Minimum Withdrawal**: 30 PHP by default
+- **Withdrawal Fee**: 0% by default
+- **Withdrawal Hours**: 09:00–17:00 Asia/Manila by default
+- **Product Catalog**: Keep existing database-managed products; treat their amounts as PHP without conversion
+- **Administrator Settings**: Keep editable values in the active database; startup only migrates known legacy defaults and preserves custom settings
+- **Max Withdrawals/Day**: Administrator-configured
 - **Referral Commissions**: Level 1 (27%), Level 2 (2%), Level 3 (1%)
 - **Product Cycle**: 80 days by default
 
-## Supported Countries
-- Cameroun (CM) - XAF - Orange Money, MTN
-- Burkina Faso (BF) - XOF - Orange Money, Moov Money
-- Togo (TG) - XOF - Moov Money, Mixx by Yas
-- Benin (BJ) - XOF - Celtis, Moov Money, MTN, Momo
-- Cote d'Ivoire (CI) - XOF - Wave, MTN, Orange Money, Moov Money
-- Congo Brazzaville (CG) - XAF - MTN
-- RDC (CD) - CDF (4:1 conversion) - Airtel Money
+## Supported Country
+- Philippines (PH) — PHP. The user specified PayMaya and GCash as wallet labels. Provider compatibility and recipient accounts still require administrator configuration; do not seed payment numbers.

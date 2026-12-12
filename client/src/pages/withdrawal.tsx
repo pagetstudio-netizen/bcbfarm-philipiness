@@ -41,13 +41,11 @@ export default function WithdrawalPage() {
   const [, navigate] = useLocation();
 
   const countryInfo = user ? getCountryByCode(user.country) : null;
-  const configuredCurrency = countryInfo?.currency || "XOF";
-  const currency = configuredCurrency === "FCFA" ? "XOF" : configuredCurrency;
-  const displayCurrency = currency === "XOF" || currency === "FCFA" ? "FCFA" : currency;
+  const displayCurrency = countryInfo?.currency || "PHP";
   const formatWithdrawalAmount = (value: number) =>
-    value.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    value.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const formatBalance = (value: number) =>
-    value.toLocaleString("fr-FR", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    value.toLocaleString("en-PH", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 
   const { data: withdrawalSettings } = useQuery<{
     withdrawalFees: number;
@@ -63,8 +61,8 @@ export default function WithdrawalPage() {
     queryKey: ["/api/settings/withdrawal"],
   });
 
-  const minWithdrawal = withdrawalSettings?.minWithdrawal ?? 1500;
-  const withdrawalFee = withdrawalSettings?.withdrawalFees ?? 18;
+  const minWithdrawal = withdrawalSettings?.minWithdrawal ?? 30;
+  const withdrawalFee = withdrawalSettings?.withdrawalFees ?? 0;
   const withdrawalStartHour = withdrawalSettings?.withdrawalStartHour ?? 9;
   const withdrawalEndHour = withdrawalSettings?.withdrawalEndHour ?? 17;
   const maxWithdrawalsPerDay = withdrawalSettings?.maxWithdrawalsPerDay ?? 2;
@@ -149,17 +147,17 @@ export default function WithdrawalPage() {
     mutationFn: async (data: { amount: number; walletId: number }) => {
       const res = await apiRequest("POST", "/api/withdrawals", data);
       const result = await res.json();
-      if (!res.ok) throw new Error(result.message || "La demande de retrait a échoué.");
+      if (!res.ok) throw new Error(result.message || "The withdrawal request failed.");
       return result;
     },
     onSuccess: () => {
-      toast({ title: "Demande envoyée", description: "Votre demande de retrait a été envoyée." });
+      toast({ title: "Request submitted", description: "Your withdrawal request was submitted." });
       refreshUser();
       queryClient.invalidateQueries({ queryKey: ["/api/withdrawals"] });
       setAmount("");
     },
     onError: (error: Error) => toast({
-      title: (error as Error & { status?: number }).status === 423 ? "Retraits suspendus" : "Erreur",
+      title: (error as Error & { status?: number }).status === 423 ? "Withdrawals paused" : "Error",
       description: error.message,
       variant: "destructive",
     }),
@@ -176,27 +174,27 @@ export default function WithdrawalPage() {
     }
     if (withdrawalSettings?.disableAllWithdrawals) {
       toast({
-        title: "Retraits suspendus",
-        description: withdrawalSettings.withdrawalBlockReason || "Les retraits sont temporairement suspendus.",
+        title: "Withdrawals paused",
+        description: withdrawalSettings.withdrawalBlockReason || "Withdrawals are temporarily suspended.",
         variant: "destructive",
       });
       return;
     }
     const now = new Date();
     if (isSundayWithdrawalBlockedAt(now)) {
-      toast({ title: "Retraits indisponibles", description: SUNDAY_WITHDRAWAL_BLOCK_MESSAGE, variant: "destructive" });
+      toast({ title: "Withdrawals unavailable", description: SUNDAY_WITHDRAWAL_BLOCK_MESSAGE, variant: "destructive" });
       return;
     }
     if (!isWithinWithdrawalHoursAt(now)) {
-      toast({ title: "Horaires de retrait", description: `Les retraits sont disponibles de ${withdrawalStartHour}h à ${withdrawalEndHour}h, heure du Tchad.`, variant: "destructive" });
+      toast({ title: "Withdrawal hours", description: `Withdrawals are available from ${withdrawalStartHour}:00 to ${withdrawalEndHour}:00 Philippines time.`, variant: "destructive" });
       return;
     }
     if (!hasActiveStableProduct) {
-      toast({ title: "Produit requis", description: "Vous devez avoir un produit à gains quotidiens actif pour effectuer un retrait.", variant: "destructive" });
+      toast({ title: "Product required", description: "You need an active daily-earning product to withdraw.", variant: "destructive" });
       return;
     }
     if (!amount || amount < minWithdrawal) {
-      toast({ title: "Montant invalide", description: `Le montant minimum est de ${minWithdrawal} ${displayCurrency}`, variant: "destructive" });
+      toast({ title: "Invalid amount", description: `The minimum withdrawal is ${minWithdrawal} ${displayCurrency}.`, variant: "destructive" });
       return;
     }
     withdrawMutation.mutate({ amount: Number(amount), walletId: selectedWallet.id });
@@ -1682,40 +1680,40 @@ export default function WithdrawalPage() {
             href="/account"
             className="withdraw-back"
             data-testid="button-back"
-            aria-label="Retour"
+            aria-label="Back"
           >
             <ChevronLeft aria-hidden="true" />
-            <span>Retour</span>
+            <span>Back</span>
           </Link>
-          <h1 className="withdraw-page-title">Retrait</h1>
+          <h1 className="withdraw-page-title">Withdrawal</h1>
         </header>
 
-        <section className="withdraw-balance-card" aria-label="Solde actuel">
+        <section className="withdraw-balance-card" aria-label="Current balance">
           <span className="withdraw-balance-label">
-            Solde actuel
+            Current balance
           </span>
           <strong className="withdraw-balance-value" data-testid="text-balance">
-            {displayCurrency === "FCFA" ? "F" : displayCurrency} {formatBalance(balance)}
+            {displayCurrency} {formatBalance(balance)}
           </strong>
         </section>
 
-        <section className="amount-panel" aria-label="Faire un retrait">
+        <section className="amount-panel" aria-label="Make a withdrawal">
           <div className="withdraw-amount-heading">
-            <span>Montant du retrait</span>
-            <span>Actifs totaux</span>
+            <span>Withdrawal amount</span>
+            <span>Total assets</span>
           </div>
 
           <label className="amount-field">
-            <span className="amount-currency">{displayCurrency === "FCFA" ? "F" : displayCurrency}</span>
+            <span className="amount-currency">{displayCurrency}</span>
             <input
               type="number"
               inputMode="numeric"
               min={minWithdrawal}
               value={amount}
               onChange={(event) => setAmount(event.target.value ? Number(event.target.value) : "")}
-              placeholder="Montant du retrait"
+              placeholder="Withdrawal amount"
               data-testid="input-withdrawal-amount"
-              aria-label="Montant de retrait"
+              aria-label="Withdrawal amount"
             />
           </label>
 
@@ -1727,31 +1725,31 @@ export default function WithdrawalPage() {
             className="withdraw-account-button"
             data-testid="button-select-wallet"
             aria-label={selectedWallet
-              ? `Modifier le compte de retrait ${selectedWallet.accountName}, ${selectedWallet.accountNumber}`
-              : "Ajouter un compte de retrait"}
+              ? `Edit withdrawal account ${selectedWallet.accountName}, ${selectedWallet.accountNumber}`
+              : "Add a withdrawal account"}
           >
             {selectedWallet ? (
               <>
                 <span className="withdraw-account-entry">
-                  <span className="withdraw-account-entry-label">Nom du compte :</span>
+                  <span className="withdraw-account-entry-label">Account name:</span>
                   <span className="withdraw-account-entry-value">{selectedWallet.accountName}</span>
                 </span>
                 <span className="withdraw-account-entry">
-                  <span className="withdraw-account-entry-label">Numéro :</span>
+                  <span className="withdraw-account-entry-label">Number:</span>
                   <span className="withdraw-account-entry-value">{selectedWallet.accountNumber}</span>
                 </span>
               </>
             ) : (
               <span className="withdraw-account-entry">
-                <span className="withdraw-account-entry-label">Compte de retrait :</span>
-                <span className="withdraw-account-entry-value">Sélectionner</span>
+                <span className="withdraw-account-entry-label">Withdrawal account:</span>
+                <span className="withdraw-account-entry-value">Select</span>
               </span>
             )}
           </button>
 
           <div className="amount-details" aria-live="polite">
-            <span>Taxe de retrait : {formatWithdrawalAmount(withdrawalFeeAmount)} {displayCurrency}</span>
-            <span>Montant reçu : {formatWithdrawalAmount(amountAfterFees)} {displayCurrency}</span>
+            <span>Withdrawal fee: {formatWithdrawalAmount(withdrawalFeeAmount)} {displayCurrency}</span>
+            <span>You receive: {formatWithdrawalAmount(amountAfterFees)} {displayCurrency}</span>
           </div>
 
           <button
@@ -1763,33 +1761,33 @@ export default function WithdrawalPage() {
           >
             {withdrawMutation.isPending
               ? <Loader2 className="h-5 w-5 animate-spin" />
-              : "Retirer maintenant"}
+              : "Withdraw now"}
           </button>
 
-          <section className="instructions" aria-label="Instructions de retrait">
+          <section className="instructions" aria-label="Withdrawal instructions">
             <ol className="instructions-list">
               <li>
-                Montant minimum de retrait : <strong>{minWithdrawal.toLocaleString("fr-FR")} {displayCurrency}</strong>.
+                Minimum withdrawal: <strong>{minWithdrawal.toLocaleString("en-PH")} {displayCurrency}</strong>.
               </li>
               <li>
-                Frais de retrait : <strong>{withdrawalFee} %</strong>.
+                Withdrawal fee: <strong>{withdrawalFee}%</strong>.
               </li>
               <li>
-                Les retraits sont disponibles de{" "}
+                Withdrawals are available from{" "}
                 <strong>
-                  {String(withdrawalStartHour).padStart(2, "0")}h00 à{" "}
-                  {String(withdrawalEndHour).padStart(2, "0")}h00
+                  {String(withdrawalStartHour).padStart(2, "0")}:00 to{" "}
+                  {String(withdrawalEndHour).padStart(2, "0")}:00
                 </strong>{" "}
-                selon l’heure du Tchad.
+                  Philippines time.
               </li>
               {withdrawalSettings?.disableSundayWithdrawals && (
-                <li>Les banques ne traitent pas les retraits le dimanche.</li>
+                <li>Banks do not process withdrawals on Sundays.</li>
               )}
               <li>
-                Vous pouvez effectuer jusqu’à <strong>{maxWithdrawalsPerDay} demande(s) par jour</strong>.
+                You can submit up to <strong>{maxWithdrawalsPerDay} request(s) per day</strong>.
               </li>
               <li>
-                Vous devez disposer d’au moins un produit à gains quotidiens actif pour effectuer un retrait.
+                You need at least one active daily-earning product to withdraw.
               </li>
             </ol>
           </section>

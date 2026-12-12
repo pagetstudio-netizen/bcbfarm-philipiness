@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { requestWithdrawal as requestWithdrawalAt } from "./withdrawal-request.ts";
 
-const DURING_CHAD_WITHDRAWAL_HOURS = new Date("2026-11-11T08:00:00Z");
+const DURING_PHILIPPINES_WITHDRAWAL_HOURS = new Date("2026-11-11T05:00:00Z");
 
 function requestWithdrawal(
   userId: number,
@@ -10,7 +10,7 @@ function requestWithdrawal(
   storage: ReturnType<typeof createWithdrawalFixtures>["storage"],
   rawWalletId?: unknown,
 ) {
-  return requestWithdrawalAt(userId, rawAmount, storage, rawWalletId, DURING_CHAD_WITHDRAWAL_HOURS);
+  return requestWithdrawalAt(userId, rawAmount, storage, rawWalletId, DURING_PHILIPPINES_WITHDRAWAL_HOURS);
 }
 
 function createWithdrawalFixtures(overrides: {
@@ -24,7 +24,7 @@ function createWithdrawalFixtures(overrides: {
   const user = {
     id: 42,
     fullName: "Utilisateur test",
-    country: "TG",
+    country: "PH",
     balance: "60000.00",
     depositBalance: "50000.00",
     withdrawalBalance: "10000.00",
@@ -67,7 +67,7 @@ function createWithdrawalFixtures(overrides: {
         withdrawalFees: "20",
         withdrawalStartHour: "9",
         withdrawalEndHour: "17",
-        withdrawalTimezone: "Africa/Ndjamena",
+        withdrawalTimezone: "Asia/Manila",
         disableSundayWithdrawals: "false",
         ...overrides.settings,
       };
@@ -108,18 +108,18 @@ function createWithdrawalFixtures(overrides: {
   return { storage, updates, createdWithdrawals, user, wallet, alternateWallet };
 }
 
-test("withdrawal requests are rejected outside the configured Chad time window", async () => {
+test("withdrawal requests are rejected outside the configured Philippines time window", async () => {
   const fixtures = createWithdrawalFixtures();
 
   await assert.rejects(
-    requestWithdrawalAt(42, 5000, fixtures.storage, undefined, new Date("2026-11-11T07:59:00Z")),
-    { message: "Les retraits sont disponibles de 9 h à 17 h, heure du Tchad." },
+    requestWithdrawalAt(42, 5000, fixtures.storage, undefined, new Date("2026-11-11T00:59:00Z")),
+    { message: "Withdrawals are available from 9:00 to 17:00 Philippines time." },
   );
   assert.deepEqual(fixtures.updates, []);
   assert.deepEqual(fixtures.createdWithdrawals, []);
 });
 
-test("withdrawal requests use Chad time when the saved timezone is missing", async () => {
+test("withdrawal requests use Philippines time when the saved timezone is missing", async () => {
   const fixtures = createWithdrawalFixtures({
     settings: { withdrawalTimezone: "" },
   });
@@ -129,7 +129,7 @@ test("withdrawal requests use Chad time when the saved timezone is missing", asy
     5000,
     fixtures.storage,
     undefined,
-    new Date("2026-11-11T10:00:00Z"),
+    new Date("2026-11-11T02:00:00Z"),
   );
 
   assert.equal(result.withdrawal.status, "pending");
@@ -141,7 +141,7 @@ test("Sunday withdrawals are blocked only when the administrator enables the set
   });
   await assert.rejects(
     requestWithdrawalAt(42, 5000, enabled.storage, undefined, new Date("2026-11-15T08:00:00Z")),
-    { message: "Les banques ne traitent pas les retraits le dimanche. Veuillez réessayer lundi." },
+    { message: "Banks do not process withdrawals on Sundays. Please try again on Monday." },
   );
   assert.deepEqual(enabled.updates, []);
   assert.deepEqual(enabled.createdWithdrawals, []);
@@ -185,7 +185,7 @@ test("global withdrawal suspension fails closed if its reason is missing", async
     requestWithdrawal(42, 5000, fixtures.storage),
     {
       statusCode: 503,
-      message: "Les retraits sont temporairement suspendus. Veuillez réessayer plus tard.",
+      message: "Withdrawals are temporarily suspended. Please try again later.",
     },
   );
   assert.deepEqual(fixtures.updates, []);
@@ -200,7 +200,7 @@ test("withdrawal requires an active daily-earnings product, not just a historica
 
   await assert.rejects(
     requestWithdrawal(42, 5000, fixtures.storage),
-    { message: "Vous devez avoir un produit à gains quotidiens actif pour effectuer un retrait." },
+    { message: "You need an active daily-earning product to withdraw." },
   );
 
   assert.deepEqual(fixtures.updates, []);
@@ -284,7 +284,7 @@ test("Benin withdrawal without a selected wallet is rejected before balance chan
 
   await assert.rejects(
     requestWithdrawal(42, 5000, fixtures.storage),
-    { message: "Sélectionnez le portefeuille de retrait pour le Bénin." },
+    { message: "Select a withdrawal wallet." },
   );
 
   assert.deepEqual(fixtures.updates, []);
@@ -296,7 +296,7 @@ test("Benin withdrawal rejects a wallet that does not belong to the user", async
 
   await assert.rejects(
     requestWithdrawal(42, 5000, fixtures.storage, 999),
-    { message: "Portefeuille de retrait invalide pour le Bénin." },
+    { message: "The selected withdrawal wallet is invalid." },
   );
 
   assert.deepEqual(fixtures.updates, []);
@@ -308,7 +308,7 @@ test("invalid withdrawal amount is rejected without changing balance or creating
 
   await assert.rejects(
     requestWithdrawal(42, 500, fixtures.storage),
-    { message: "Montant minimum: 1000 FCFA" },
+    { message: "Minimum withdrawal: 1000 PHP" },
   );
 
   assert.deepEqual(fixtures.updates, []);

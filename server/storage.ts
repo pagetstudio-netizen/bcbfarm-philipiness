@@ -464,11 +464,11 @@ export class DatabaseStorage implements IStorage {
     const referralCode = Math.random().toString(36).substring(2, 8).toUpperCase();
     const hashedPassword = await hashPassword(data.password!);
 
-    // Get signup bonus from settings (default 200)
-    let signupBonus = "200";
+    // Get signup bonus from settings (default 20 PHP)
+    let signupBonus = "20";
     try {
       const settings = await this.getSettings();
-      signupBonus = settings.signupBonus || "200";
+      signupBonus = settings.signupBonus || "20";
     } catch {}
 
     const [user] = await db.insert(users).values({
@@ -1056,7 +1056,7 @@ export class DatabaseStorage implements IStorage {
         }
         if (product.price > highestStablePurchasePrice) {
           throw new Error(
-            `Le prix de ce produit d’activité dépasse votre plafond de ${highestStablePurchasePrice.toLocaleString("fr-FR")} FCFA. Achetez un produit à gains quotidiens d’un montant supérieur ou égal pour débloquer ce produit.`,
+            `This activity product costs more than your limit of PHP ${highestStablePurchasePrice.toLocaleString("en-PH")}. Buy a daily-earning product at that price or higher to unlock it.`,
           );
         }
         if (hasPurchasedActivityLaunch(product.launchDate, product.launchTime, priorPurchases.map((row) => ({
@@ -2792,7 +2792,7 @@ export class DatabaseStorage implements IStorage {
       const now = new Date();
       if (getWeeklyTeamBonusWeekday(now) !== input.day) {
         throw new WeeklyTeamBonusWrongDayError(
-          `Le versement peut être confirmé uniquement le ${input.day} (heure du Tchad).`,
+          `Payment can only be confirmed on ${input.day} (Philippines time).`,
         );
       }
       const existingCursor = await this.getWeeklyTeamBonusCursor(tx);
@@ -2834,7 +2834,7 @@ export class DatabaseStorage implements IStorage {
           userId: recipient.userId,
           type: "weekly_team_bonus",
           amount: recipient.bonusAmount.toFixed(2),
-          description: `Bonus hebdomadaire d’équipe (${input.percent} %) — achats des filleuls directs, du ${periodStart.toLocaleDateString("fr-FR", { timeZone: "Africa/Ndjamena" })} au ${periodEnd.toLocaleDateString("fr-FR", { timeZone: "Africa/Ndjamena" })}`,
+          description: `Weekly team bonus (${input.percent}%) — direct referrals’ paid purchases, ${periodStart.toLocaleDateString("en-PH", { timeZone: "Asia/Manila" })} to ${periodEnd.toLocaleDateString("en-PH", { timeZone: "Asia/Manila" })}`,
         });
       }
 
@@ -2845,7 +2845,7 @@ export class DatabaseStorage implements IStorage {
         adminId,
         action: "weekly_team_bonus_credit",
         targetUserId: null,
-        details: `Bonus d’équipe ${input.percent} % : ${snapshot.recipientCount} parrain(s), ${snapshot.totalBonus.toFixed(2)} FCFA, période du ${periodStart.toISOString()} au ${periodEnd.toISOString()}.`,
+        details: `Team bonus ${input.percent}%: ${snapshot.recipientCount} referrer(s), PHP ${snapshot.totalBonus.toFixed(2)}, period ${periodStart.toISOString()} to ${periodEnd.toISOString()}.`,
       });
 
       return snapshot;
@@ -3204,7 +3204,7 @@ export class DatabaseStorage implements IStorage {
       if (!user) throw new Error("Utilisateur introuvable");
       const currentBalance = parseFloat(user.balance);
       if (currentBalance < sp.price) {
-        throw new Error(`Votre solde est insuffisant. Il vous manque ${(sp.price - currentBalance).toLocaleString()} ${user.country === "TD" ? "XAF" : "XOF"}.`);
+        throw new Error(`Your balance is too low. You need PHP ${(sp.price - currentBalance).toLocaleString("en-PH")} more.`);
       }
 
       const activeProds = await tx.select().from(userProducts)

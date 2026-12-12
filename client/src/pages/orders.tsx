@@ -22,15 +22,15 @@ interface PurchasedProduct {
 
 function amount(value: string | number | null | undefined) {
   const number = Number(value);
-  return Math.round(Number.isFinite(number) ? number : 0).toLocaleString("fr-FR");
+  return Math.round(Number.isFinite(number) ? number : 0).toLocaleString("en-PH");
 }
 
 function purchaseDate(value: string | null | undefined) {
-  if (!value) return "Date indisponible";
+  if (!value) return "Date unavailable";
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Date indisponible";
+  if (Number.isNaN(date.getTime())) return "Date unavailable";
 
-  return new Intl.DateTimeFormat("fr-FR", {
+  return new Intl.DateTimeFormat("en-PH", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
@@ -48,7 +48,7 @@ function hoursSince(value: string) {
 
 function PurchasedProductCard({ item, currencyLabel }: { item: PurchasedProduct; currencyLabel: string }) {
   const product = item.product;
-  const name = product?.name?.trim() || "Produit acheté";
+  const name = product?.name?.trim() || "Purchased product";
   const cycleDays = Math.max(0, Number(product?.cycleDays) || 0);
   const daysRemaining = Math.max(0, Number(item.daysRemaining) || 0);
   const daysCompleted = Math.min(cycleDays, Math.max(0, cycleDays - daysRemaining));
@@ -70,14 +70,14 @@ function PurchasedProductCard({ item, currencyLabel }: { item: PurchasedProduct;
           {purchaseDate(item.purchasedAt)}
         </time>
 
-        <div className="orders-metrics" aria-label="Détails financiers du produit">
+        <div className="orders-metrics" aria-label="Product financial details">
           <div className="orders-metric">
             <strong>{amount(dailyEarnings)} <small>{currencyLabel}</small></strong>
             <span>Gain quotidien</span>
           </div>
           <div className="orders-metric">
             <strong>{amount(totalReturn)} <small>{currencyLabel}</small></strong>
-            <span>Gain total prévu</span>
+            <span>Expected total return</span>
           </div>
           <div className="orders-metric">
             <strong>{amount(purchasePrice)} <small>{currencyLabel}</small></strong>
@@ -104,18 +104,18 @@ function PurchasedProductCard({ item, currencyLabel }: { item: PurchasedProduct;
           <div className="orders-product-copy">
             <h2>{name}</h2>
             <p className={`orders-status ${isActive ? "is-active" : "is-completed"}`}>
-              {isActive ? `En cours depuis ${amount(hoursSince(item.purchasedAt))} heures` : "Cycle terminé"}
+              {isActive ? `Active for ${amount(hoursSince(item.purchasedAt))} hours` : "Cycle completed"}
             </p>
           </div>
           <span className={`orders-status-badge ${isActive ? "is-active" : "is-completed"}`}>
-            {isActive ? "En cours" : "Terminé"}
+            {isActive ? "Active" : "Completed"}
           </span>
         </div>
       </div>
 
       <footer className="orders-product-footer">
-        <span>Durée : {daysCompleted} / {cycleDays} jours</span>
-        <span>Gains cumulés : {amount(totalEarned)} {currencyLabel}</span>
+        <span>Duration: {daysCompleted} / {cycleDays} days</span>
+        <span>Total earnings: {amount(totalEarned)} {currencyLabel}</span>
       </footer>
     </article>
   );
@@ -141,8 +141,7 @@ export default function OrdersPage() {
   );
 
   if (!user) return null;
-  const currency = getCountryByCode(user.country)?.currency || "XOF";
-  const currencyLabel = /^(XOF|XAF|FCFA)$/i.test(currency) ? "FCFA" : currency;
+  const currencyLabel = getCountryByCode(user.country)?.currency || "PHP";
 
   return (
     <main className="orders-page">
@@ -152,7 +151,7 @@ export default function OrdersPage() {
             type="button"
             className="orders-back"
             onClick={() => navigate("/")}
-            aria-label="Retour à l’accueil"
+            aria-label="Back to home"
           >
             <ChevronLeft aria-hidden="true" />
             <span>Retour</span>
@@ -161,16 +160,16 @@ export default function OrdersPage() {
           <span aria-hidden="true" />
         </header>
 
-        <section className="orders-product-list" aria-label="Produits achetés">
+        <section className="orders-product-list" aria-label="Purchased products">
           {isLoading ? (
-            <div className="orders-loading" role="status" aria-label="Chargement des produits achetés">
+            <div className="orders-loading" role="status" aria-label="Loading purchased products">
               <Loader2 className="h-8 w-8 animate-spin" />
               <span>Chargement de vos produits…</span>
             </div>
           ) : isError ? (
             <div className="orders-error" role="alert">
-              <p>Impossible de charger vos produits achetés.</p>
-              <button type="button" onClick={() => void refetch()}>Réessayer</button>
+              <p>Could not load your purchased products.</p>
+              <button type="button" onClick={() => void refetch()}>Try again</button>
             </div>
           ) : purchases.length ? (
             purchases.map((item) => (
@@ -178,7 +177,7 @@ export default function OrdersPage() {
             ))
           ) : (
             <EmptyState className="orders-empty" fixedPage>
-              <p>Vous n’avez pas encore acheté de produit.</p>
+              <p>You have not purchased any products yet.</p>
             </EmptyState>
           )}
         </section>

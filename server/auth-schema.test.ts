@@ -4,8 +4,8 @@ import { loginSchema, registerSchema } from "@shared/schema";
 
 test("login accepts a phone, country, and password without a visual code", () => {
   const result = loginSchema.safeParse({
-    phone: "+22890123456",
-    country: "TG",
+    phone: "+639171234567",
+    country: "PH",
     password: "correct-password",
   });
 
@@ -15,8 +15,8 @@ test("login accepts a phone, country, and password without a visual code", () =>
 test("registration requires matching password confirmation", () => {
   const base = {
     fullName: "Test User",
-    phone: "+22890123456",
-    country: "TG",
+    phone: "+639171234567",
+    country: "PH",
     password: "correct-password",
     invitationCode: "",
   };

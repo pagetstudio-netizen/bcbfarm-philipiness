@@ -40,15 +40,15 @@ export default function TasksPage() {
       setCopied(kind);
       window.setTimeout(() => setCopied(null), 1300);
       toast({
-        title: "Copie réussie",
+        title: "Copied",
         description: kind === "code"
-          ? "Code d’invitation copié."
-          : "Lien d’invitation copié.",
+          ? "Invitation code copied."
+          : "Invitation link copied.",
       });
     } catch {
       toast({
         title: "Copie impossible",
-        description: "Impossible de copier le texte automatiquement. Sélectionnez-le et copiez-le manuellement.",
+        description: "Could not copy the text automatically. Select it and copy it manually.",
         variant: "destructive",
       });
     }
@@ -73,7 +73,7 @@ export default function TasksPage() {
                 onClick={() => void copyInvitationValue(user.referralCode, "code")}
                 aria-label="Copier le code d'invitation"
               >
-                {copied === "code" ? "Copié" : "Copier"}
+                {copied === "code" ? "Copied" : "Copy"}
               </button>
             </div>
             <div className="invite-reference-link-section">
@@ -82,7 +82,7 @@ export default function TasksPage() {
               </div>
               <div className="invite-reference-link-line">
                 <Link2 aria-hidden="true" />
-                <strong className="invite-reference-url">{invitationLink || "Lien indisponible"}</strong>
+                <strong className="invite-reference-url">{invitationLink || "Link unavailable"}</strong>
               </div>
               <button
                 className="invite-reference-link-button"
@@ -92,7 +92,7 @@ export default function TasksPage() {
                 aria-label="Copier le lien d'invitation"
               >
                 <Link2 aria-hidden="true" />
-                {copied === "link" ? "Lien copié" : "Copier le lien d’invitation"}
+                {copied === "link" ? "Link copied" : "Copy invitation link"}
               </button>
             </div>
           </section>

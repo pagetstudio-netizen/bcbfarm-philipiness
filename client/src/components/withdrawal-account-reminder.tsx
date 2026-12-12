@@ -1,5 +1,4 @@
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import dialogIcon from "@assets/dialog_icon_1795691641208.png";
 import bindCardIllustration from "@assets/bind_card_1795691641326.png";
 import "./withdrawal-account-reminder.css";
 
@@ -22,8 +21,8 @@ export default function WithdrawalAccountReminder({
         aria-describedby="withdrawal-account-reminder-description"
       >
         <DialogTitle className="withdrawal-account-reminder-title">
-          <img src={dialogIcon} alt="" />
-          <span>Petit rappel amical</span>
+          <img src="/account-icons/bank-card.png" alt="" />
+          <span>A friendly reminder</span>
         </DialogTitle>
 
         <img
@@ -36,7 +35,7 @@ export default function WithdrawalAccountReminder({
           id="withdrawal-account-reminder-description"
           className="withdrawal-account-reminder-description"
         >
-          Vous n'avez pas encore associé votre compte de retrait. Veuillez l'associer d'abord.
+          You have not added a withdrawal account yet. Please add one first.
         </p>
 
         <div className="withdrawal-account-reminder-actions">
@@ -45,14 +44,14 @@ export default function WithdrawalAccountReminder({
             className="withdrawal-account-reminder-cancel"
             onClick={() => onOpenChange(false)}
           >
-            Annuler
+            Cancel
           </button>
           <button
             type="button"
             className="withdrawal-account-reminder-associate"
             onClick={onAssociate}
           >
-            Associer un compte
+            Add account
           </button>
         </div>
       </DialogContent>

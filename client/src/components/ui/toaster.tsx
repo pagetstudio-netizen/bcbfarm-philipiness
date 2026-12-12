@@ -23,20 +23,19 @@ export function Toaster() {
             : typeof title === "string"
               ? title.trim()
               : ""
-        const isCopyMessage = /copié|copiée|copied/i.test(directMessage)
-        const isEnglishCopy = /\bcopied\b/i.test(directMessage)
+        const isCopyMessage = /\bcopied\b/i.test(directMessage)
         const copyLabel = /code|ussd/i.test(directMessage)
           ? "Code"
-          : /numéro|number/i.test(directMessage)
-            ? (isEnglishCopy ? "Number" : "Numéro")
+          : /\bnumber\b/i.test(directMessage)
+            ? "Number"
             : /lien|link/i.test(directMessage)
-              ? (isEnglishCopy ? "Link" : "Lien")
+              ? "Link"
               : ""
         const message = isCopyMessage
-          ? `${copyLabel ? `${copyLabel} ` : ""}${isEnglishCopy ? "copied." : "copié."}`
+          ? `${copyLabel ? `${copyLabel} ` : ""}copied.`
           : /^solde insuffisant$/i.test(directMessage)
-            ? "Votre solde est insuffisant pour effectuer cette opération."
-            : directMessage.replace(/^solde insuffisant(?=[.,:])/i, "Votre solde est insuffisant")
+            ? "Your balance is too low to complete this request."
+            : directMessage.replace(/^solde insuffisant(?=[.,:])/i, "Your balance is too low")
         const actionElement =
           action && React.isValidElement(action)
             ? React.cloneElement(action as React.ReactElement<{ className?: string }>, {

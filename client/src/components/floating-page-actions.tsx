@@ -1,5 +1,4 @@
 import { useLocation } from "wouter";
-import { openTawkChat } from "@/lib/tawk-chat";
 import "./floating-page-actions.css";
 
 export default function FloatingPageActions({ showGift = true }: { showGift?: boolean }) {
@@ -8,14 +7,14 @@ export default function FloatingPageActions({ showGift = true }: { showGift?: bo
   return (
     <aside
       className="floating-page-actions"
-      aria-label="Raccourcis rapides"
+      aria-label="Quick links"
     >
       <button
         className="floating-page-action floating-page-action--whatsapp"
         type="button"
-        aria-label="Ouvrir le service client"
-        title="Service client"
-        onClick={openTawkChat}
+        aria-label="Open customer support"
+        title="Customer support"
+        onClick={() => navigate("/service")}
       >
         <img src="/floating-whatsapp.png" alt="" aria-hidden="true" />
       </button>
@@ -23,8 +22,8 @@ export default function FloatingPageActions({ showGift = true }: { showGift?: bo
         <button
           className="floating-page-action floating-page-action--gift"
           type="button"
-          aria-label="Ouvrir le jeu"
-          title="Jeu"
+            aria-label="Open game"
+            title="Game"
           onClick={() => navigate("/checkin")}
         >
           <img src="/floating-gift.png" alt="" aria-hidden="true" />

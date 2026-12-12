@@ -42,16 +42,16 @@ export default function TransactionHistoryModal({ open, onClose }: TransactionHi
       case "pending":
         return <Badge variant="secondary" className="text-xs"><Clock className="w-3 h-3 mr-1" /> En attente</Badge>;
       case "approved":
-        return <Badge className="text-xs bg-green-500"><Check className="w-3 h-3 mr-1" /> Approuvé</Badge>;
+        return <Badge className="text-xs bg-green-500"><Check className="w-3 h-3 mr-1" /> Approved</Badge>;
       case "rejected":
-        return <Badge variant="destructive" className="text-xs"><X className="w-3 h-3 mr-1" /> Rejeté</Badge>;
+        return <Badge variant="destructive" className="text-xs"><X className="w-3 h-3 mr-1" /> Rejected</Badge>;
       default:
         return <Badge variant="outline" className="text-xs">{status}</Badge>;
     }
   };
 
   const formatDate = (date: string) => {
-    return new Date(date).toLocaleDateString("fr-FR", {
+    return new Date(date).toLocaleDateString("en-PH", {
       day: "2-digit",
       month: "2-digit",
       year: "numeric",
@@ -69,7 +69,7 @@ export default function TransactionHistoryModal({ open, onClose }: TransactionHi
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col overflow-hidden">
           <TabsList className="grid grid-cols-3">
-            <TabsTrigger value="deposits">Dépôts</TabsTrigger>
+            <TabsTrigger value="deposits">Deposits</TabsTrigger>
             <TabsTrigger value="withdrawals">Retraits</TabsTrigger>
             <TabsTrigger value="earnings">Revenus</TabsTrigger>
           </TabsList>
@@ -102,7 +102,7 @@ export default function TransactionHistoryModal({ open, onClose }: TransactionHi
                 ))
               ) : (
                  <EmptyState className="text-center py-8">
-                  <p className="text-muted-foreground">Aucun dépôt</p>
+                  <p className="text-muted-foreground">No deposits</p>
                  </EmptyState>
               )}
             </TabsContent>

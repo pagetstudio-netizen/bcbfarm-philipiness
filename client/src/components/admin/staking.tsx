@@ -19,7 +19,7 @@ const emptyForm = { name: "", description: "", price: "", returnAmount: "", lock
 
 function formatDate(d: Date | string | null | undefined) {
   if (!d) return "—";
-  return new Date(d).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  return new Date(d).toLocaleDateString("en-PH", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
 export default function AdminStaking() {
@@ -64,10 +64,10 @@ export default function AdminStaking() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/staking/products"] });
       queryClient.invalidateQueries({ queryKey: ["/api/staking/products"] });
-      toast({ title: editTarget ? "Produit mis à jour" : `${forms.length} produit(s) ajouté(s)` });
+      toast({ title: editTarget ? "Product updated" : `${forms.length} product(s) added` });
       closeForm();
     },
-    onError: (e: any) => toast({ title: "Erreur", description: e.message, variant: "destructive" }),
+    onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
   });
 
   const deleteMutation = useMutation({
@@ -78,9 +78,9 @@ export default function AdminStaking() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/staking/products"] });
       queryClient.invalidateQueries({ queryKey: ["/api/staking/products"] });
-      toast({ title: "Produit supprimé" });
+      toast({ title: "Product deleted" });
     },
-    onError: (e: any) => toast({ title: "Erreur", description: e.message, variant: "destructive" }),
+    onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
   });
 
   const toggleMutation = useMutation({
@@ -93,7 +93,7 @@ export default function AdminStaking() {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/staking/products"] });
       queryClient.invalidateQueries({ queryKey: ["/api/staking/products"] });
     },
-    onError: (e: any) => toast({ title: "Erreur", description: e.message, variant: "destructive" }),
+    onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
   });
 
   const openAdd = () => {
@@ -138,13 +138,13 @@ export default function AdminStaking() {
         <TabsContent value="products" className="space-y-4 mt-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="text-sm text-muted-foreground">Nb. à créer :</span>
+              <span className="text-sm text-muted-foreground">Number to create:</span>
               <Input type="number" min={1} max={20} value={bulkCount} onChange={e => setBulkCount(parseInt(e.target.value) || 1)}
                 className="w-16 h-8 text-center" data-testid="input-bulk-count" />
             </div>
             <Button onClick={openAdd} data-testid="button-add-staking">
               <Plus className="w-4 h-4 mr-2" />
-              {bulkCount > 1 ? `Ajouter ${bulkCount} produits` : "Ajouter un produit"}
+              {bulkCount > 1 ? `Add ${bulkCount} products` : "Add a product"}
             </Button>
           </div>
 
@@ -152,7 +152,7 @@ export default function AdminStaking() {
             Array(3).fill(0).map((_, i) => <Skeleton key={i} className="h-32" />)
           ) : products.length === 0 ? (
             <EmptyState className="py-12">
-              <p>Aucun produit staking créé</p>
+              <p>No staking products created</p>
             </EmptyState>
           ) : (
             <div className="space-y-3">
@@ -166,21 +166,21 @@ export default function AdminStaking() {
                           <div className="flex items-center gap-2 flex-wrap mb-1">
                             <p className="font-bold text-foreground">{sp.name}</p>
                             <Badge variant={!sp.isActive ? "secondary" : scheduled ? "outline" : "default"} className={scheduled ? "border-orange-400 text-orange-600" : ""}>
-                              {!sp.isActive ? "Inactif" : scheduled ? "Planifié" : "Actif"}
+                              {!sp.isActive ? "Inactive" : scheduled ? "Scheduled" : "Active"}
                             </Badge>
                           </div>
                           {sp.description && <p className="text-xs text-muted-foreground mb-2">{sp.description}</p>}
                           <div className="grid grid-cols-3 gap-2 text-sm">
                             <div className="bg-secondary/50 rounded-lg p-2 text-center">
-                              <p className="text-muted-foreground text-xs">Prix</p>
-                              <p className="font-bold text-primary">{sp.price.toLocaleString()} F</p>
+                              <p className="text-muted-foreground text-xs">Price</p>
+                              <p className="font-bold text-primary">{sp.price.toLocaleString("en-PH")} PHP</p>
                             </div>
                             <div className="bg-secondary/50 rounded-lg p-2 text-center">
-                              <p className="text-muted-foreground text-xs">Retour</p>
-                              <p className="font-bold text-green-600">{sp.returnAmount.toLocaleString()} F</p>
+                              <p className="text-muted-foreground text-xs">Return</p>
+                              <p className="font-bold text-green-600">{sp.returnAmount.toLocaleString("en-PH")} PHP</p>
                             </div>
                             <div className="bg-secondary/50 rounded-lg p-2 text-center">
-                              <p className="text-muted-foreground text-xs">Durée</p>
+                              <p className="text-muted-foreground text-xs">Duration</p>
                               <p className="font-bold">{sp.lockDays}j</p>
                             </div>
                           </div>
@@ -200,7 +200,7 @@ export default function AdminStaking() {
                             <Edit className="w-4 h-4" />
                           </Button>
                           <Button size="icon" variant="ghost" className="text-destructive"
-                            onClick={() => { if (confirm("Supprimer ce produit staking ?")) deleteMutation.mutate(sp.id); }}
+                            onClick={() => { if (confirm("Delete this staking product?")) deleteMutation.mutate(sp.id); }}
                             disabled={deleteMutation.isPending} data-testid={`button-delete-${sp.id}`}>
                             <Trash2 className="w-4 h-4" />
                           </Button>
@@ -222,12 +222,12 @@ export default function AdminStaking() {
               <p className="font-bold text-primary">{stakings.filter(s => s.status === "active").length}</p>
             </div>
             <div className="bg-secondary rounded-xl p-3 text-center">
-              <p className="text-xs text-muted-foreground">Total bloqué</p>
-              <p className="font-bold text-orange-600">{totalStaked.toLocaleString()} F</p>
+              <p className="text-xs text-muted-foreground">Total staked</p>
+              <p className="font-bold text-orange-600">{totalStaked.toLocaleString("en-PH")} PHP</p>
             </div>
             <div className="bg-secondary rounded-xl p-3 text-center">
-              <p className="text-xs text-muted-foreground">Total libéré</p>
-              <p className="font-bold text-green-600">{totalReleased.toLocaleString()} F</p>
+              <p className="text-xs text-muted-foreground">Total released</p>
+              <p className="font-bold text-green-600">{totalReleased.toLocaleString("en-PH")} PHP</p>
             </div>
           </div>
 
@@ -245,18 +245,18 @@ export default function AdminStaking() {
                         <div className="flex items-center gap-2">
                           <p className="font-semibold text-sm">{s.user.fullName}</p>
                           <Badge variant={s.status === "released" ? "default" : "secondary"} className="text-xs">
-                            {s.status === "released" ? "Libéré" : "En cours"}
+                            {s.status === "released" ? "Released" : "In progress"}
                           </Badge>
                         </div>
                         <p className="text-xs text-muted-foreground">{s.user.phone} · {s.product.name}</p>
                         <p className="text-xs text-muted-foreground mt-0.5">
-                          {s.amountPaid.toLocaleString()} F → {s.returnAmount.toLocaleString()} F · Déblocage : {formatDate(s.releaseDate)}
+                          PHP {s.amountPaid.toLocaleString("en-PH")} → PHP {s.returnAmount.toLocaleString("en-PH")} · Release: {formatDate(s.releaseDate)}
                         </p>
                       </div>
                       <div className="text-right">
                         <p className="text-xs text-muted-foreground">{formatDate(s.purchasedAt)}</p>
                         {s.status === "released" && s.releasedAt && (
-                          <p className="text-xs text-green-600 font-medium">Libéré le {formatDate(s.releasedAt)}</p>
+                          <p className="text-xs text-green-600 font-medium">Released on {formatDate(s.releasedAt)}</p>
                         )}
                       </div>
                     </div>
@@ -273,7 +273,7 @@ export default function AdminStaking() {
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
-              {editTarget ? "Modifier le produit staking" : forms.length > 1 ? `Ajouter ${forms.length} produits staking` : "Ajouter un produit staking"}
+              {editTarget ? "Edit staking product" : forms.length > 1 ? `Add ${forms.length} staking products` : "Add a staking product"}
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-6">
@@ -288,7 +288,7 @@ export default function AdminStaking() {
                 <div>
                   <label className="text-sm font-medium">Description <span className="text-muted-foreground font-normal">(optionnel)</span></label>
                   <Input value={form.description} onChange={e => updateForm(i, "description", e.target.value)}
-                    placeholder="Description du produit" className="mt-1" />
+                    placeholder="Product description" className="mt-1" />
                 </div>
                 <div className="grid grid-cols-3 gap-2">
                   <div>
@@ -302,7 +302,7 @@ export default function AdminStaking() {
                       placeholder="7000" className="mt-1" data-testid={`input-return-${i}`} />
                   </div>
                   <div>
-                    <label className="text-sm font-medium">Durée (j)</label>
+                    <label className="text-sm font-medium">Duration (days)</label>
                     <Input type="number" value={form.lockDays} onChange={e => updateForm(i, "lockDays", e.target.value)}
                       placeholder="30" className="mt-1" data-testid={`input-days-${i}`} />
                   </div>
@@ -310,7 +310,7 @@ export default function AdminStaking() {
                 <div>
                   <label className="text-sm font-medium flex items-center gap-2">
                     <Calendar className="w-4 h-4" />
-                    Date de lancement <span className="text-muted-foreground font-normal">(optionnel — si planifié, les utilisateurs voient le produit mais ne peuvent pas acheter avant)</span>
+                    Launch date <span className="text-muted-foreground font-normal">(optional — scheduled products are visible but cannot be purchased before this date)</span>
                   </label>
                   <Input type="datetime-local" value={form.launchDate} onChange={e => updateForm(i, "launchDate", e.target.value)}
                     className="mt-1" data-testid={`input-launch-${i}`} />
@@ -318,7 +318,7 @@ export default function AdminStaking() {
                 <div className="flex items-center gap-2">
                   <input type="checkbox" id={`active-${i}`} checked={form.isActive}
                     onChange={e => updateForm(i, "isActive", e.target.checked)} />
-                  <label htmlFor={`active-${i}`} className="text-sm font-medium">Actif immédiatement</label>
+                  <label htmlFor={`active-${i}`} className="text-sm font-medium">Active immediately</label>
                 </div>
               </div>
             ))}
@@ -327,7 +327,7 @@ export default function AdminStaking() {
               <Button className="flex-1" onClick={() => saveMutation.mutate()}
                 disabled={saveMutation.isPending || forms.some(f => !f.name || !f.price || !f.returnAmount || !f.lockDays)}
                 data-testid="button-save-staking">
-                {saveMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : (editTarget ? "Modifier" : `Créer ${forms.length > 1 ? forms.length + " produits" : ""}`)}
+                {saveMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : (editTarget ? "Update" : `Create ${forms.length > 1 ? forms.length + " products" : ""}`)}
               </Button>
             </div>
           </div>

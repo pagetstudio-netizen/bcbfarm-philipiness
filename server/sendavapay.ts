@@ -5,6 +5,7 @@ function getApiKey(): string {
 }
 
 export const CURRENCY_MAP: Record<string, string> = {
+  PH: "PHP",
   TG: "XOF",
   BJ: "XOF",
   SN: "XOF",
@@ -56,7 +57,7 @@ export function formatPhone(phone: string, country: string): string {
 }
 
 export function getCurrency(country: string): string {
-  return CURRENCY_MAP[country] || CURRENCY_MAP[toSendavapayCountry(country)] || "XOF";
+  return CURRENCY_MAP[country] || CURRENCY_MAP[toSendavapayCountry(country)] || "PHP";
 }
 
 // ── Backend API (requires SDK key) ─────────────────────────────────────────

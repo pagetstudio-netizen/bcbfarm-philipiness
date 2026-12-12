@@ -68,7 +68,7 @@ export default function AdminTeamPage() {
             <p className="font-medium text-foreground text-lg">{member.fullName}</p>
             <p className="text-sm text-muted-foreground">{member.phone} - {member.country}</p>
             <p className="text-xs text-muted-foreground">
-              Inscrit le {new Date(member.createdAt).toLocaleDateString("fr-FR")}
+              Joined {new Date(member.createdAt).toLocaleDateString("en-PH")}
             </p>
           </div>
           <div className="flex flex-col items-end gap-1">
@@ -87,7 +87,7 @@ export default function AdminTeamPage() {
             <div>
               <p className="text-xs text-muted-foreground">Total investi</p>
               <p className="text-xl font-bold text-primary">
-                {member.totalInvested.toLocaleString()} F
+                {member.totalInvested.toLocaleString("en-PH")} PHP
               </p>
             </div>
           </div>
@@ -101,9 +101,9 @@ export default function AdminTeamPage() {
                 <div key={i} className="flex items-center justify-between text-sm bg-secondary rounded-lg px-3 py-2">
                   <span>{p.productName}</span>
                   <div className="flex items-center gap-2">
-                    <span className="font-medium">{p.productPrice.toLocaleString()} F</span>
+                    <span className="font-medium">{p.productPrice.toLocaleString("en-PH")} PHP</span>
                     <Badge variant={p.isActive ? "default" : "secondary"} className="text-xs">
-                      {p.isActive ? "Actif" : "Terminé"}
+                      {p.isActive ? "Active" : "Completed"}
                     </Badge>
                   </div>
                 </div>
@@ -114,7 +114,7 @@ export default function AdminTeamPage() {
 
         {member.products.length === 0 && (
           <EmptyState size="compact" className="py-2">
-            Aucun produit acheté
+            No products purchased
           </EmptyState>
         )}
       </CardContent>
@@ -136,7 +136,7 @@ export default function AdminTeamPage() {
           </div>
           <div className="text-right">
             <p className="text-xs text-muted-foreground">Total investi</p>
-            <p className="text-xl font-bold text-primary">{total.toLocaleString()} F</p>
+            <p className="text-xl font-bold text-primary">{total.toLocaleString("en-PH")} PHP</p>
           </div>
         </div>
       </CardContent>
@@ -186,7 +186,7 @@ export default function AdminTeamPage() {
                 <div className="mt-4 pt-4 border-t text-center">
                   <p className="text-xs text-muted-foreground">Total investi par l'equipe</p>
                   <p className="text-2xl font-bold text-primary">
-                    {(teamData.totalLevel1Invested + teamData.totalLevel2Invested + teamData.totalLevel3Invested).toLocaleString()} F
+                    {(teamData.totalLevel1Invested + teamData.totalLevel2Invested + teamData.totalLevel3Invested).toLocaleString("en-PH")} PHP
                   </p>
                 </div>
               </CardContent>

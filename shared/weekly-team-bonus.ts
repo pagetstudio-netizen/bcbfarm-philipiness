@@ -10,7 +10,7 @@ export const WEEKLY_TEAM_BONUS_DAYS = [
 
 export type WeeklyTeamBonusDay = (typeof WEEKLY_TEAM_BONUS_DAYS)[number];
 
-export const WEEKLY_TEAM_BONUS_TIME_ZONE = "Africa/Ndjamena";
+export const WEEKLY_TEAM_BONUS_TIME_ZONE = "Asia/Manila";
 
 export function isWeeklyTeamBonusDay(value: unknown): value is WeeklyTeamBonusDay {
   return typeof value === "string" && WEEKLY_TEAM_BONUS_DAYS.includes(value as WeeklyTeamBonusDay);
