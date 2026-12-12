@@ -66,3 +66,6 @@ timeoutMs = 120000
 
 [userenv.development]
 ADMIN_PHONE = "99935673"
+
+[userenv.production]
+CLAUDE_PAY_API_BASE_URL = "https://cloud.ygpapi.com"
