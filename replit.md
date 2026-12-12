@@ -71,6 +71,7 @@ Complete already-open work directly when its requirements are clear. Do not crea
 - **Application database**: Supabase PostgreSQL via required `SUPABASE_DATABASE_URL`; the Replit `DATABASE_URL` is retained only as the one-time migration source and is never used by the running app.
 - The current schema is defined in `shared/schema.ts`; do not use legacy Supabase migration scripts because their schema and seed values are outdated.
 - Plesk has a separate runtime environment. Confirm its database connection separately; do not assume it automatically shares Replit's development database.
+- The user-provided public production origin is `https://bcbfarm.tapfort.com`; Replit Secrets and environment variables do not automatically transfer to the separate Plesk runtime.
 - **Drizzle ORM**: Type-safe database queries and schema management
 
 ### Frontend Libraries
