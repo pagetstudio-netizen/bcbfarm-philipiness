@@ -39,7 +39,7 @@ function getStatus(status: string) {
     case "completed":
       return { label: "Completed", tone: "is-success" };
     case "processing":
-      return { label: "En cours", tone: "is-pending" };
+      return { label: "Processing", tone: "is-pending" };
     case "rejected":
     case "failed":
     case "canceled":

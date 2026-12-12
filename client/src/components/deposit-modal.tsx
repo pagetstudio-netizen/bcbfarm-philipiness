@@ -17,8 +17,8 @@ import type { PaymentChannel } from "@shared/schema";
 
 const depositSchema = z.object({
   amount: z.string().min(1, "Amount is required"),
-  paymentMethod: z.string().min(2, "Moyen de paiement requis"),
-  paymentChannelId: z.string().min(1, "Canal de recharge requis"),
+  paymentMethod: z.string().min(2, "Payment operator is required"),
+  paymentChannelId: z.string().min(1, "Payment channel is required"),
 });
 
 type DepositForm = z.infer<typeof depositSchema>;
@@ -93,11 +93,11 @@ export default function DepositModal({ open, onClose }: DepositModalProps) {
 
   const handleCustomAmount = () => {
     const amount = parseInt(form.getValues("amount"));
-    if (amount >= 2000) {
+    if (amount >= 300) {
       setSelectedAmount(amount);
       setStep("details");
     } else {
-      toast({ title: "Invalid amount", description: "The minimum deposit is PHP 2,000.", variant: "destructive" });
+      toast({ title: "Invalid amount", description: "The minimum deposit is PHP 300.", variant: "destructive" });
     }
   };
 
@@ -105,21 +105,21 @@ export default function DepositModal({ open, onClose }: DepositModalProps) {
 
   const paymentMethods = getPaymentMethodsForCountry(user.country);
   const activeChannels = channels?.filter(c => c.isActive) || [];
-  const presetAmounts = [2000, 5000, 10000, 20000, 50000, 100000];
+  const presetAmounts = [300, 500, 1000, 2000, 5000, 10000];
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
-            {step === "amount" ? "Recharger" : "Informations de paiement"}
+            {step === "amount" ? "Deposit" : "Payment details"}
           </DialogTitle>
         </DialogHeader>
 
         {step === "amount" ? (
           <div className="space-y-4">
             <p className="text-sm text-muted-foreground">
-              Minimum: {formatCurrency(2000, user.country)}
+              Minimum: {formatCurrency(300, user.country)}
             </p>
 
             <div className="grid grid-cols-3 gap-2">
@@ -188,7 +188,7 @@ export default function DepositModal({ open, onClose }: DepositModalProps) {
                 name="paymentMethod"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Moyen de paiement</FormLabel>
+                    <FormLabel>Payment operator</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
                         <SelectTrigger data-testid="select-payment-method">
@@ -210,7 +210,7 @@ export default function DepositModal({ open, onClose }: DepositModalProps) {
 
               <div className="flex gap-2">
                 <Button type="button" variant="outline" onClick={() => setStep("amount")} className="flex-1">
-                  Retour
+                  Back
                 </Button>
                 <Button type="submit" className="flex-1" disabled={depositMutation.isPending} data-testid="button-submit-deposit">
                   {depositMutation.isPending ? (

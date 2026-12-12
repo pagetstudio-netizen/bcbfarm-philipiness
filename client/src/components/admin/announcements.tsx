@@ -215,7 +215,7 @@ export default function AdminAnnouncements() {
                   data-testid="button-select-announcement-image"
                 >
                   {isReadingImage ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ImagePlus className="mr-2 h-4 w-4" />}
-                  Choisir une image
+                  Choose an image
                 </Button>
                 {draft.image && (
                   <Button type="button" variant="ghost" onClick={() => {

@@ -249,11 +249,11 @@ export default function TaskMissionsPage() {
                 <div className="task-mission-admin-actions">
                   <button type="button" onClick={() => startEditing(task)} data-testid={`button-edit-task-${task.id}`}>
                     <Pencil aria-hidden="true" />
-                    Modifier
+                    Edit
                   </button>
                   <button type="button" onClick={() => setDeletingTask(task)} data-testid={`button-delete-task-${task.id}`}>
                     <Trash2 aria-hidden="true" />
-                    Supprimer
+                    Delete
                   </button>
                 </div>
               )}
@@ -292,7 +292,7 @@ export default function TaskMissionsPage() {
               <Button type="button" variant="outline" onClick={() => setPinDialogOpen(false)}>Cancel</Button>
               <Button type="submit" disabled={verifyAdminMutation.isPending || adminPin.length < 4}>
                 {verifyAdminMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Confirmer
+                Confirm
               </Button>
             </DialogFooter>
           </form>
@@ -374,7 +374,7 @@ export default function TaskMissionsPage() {
               data-testid="button-confirm-delete-task"
             >
               {deleteTaskMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Supprimer
+              Delete
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

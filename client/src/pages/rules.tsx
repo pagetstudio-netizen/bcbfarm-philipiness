@@ -9,7 +9,7 @@ export default function RulesPage() {
 
   const signupBonus = settings?.signupBonus || "20";
   const dailyCheckinBonus = settings?.dailyCheckinBonus;
-  const minDeposit = settings?.minDeposit || "4000";
+  const minDeposit = settings?.minDeposit || "300";
   const minWithdrawal = settings?.minWithdrawal || "30";
   const withdrawalFees = settings?.withdrawalFees || "0";
   const withdrawalStartHour = settings?.withdrawalStartHour || "9";

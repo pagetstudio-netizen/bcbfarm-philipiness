@@ -64,7 +64,7 @@ export default function TasksPage() {
           <section className="invite-reference-code-panel" aria-label="Informations d'invitation">
             <div className="invite-reference-code-row">
               <div className="invite-reference-code-copy">
-                <span className="invite-reference-label">Code d&apos;invitation</span>
+                <span className="invite-reference-label">Invitation code</span>
                 <strong>{user.referralCode}</strong>
               </div>
               <button
@@ -78,7 +78,7 @@ export default function TasksPage() {
             </div>
             <div className="invite-reference-link-section">
               <div className="invite-reference-code-copy">
-                <span className="invite-reference-label">Lien d&apos;invitation</span>
+                <span className="invite-reference-label">Invitation link</span>
               </div>
               <div className="invite-reference-link-line">
                 <Link2 aria-hidden="true" />

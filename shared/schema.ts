@@ -437,7 +437,7 @@ export const loginSchema = z.object({
 });
 
 export const depositSchema = z.object({
-  amount: z.number().min(2000, "Minimum deposit is PHP 2,000"),
+  amount: z.number().min(300, "Minimum deposit is PHP 300"),
   accountName: z.string().trim().min(2, "Le nom du compte est requis").max(100, "Nom trop long"),
   accountNumber: phoneNumberSchema,
   country: z.string().trim().regex(/^[A-Z]{2,3}$/, "Pays invalide"),

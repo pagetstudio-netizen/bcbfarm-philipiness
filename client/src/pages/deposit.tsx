@@ -114,17 +114,16 @@ export default function DepositPage() {
   const { data: platformSettings } = useQuery<Record<string, string>>({
     queryKey: ["/api/settings"],
   });
-  const MIN_DEPOSIT = parseInt(platformSettings?.minDeposit || "4000");
+  const MIN_DEPOSIT = parseInt(platformSettings?.minDeposit || "300");
   const depositPresetAmounts = Array.from(new Set([
     MIN_DEPOSIT,
-    3500,
-    7000,
-    15000,
-    30000,
+    500,
+    1000,
+    2000,
+    5000,
+    10000,
+    20000,
     50000,
-    100000,
-    200000,
-    500000,
   ]))
     .filter((preset) => Number.isFinite(preset) && preset >= MIN_DEPOSIT)
     .sort((first, second) => first - second);

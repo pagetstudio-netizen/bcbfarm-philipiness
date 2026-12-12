@@ -814,7 +814,7 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
                       type="password"
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
-                      placeholder="Nouveau mot de passe"
+                      placeholder="New password"
                       autoComplete="new-password"
                       minLength={6}
                       maxLength={128}

@@ -3,11 +3,11 @@ type ModuleMap = Record<string, () => Promise<Record<string, unknown>>>;
 export const modules: ModuleMap = {
   "./components/mockups/account-page/AccountReference.tsx": () => import("../components/mockups/account-page/AccountReference.tsx"),
   "./components/mockups/account-page/AccountScreenshot.tsx": () => import("../components/mockups/account-page/AccountScreenshot.tsx"),
-  "./components/mockups/auth-reference/Login.tsx": () => import("../components/mockups/auth-reference/Login.tsx"),
-  "./components/mockups/auth-reference/Register.tsx": () => import("../components/mockups/auth-reference/Register.tsx"),
   "./components/mockups/auth-redesign/CountryPicker.tsx": () => import("../components/mockups/auth-redesign/CountryPicker.tsx"),
   "./components/mockups/auth-redesign/Current.tsx": () => import("../components/mockups/auth-redesign/Current.tsx"),
   "./components/mockups/auth-redesign/PalRobot.tsx": () => import("../components/mockups/auth-redesign/PalRobot.tsx"),
+  "./components/mockups/auth-reference/Login.tsx": () => import("../components/mockups/auth-reference/Login.tsx"),
+  "./components/mockups/auth-reference/Register.tsx": () => import("../components/mockups/auth-reference/Register.tsx"),
   "./components/mockups/bcb-account-team/AccountTeamReference.tsx": () => import("../components/mockups/bcb-account-team/AccountTeamReference.tsx"),
   "./components/mockups/bcb-change-password/Current.tsx": () => import("../components/mockups/bcb-change-password/Current.tsx"),
   "./components/mockups/bcb-change-password/Restyled.tsx": () => import("../components/mockups/bcb-change-password/Restyled.tsx"),
@@ -46,11 +46,11 @@ export const modules: ModuleMap = {
   "./components/mockups/scotgold-share/ReferenceMatch.tsx": () => import("../components/mockups/scotgold-share/ReferenceMatch.tsx"),
   "./components/mockups/scotgold-team/Current.tsx": () => import("../components/mockups/scotgold-team/Current.tsx"),
   "./components/mockups/scotgold-team/ReferenceMatch.tsx": () => import("../components/mockups/scotgold-team/ReferenceMatch.tsx"),
-  "./components/mockups/service-client-page/Current.tsx": () => import("../components/mockups/service-client-page/Current.tsx"),
-  "./components/mockups/service-client-page/FrenchMatch.tsx": () => import("../components/mockups/service-client-page/FrenchMatch.tsx"),
   "./components/mockups/share-team/Current.tsx": () => import("../components/mockups/share-team/Current.tsx"),
   "./components/mockups/share-team/LevelDetails.tsx": () => import("../components/mockups/share-team/LevelDetails.tsx"),
   "./components/mockups/share-team/ShareReference.tsx": () => import("../components/mockups/share-team/ShareReference.tsx"),
+  "./components/mockups/service-client-page/Current.tsx": () => import("../components/mockups/service-client-page/Current.tsx"),
+  "./components/mockups/service-client-page/FrenchMatch.tsx": () => import("../components/mockups/service-client-page/FrenchMatch.tsx"),
   "./components/mockups/transaction-history-cards/Current.tsx": () => import("../components/mockups/transaction-history-cards/Current.tsx"),
   "./components/mockups/transaction-history-cards/ReferenceMatch.tsx": () => import("../components/mockups/transaction-history-cards/ReferenceMatch.tsx")
 };

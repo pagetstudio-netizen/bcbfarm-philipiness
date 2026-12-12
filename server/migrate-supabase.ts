@@ -316,7 +316,7 @@ async function run() {
 
     // ── Seed platform settings ──
     const settings = [
-      ["minDeposit", "4000"], ["minWithdrawal", "30"], ["withdrawalFees", "0"],
+      ["minDeposit", "300"], ["minWithdrawal", "30"], ["withdrawalFees", "0"],
       ["withdrawalStartHour", "9"], ["withdrawalEndHour", "17"], ["maxWithdrawalsPerDay", "1"],
       ["level1Commission", "15"], ["level2Commission", "2"], ["level3Commission", "1"],
       ["signupBonus", "20"], ["omnipayEnabled", "false"],

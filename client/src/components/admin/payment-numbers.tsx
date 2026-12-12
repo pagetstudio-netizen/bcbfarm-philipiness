@@ -374,7 +374,7 @@ export default function AdminPaymentNumbers() {
                     className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background text-foreground"
                     data-testid="select-country"
                   >
-                    <option value="">-- Choisir un pays --</option>
+                    <option value="">-- Choose a country --</option>
                     {countries.map(c => (
                       <option key={c.code} value={c.code}>
                         {COUNTRY_FLAGS[c.code] || "🌍"} {c.name} ({c.code})

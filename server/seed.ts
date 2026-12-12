@@ -395,7 +395,7 @@ export async function seed() {
     { key: "support2Enabled", value: "true" },
     { key: "channelEnabled", value: "true" },
     { key: "groupEnabled", value: "true" },
-    { key: "minDeposit", value: "3000" },
+    { key: "minDeposit", value: "300" },
     { key: "minWithdrawal", value: "30" },
     { key: "withdrawalFees", value: "0" },
     { key: "withdrawalStartHour", value: "9" },
@@ -449,6 +449,29 @@ export async function seed() {
     } else {
       console.log(`Setting preserved: ${existing.key}${isSensitive ? "" : ` = ${existing.value}`}`);
     }
+  }
+
+  const depositMinimumMigrationKey = "depositMinimumPhp300V1";
+  const depositMinimumMigration = await db.select({ key: platformSettings.key })
+    .from(platformSettings)
+    .where(eq(platformSettings.key, depositMinimumMigrationKey))
+    .limit(1);
+  if (depositMinimumMigration.length === 0) {
+    await db.transaction(async (tx) => {
+      const currentMinimum = await tx.select({ value: platformSettings.value })
+        .from(platformSettings)
+        .where(eq(platformSettings.key, "minDeposit"))
+        .limit(1);
+      if (currentMinimum[0] && ["3000", "4000"].includes(currentMinimum[0].value.trim())) {
+        await tx.update(platformSettings)
+          .set({ value: "300" })
+          .where(eq(platformSettings.key, "minDeposit"));
+        console.log("Setting updated: minDeposit = 300");
+      }
+      await tx.insert(platformSettings)
+        .values({ key: depositMinimumMigrationKey, value: "1" })
+        .onConflictDoNothing();
+    });
   }
 
   const popupImageDefaultMigrationKey = "homePopupDefaultImageV1";

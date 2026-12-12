@@ -117,7 +117,7 @@ export default function AdminGiftCodes() {
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Nouveau Code Cadeau</DialogTitle>
+              <DialogTitle>New gift code</DialogTitle>
             </DialogHeader>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">

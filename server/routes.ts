@@ -1714,7 +1714,7 @@ export async function registerRoutes(
       }
 
       const settings = await storage.getSettings();
-      const minDeposit = parseInt(settings.minDeposit || "3500");
+      const minDeposit = parseInt(settings.minDeposit || "300");
        const requestedAmount = typeof amount === "number" ? amount : Number(amount);
        if (!Number.isFinite(requestedAmount) || requestedAmount <= 0) {
         return res.status(400).json({ message: "Montant invalide" });
@@ -2191,7 +2191,7 @@ export async function registerRoutes(
       if (!operator) return res.status(400).json({ message: "Opérateur non disponible pour DrimPay dans ce pays" });
 
       const amount = Number(req.body?.amount);
-      const minDeposit = Number.parseInt(settings.minDeposit || "3500", 10);
+      const minDeposit = Number.parseInt(settings.minDeposit || "300", 10);
       if (!Number.isSafeInteger(amount) || amount <= 0) {
         return res.status(400).json({ message: "Montant invalide" });
       }
@@ -2327,7 +2327,7 @@ export async function registerRoutes(
       if (!operator) return res.status(400).json({ message: "Opérateur non autorisé pour ce pays." });
 
       const amount = Number(req.body?.amount);
-      const minDeposit = Number.parseInt(settings.minDeposit || "4000", 10);
+      const minDeposit = Number.parseInt(settings.minDeposit || "300", 10);
       if (!Number.isSafeInteger(amount) || amount <= 0 || amount < minDeposit) {
         return res.status(400).json({ message: `Minimum deposit: PHP ${minDeposit.toLocaleString("en-PH")}.` });
       }
@@ -2532,7 +2532,7 @@ export async function registerRoutes(
         return res.status(400).json({ message: "AshtechPay non activé" });
       }
       const numericAmount = Number(amount);
-      const minDeposit = parseInt(settings.minDeposit || "3000");
+      const minDeposit = parseInt(settings.minDeposit || "300");
       if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
         return res.status(400).json({ message: "Montant invalide" });
       }
@@ -2746,7 +2746,7 @@ export async function registerRoutes(
       if (settings.sendavapayEnabled !== "true") {
         return res.status(400).json({ message: "SendavaPay non activé" });
       }
-      const minDeposit = parseInt(settings.minDeposit || "3000");
+      const minDeposit = parseInt(settings.minDeposit || "300");
       const numericAmount = Number(amount);
       if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
         return res.status(400).json({ message: "Montant invalide" });
