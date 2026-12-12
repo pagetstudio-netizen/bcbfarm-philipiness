@@ -5,7 +5,11 @@ import {
   DEFAULT_HOME_POPUP_IMAGE_PATH,
   LEGACY_DEFAULT_HOME_POPUP_BUTTON_LABEL,
 } from "@shared/home-popup-content";
-import { INVITATION_TASK_DEFAULTS, INVITATION_TASK_KEY_PREFIX } from "./invitation-tasks";
+import {
+  INVITATION_TASK_CFA_REWARDS,
+  INVITATION_TASK_DEFAULTS,
+  INVITATION_TASK_KEY_PREFIX,
+} from "./invitation-tasks";
 import bcrypt from "bcrypt";
 import { and, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { hashAdminPin, isBcryptHash, verifyAdminPin, verifyPassword } from "./password-utils";
@@ -346,6 +350,42 @@ export async function seed() {
 
     await db.insert(platformSettings).values({ key: invitationTaskMigrationKey, value: "1" });
     console.log("Invitation task tiers migrated to the five requested milestones");
+  }
+
+  // Convert existing invitation rewards from CFA to PHP once, without changing claimed rewards or custom task edits.
+  const invitationRewardConversionKey = "invitationTaskCfaToPhpV1";
+  const invitationRewardConversion = await db.select({ key: platformSettings.key })
+    .from(platformSettings)
+    .where(eq(platformSettings.key, invitationRewardConversionKey))
+    .limit(1);
+  if (invitationRewardConversion.length === 0) {
+    await db.transaction(async (tx) => {
+      for (const tier of INVITATION_TASK_CFA_REWARDS) {
+        const convertedTask = INVITATION_TASK_DEFAULTS.find(task => task.taskKey === tier.taskKey);
+        if (!convertedTask) continue;
+
+        await tx.update(tasks)
+          .set({ reward: convertedTask.reward })
+          .where(and(
+            eq(tasks.name, tier.taskKey),
+            eq(tasks.isActive, true),
+            eq(tasks.reward, tier.rewardCfa),
+          ));
+
+        await tx.update(tasks)
+          .set({ description: convertedTask.description })
+          .where(and(
+            eq(tasks.name, tier.taskKey),
+            eq(tasks.isActive, true),
+            eq(tasks.description, `Inviter ${tier.requiredInvites} personnes à investir`),
+          ));
+      }
+
+      await tx.insert(platformSettings)
+        .values({ key: invitationRewardConversionKey, value: "1" })
+        .onConflictDoNothing();
+    });
+    console.log("Invitation task rewards converted from CFA to PHP");
   }
 
   // Retire only the old demo payment links. Do not invent a Philippine payment provider.

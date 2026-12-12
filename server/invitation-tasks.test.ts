@@ -2,15 +2,15 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { countQualifiedDirectReferrals, INVITATION_TASK_DEFAULTS } from "./invitation-tasks";
 
-test("seeds exactly the five requested PHP invitation milestones", () => {
+test("converts CFA invitation rewards to PHP at 10 CFA per PHP", () => {
   assert.deepEqual(
     INVITATION_TASK_DEFAULTS.map(({ requiredInvites, reward }) => [requiredInvites, reward]),
     [
-      [3, 500],
-      [5, 1200],
-      [10, 2500],
-      [30, 6500],
-      [100, 15000],
+      [3, 50],
+      [5, 120],
+      [10, 250],
+      [30, 650],
+      [100, 1500],
     ],
   );
 });

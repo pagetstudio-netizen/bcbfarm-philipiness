@@ -2,7 +2,7 @@
 
 ## Overview
 
-This project is configured for English-speaking customers in the Philippines. Customer balances, product prices, rewards, fees, and administrator statistics use PHP directly. The fortune-wheel game alone converts its former franc prize values at 10 PHP per franc. The existing product catalog remains database-managed.
+This project is configured for English-speaking customers in the Philippines. Customer balances, product prices, fees, and administrator statistics use PHP directly. Invitation-task reward source amounts are converted from CFA to PHP at 10 CFA per PHP. The fortune-wheel game alone converts its former franc prize values at 10 PHP per franc. The existing product catalog remains database-managed.
 
 ## User Preferences
 
@@ -40,10 +40,10 @@ Complete already-open work directly when its requirements are clear. Do not crea
 - **Middleware**: `requireAuth` and `requireAdmin` middleware for route protection
 
 ### Key Features
-- **Country and Currency**: Philippines (PH) is the only active customer country; financial amounts use PHP directly, except for the game-only 10:1 franc-to-PHP prize conversion
+- **Country and Currency**: Philippines (PH) is the only active customer country; financial amounts use PHP directly, except invitation-task rewards converted from CFA at 10 CFA per PHP and the game-only 10:1 franc-to-PHP prize conversion
 - **Product System**: Scotgold-branded offers with earnings credited every 24 hours
 - **Referral System**: 3-level commission structure for team building
-- **Task System**: Invite-based tasks with bonus rewards
+- **Task System**: Invite-based tasks with CFA source rewards converted to PHP at 10 CFA per PHP
 - **Admin Panel**: Full CRUD for users, deposits, withdrawals, products, payment channels, and settings
 - **Provider Management**: Provider configuration cards are hidden in Admin by user request; keep server integrations and stored provider settings intact unless the user explicitly asks to disable them
 

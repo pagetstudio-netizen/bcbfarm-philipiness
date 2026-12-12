@@ -1,15 +1,21 @@
 export const INVITATION_TASK_KEY_PREFIX = "invite_level1_";
 
-export const INVITATION_TASK_DEFAULTS = [
-  { taskKey: "invite_level1_3", requiredInvites: 3, reward: 500 },
-  { taskKey: "invite_level1_5", requiredInvites: 5, reward: 1200 },
-  { taskKey: "invite_level1_10", requiredInvites: 10, reward: 2500 },
-  { taskKey: "invite_level1_30", requiredInvites: 30, reward: 6500 },
-  { taskKey: "invite_level1_100", requiredInvites: 100, reward: 15000 },
-].map((tier, index) => ({
-  ...tier,
+const CFA_PER_PHP = 10;
+
+export const INVITATION_TASK_CFA_REWARDS = [
+  { taskKey: "invite_level1_3", requiredInvites: 3, rewardCfa: 500 },
+  { taskKey: "invite_level1_5", requiredInvites: 5, rewardCfa: 1200 },
+  { taskKey: "invite_level1_10", requiredInvites: 10, rewardCfa: 2500 },
+  { taskKey: "invite_level1_30", requiredInvites: 30, rewardCfa: 6500 },
+  { taskKey: "invite_level1_100", requiredInvites: 100, rewardCfa: 15000 },
+];
+
+export const INVITATION_TASK_DEFAULTS = INVITATION_TASK_CFA_REWARDS.map((tier, index) => ({
+  taskKey: tier.taskKey,
   name: tier.taskKey,
-  description: `Inviter ${tier.requiredInvites} personnes à investir`,
+  requiredInvites: tier.requiredInvites,
+  reward: tier.rewardCfa / CFA_PER_PHP,
+  description: `Invite ${tier.requiredInvites} people to invest`,
   sortOrder: 101 + index,
   isActive: true,
 }));

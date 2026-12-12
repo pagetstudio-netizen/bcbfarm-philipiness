@@ -38,7 +38,7 @@ interface TaskForm {
 
 function formatReward(reward: number): string {
   return new Intl.NumberFormat("en-PH", {
-    minimumFractionDigits: 2,
+    minimumFractionDigits: 0,
     maximumFractionDigits: 2,
   }).format(Number(reward) || 0);
 }
@@ -189,7 +189,7 @@ export default function TaskMissionsPage() {
           <ChevronLeft aria-hidden="true" />
           <span>Back</span>
         </button>
-        <h1>Task</h1>
+        <h1>Tasks</h1>
         {user.isAdmin && (
           <button
             type="button"
@@ -223,13 +223,13 @@ export default function TaskMissionsPage() {
               <div className="task-mission-main">
                 <div className="task-mission-copy">
                   <h2>{task.description}</h2>
-                  <p>Mission rewards {formatReward(task.reward)}</p>
+                  <p>Reward: {formatReward(task.reward)} PHP</p>
                 </div>
                 <div className="task-mission-progress">
                   <span className={`task-mission-status${task.isCompleted ? " is-complete" : task.canClaim ? " is-claimable" : ""}`}>
                     {task.isCompleted ? "Completed" : task.canClaim ? "Claim" : "Incomplete"}
                   </span>
-                  <span className="task-mission-count" aria-label={`${task.currentInvites} sur ${task.requiredInvites}`}>
+                  <span className="task-mission-count" aria-label={`${task.currentInvites} of ${task.requiredInvites}`}>
                     {task.currentInvites} / {task.requiredInvites}
                   </span>
                   {task.canClaim && !task.isCompleted && (
@@ -240,7 +240,7 @@ export default function TaskMissionsPage() {
                       disabled={claimMutation.isPending}
                       data-testid={`button-claim-task-${task.id}`}
                     >
-                      {claimMutation.isPending ? <Loader2 aria-hidden="true" /> : "Recevoir"}
+                      {claimMutation.isPending ? <Loader2 aria-hidden="true" /> : "Claim"}
                     </button>
                   )}
                 </div>
@@ -277,7 +277,7 @@ export default function TaskMissionsPage() {
               verifyAdminMutation.mutate(adminPin);
             }}
           >
-            <Label htmlFor="task-admin-pin">Code PIN</Label>
+            <Label htmlFor="task-admin-pin">PIN</Label>
             <Input
               id="task-admin-pin"
               type="password"
@@ -315,7 +315,7 @@ export default function TaskMissionsPage() {
               required
               data-testid="input-task-description"
             />
-            <Label htmlFor="task-required-invites">Nombre d’invitations valides</Label>
+            <Label htmlFor="task-required-invites">Qualified invitations required</Label>
             <Input
               id="task-required-invites"
               type="number"
@@ -347,7 +347,7 @@ export default function TaskMissionsPage() {
                 data-testid="button-save-task"
               >
                 {updateTaskMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Enregistrer
+                Save
               </Button>
             </DialogFooter>
           </form>
