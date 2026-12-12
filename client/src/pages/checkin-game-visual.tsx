@@ -60,7 +60,7 @@ export default function CheckinGameVisual({
   const hasFreeSpins = availableSpins > 0;
   const actionDisabled = isSpinning || isClaiming;
   const actionDescription = !hasFreeSpins
-    ? "Afficher les informations pour obtenir un tour de roue gratuit"
+    ? "Show information for getting a free wheel spin"
     : isClaiming
       ? "Confirmation du gain en cours"
       : isSpinning
@@ -115,7 +115,7 @@ export default function CheckinGameVisual({
             data-testid="button-back"
           >
             <ChevronLeft aria-hidden="true" />
-            <span>Retour</span>
+            <span>Back</span>
           </Link>
         </header>
 
@@ -205,7 +205,7 @@ export default function CheckinGameVisual({
               )}
               {isLossResult ? (
                 <p className="fortune-redesign__result">
-                  Aucun gain sur ce tour.
+                  No prize this time.
                 </p>
               ) : resultAmount !== null ? (
                 <p className="fortune-redesign__result">
@@ -256,7 +256,7 @@ export default function CheckinGameVisual({
               ) : (
                 <>
                   <p id="fortune-wheel-dialog-description" className="fortune-wheel-modal__message">
-                    Vous n'avez pas de tour gratuit disponible pour le moment.
+                    You do not have a free spin available right now.
                   </p>
                   <p className="fortune-wheel-modal__detail">
                     Each paid stable-product purchase gives you one wheel spin.

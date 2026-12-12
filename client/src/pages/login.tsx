@@ -133,7 +133,7 @@ export default function LoginPage() {
           <div className="auth-field auth-field-stacked auth-password-field">
             <div className="auth-field-heading">
               <img className="auth-leading-icon auth-field-icon auth-gold-icon" src={passwordFieldIcon} alt="" aria-hidden="true" />
-              <span className="auth-field-caption">Mot de passe</span>
+              <span className="auth-field-caption">Password</span>
             </div>
             <div className="auth-field-input-row">
               <input

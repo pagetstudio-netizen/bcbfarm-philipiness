@@ -68,7 +68,7 @@ async function imageFileToDataUrl(file: File) {
       }
       resolve(reader.result);
     };
-    reader.onerror = () => reject(new Error("Impossible de lire cette capture."));
+    reader.onerror = () => reject(new Error("Could not read this image."));
     reader.readAsDataURL(file);
   });
 }
@@ -99,7 +99,7 @@ export default function WithdrawalProofPage() {
       });
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
-        throw new Error(data.message || "Impossible de publier la preuve.");
+        throw new Error(data.message || "Could not submit proof.");
       }
       return response.json();
     },
@@ -110,7 +110,7 @@ export default function WithdrawalProofPage() {
       navigate("/proof");
     },
     onError: (error: Error) => toast({
-      title: "Envoi impossible",
+      title: "Submission failed",
       description: error.message,
       variant: "destructive",
     }),
@@ -127,7 +127,7 @@ export default function WithdrawalProofPage() {
       input.value = "";
       toast({
         title: "Screenshot not added",
-        description: error instanceof Error ? error.message : "Impossible de lire cette capture.",
+        description: error instanceof Error ? error.message : "Could not read this image.",
         variant: "destructive",
       });
     } finally {
@@ -155,7 +155,7 @@ export default function WithdrawalProofPage() {
       <header className="withdrawal-proof-header">
         <Link href="/withdrawal-history" className="withdrawal-proof-back" aria-label="Back to withdrawal history">
           <ChevronLeft aria-hidden="true" />
-          <span>Retour</span>
+          <span>Back</span>
         </Link>
         <h1>{title}</h1>
         <span className="withdrawal-proof-header-spacer" aria-hidden="true" />
@@ -168,12 +168,12 @@ export default function WithdrawalProofPage() {
           </div>
         ) : isError ? (
           <div className="withdrawal-proof-status withdrawal-proof-status--message" role="alert">
-            <p>Impossible de charger ce retrait.</p>
+            <p>Could not load this withdrawal.</p>
             <Button variant="outline" onClick={() => void refetch()}>Try again</Button>
           </div>
         ) : !withdrawal ? (
           <div className="withdrawal-proof-status withdrawal-proof-status--message" role="alert">
-            <p>Retrait introuvable dans votre historique.</p>
+            <p>Withdrawal not found in your history.</p>
             <Link href="/withdrawal-history">Back to history</Link>
           </div>
         ) : !["approved", "completed"].includes(withdrawal.status.toLowerCase()) ? (
@@ -193,7 +193,7 @@ export default function WithdrawalProofPage() {
                 Order number: {getTransactionOrderNumber("withdrawal", withdrawal.id)}
               </div>
               <div className="withdrawal-proof-summary-rows">
-                <div><span>Montant</span><strong className="withdrawal-proof-amount">{formatMoney(withdrawal.amount, currency)}</strong></div>
+                <div><span>Amount</span><strong className="withdrawal-proof-amount">{formatMoney(withdrawal.amount, currency)}</strong></div>
                 <div><span>Status</span><strong className="withdrawal-proof-success">Completed</strong></div>
                 <div><span>Date</span><time dateTime={withdrawal.createdAt}>{formatDateTime(withdrawal.createdAt)}</time></div>
               </div>
@@ -202,7 +202,7 @@ export default function WithdrawalProofPage() {
             <form className="withdrawal-proof-form" onSubmit={handleSubmit}>
               <h2>Publier un commentaire</h2>
               <div className="withdrawal-proof-form-content">
-                <label htmlFor="withdrawal-proof-comment">Votre commentaire</label>
+                <label htmlFor="withdrawal-proof-comment">Your comment</label>
                 <Textarea
                   id="withdrawal-proof-comment"
                   value={comment}
@@ -235,7 +235,7 @@ export default function WithdrawalProofPage() {
                     {isReadingImage
                       ? <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                       : <ImagePlus className="mr-2 h-4 w-4" />}
-                    Ajouter la capture
+                    Add screenshot
                   </Button>
                   <span>PNG, JPEG ou WebP · 1 Mo maximum</span>
                   {screenshot && (
@@ -259,7 +259,7 @@ export default function WithdrawalProofPage() {
                 data-testid="button-submit-withdrawal-proof"
               >
                 {submitMutation.isPending && <Loader2 className="mr-2 h-5 w-5 animate-spin" />}
-                Confirmer l’envoi
+                Submit proof
               </Button>
             </form>
           </>

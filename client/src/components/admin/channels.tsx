@@ -19,7 +19,7 @@ import type { PaymentChannel } from "@shared/schema";
 import EmptyState from "@/components/empty-state";
 
 const channelSchema = z.object({
-  name: z.string().min(2, "Nom requis"),
+  name: z.string().min(2, "Name is required"),
   redirectUrl: z.string().min(5, "URL requise"),
   isApi: z.boolean().default(false),
 });
@@ -144,7 +144,7 @@ export default function AdminChannels({ isSuperAdmin }: AdminChannelsProps) {
     <div className="space-y-4">
       <Button onClick={() => { setShowForm(true); form.reset(); }} className="w-full">
         <Plus className="w-4 h-4 mr-2" />
-        Ajouter un canal
+        Add a channel
       </Button>
 
       {isLoading ? (
@@ -184,7 +184,7 @@ export default function AdminChannels({ isSuperAdmin }: AdminChannelsProps) {
         ))
       ) : (
         <EmptyState className="py-8">
-          Aucun canal de paiement
+          No payment channels
         </EmptyState>
       )}
 
@@ -201,7 +201,7 @@ export default function AdminChannels({ isSuperAdmin }: AdminChannelsProps) {
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Nom du canal</FormLabel>
+                    <FormLabel>Channel name</FormLabel>
                     <FormControl>
                       <Input {...field} placeholder="Ex: LeekPay" />
                     </FormControl>
@@ -232,7 +232,7 @@ export default function AdminChannels({ isSuperAdmin }: AdminChannelsProps) {
                     <FormControl>
                       <Checkbox checked={field.value} onCheckedChange={field.onChange} />
                     </FormControl>
-                    <FormLabel className="!mt-0">Paiement API automatique</FormLabel>
+                    <FormLabel className="!mt-0">Automatic API payment</FormLabel>
                   </FormItem>
                 )}
               />

@@ -49,12 +49,12 @@ export default function PersonalInfoPage() {
             data-testid="button-back-personal-info"
           >
             <ChevronLeft aria-hidden="true" />
-            <span>Retour</span>
+            <span>Back</span>
           </button>
-          <h1>Centre de compte</h1>
+          <h1>Account center</h1>
         </header>
 
-        <section className="personal-info-content" aria-label="Informations personnelles">
+        <section className="personal-info-content" aria-label="Personal information">
           <img className="personal-info-logo" src="/bcb-farm-logo.png" alt="BCB Farm" />
 
           <form
@@ -79,7 +79,7 @@ export default function PersonalInfoPage() {
                 maxLength={254}
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
-                aria-label="Email, facultatif"
+                aria-label="Email, optional"
                 data-testid="input-personal-info-email"
               />
             </div>

@@ -46,7 +46,7 @@ function getStatus(status: string) {
     case "cancelled":
       return { label: "Rejected", tone: "is-failure" };
     default:
-      return { label: "En attente", tone: "is-pending" };
+      return { label: "Pending", tone: "is-pending" };
   }
 }
 
@@ -71,9 +71,9 @@ export default function WithdrawalHistoryPage() {
         <header className="transaction-history-header">
           <Link href="/account" className="transaction-history-back" aria-label="Back to account" data-testid="button-back">
             <ChevronLeft aria-hidden="true" />
-            <span>Retour</span>
+          <span>Back</span>
           </Link>
-          <h1>Historique des retraits</h1>
+          <h1>Withdrawal history</h1>
         </header>
 
         <section className="transaction-history-list" aria-label="Withdrawal history" aria-live="polite">
@@ -88,7 +88,7 @@ export default function WithdrawalHistoryPage() {
             </div>
           ) : withdrawals.length === 0 ? (
             <EmptyState className="transaction-history-empty" fixedPage>
-              <p>Aucun retrait pour le moment</p>
+              <p>No withdrawals yet</p>
             </EmptyState>
           ) : (
             withdrawals.map((withdrawal) => {
@@ -107,7 +107,7 @@ export default function WithdrawalHistoryPage() {
                   </div>
                   <div className="withdrawal-record-content">
                     <div className="withdrawal-record-row">
-                      <span>Montant</span>
+                      <span>Amount</span>
                       <strong className="withdrawal-record-amount">{formatMoney(withdrawal.amount, currency)}</strong>
                     </div>
                     <div className="withdrawal-record-row">
@@ -126,7 +126,7 @@ export default function WithdrawalHistoryPage() {
                         className="withdrawal-proof-action"
                         data-testid={`button-add-withdrawal-proof-${withdrawal.id}`}
                       >
-                        Ajouter la preuve du retrait
+                        Add withdrawal proof
                       </Link>
                     )}
                 </article>

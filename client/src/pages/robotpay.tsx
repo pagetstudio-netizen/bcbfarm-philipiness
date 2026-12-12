@@ -238,7 +238,7 @@ export default function RobotPayPage() {
     }
     if (lastPaymentQueryError.current === paymentQueryError) return;
     lastPaymentQueryError.current = paymentQueryError;
-    toast({ title: "Erreur de paiement", description: BANK_CLOSED_MESSAGE, variant: "destructive" });
+    toast({ title: "Payment error", description: BANK_CLOSED_MESSAGE, variant: "destructive" });
   }, [paymentQueryError, toast]);
 
   const sendavaMutation = useMutation({
@@ -254,20 +254,20 @@ export default function RobotPayPage() {
         paymentToken: data.paymentToken, payerCountry: country, operatorId: operator.id,
         depositId: data.depositId, payerPhone: paymentPhone, paymentSource: "robotpay",
       });
-      if (!initiated.ok) throw new Error((await initiated.json()).message || "Initiation impossible");
+      if (!initiated.ok) throw new Error((await initiated.json()).message || "Could not start payment.");
       return initiated.json();
     },
     onSuccess: (data) => {
       setMessage(data.message || "");
       if (["rejected", "failed", "expired", "cancelled", "canceled"].includes(String(data.status || "").toLowerCase())) {
-        toast({ title: "Erreur de paiement", description: BANK_CLOSED_MESSAGE, variant: "destructive" });
+        toast({ title: "Payment error", description: BANK_CLOSED_MESSAGE, variant: "destructive" });
         return;
       }
       if (data.requiresOtp && data.otpToken) { setOtpToken(data.otpToken); setUssd(data.ussdCode || ""); setStep(2); }
       else if (data.requiresRedirect && data.redirectUrl) { setRedirectUrl(data.redirectUrl); setStep(2); }
       else { setStep(2); setStatus("processing"); }
     },
-    onError: () => toast({ title: "Erreur de paiement", description: BANK_CLOSED_MESSAGE, variant: "destructive" }),
+    onError: () => toast({ title: "Payment error", description: BANK_CLOSED_MESSAGE, variant: "destructive" }),
   });
   const ashtechMutation = useMutation({
     mutationFn: async (otpCode?: string) => {
@@ -276,7 +276,7 @@ export default function RobotPayPage() {
         amount, country, operator: operator.name, phone: phone.replace(/\D/g, ""), paymentSource: "robotpay",
         depositId: depositId || undefined, otp: otpCode || undefined,
       });
-      if (!res.ok) throw new Error((await res.json()).message || "Initiation impossible");
+      if (!res.ok) throw new Error((await res.json()).message || "Could not start payment.");
       return res.json();
     },
     onSuccess: (data) => {
@@ -284,7 +284,7 @@ export default function RobotPayPage() {
       setDepositId(data.depositId); setMessage(data.message || ""); setUssd(data.ussdCode || "");
       if (data.waveUrl) setRedirectUrl(data.waveUrl);
        if (["rejected", "failed", "expired", "cancelled", "canceled"].includes(String(data.status || "").toLowerCase())) {
-         toast({ title: "Erreur de paiement", description: BANK_CLOSED_MESSAGE, variant: "destructive" });
+         toast({ title: "Payment error", description: BANK_CLOSED_MESSAGE, variant: "destructive" });
          return;
        }
       setStep(2); setStatus(data.status || "processing");
@@ -298,7 +298,7 @@ export default function RobotPayPage() {
         setStep(2);
         return;
       }
-      toast({ title: "Erreur de paiement", description: BANK_CLOSED_MESSAGE, variant: "destructive" });
+      toast({ title: "Payment error", description: BANK_CLOSED_MESSAGE, variant: "destructive" });
     },
   });
   const drimpayMutation = useMutation({
@@ -312,7 +312,7 @@ export default function RobotPayPage() {
         paymentSource: "robotpay",
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.message || "Initiation DrimPay impossible");
+      if (!response.ok) throw new Error(data.message || "Could not start DrimPay.");
       return data;
     },
     onSuccess: (data) => {
@@ -325,7 +325,7 @@ export default function RobotPayPage() {
         setStep(3);
       } else if (data.status === "rejected") {
         setStep(1);
-        toast({ title: "Erreur de paiement", description: BANK_CLOSED_MESSAGE, variant: "destructive" });
+        toast({ title: "Payment error", description: BANK_CLOSED_MESSAGE, variant: "destructive" });
       } else {
         setStep(2);
       }
@@ -334,7 +334,7 @@ export default function RobotPayPage() {
       }
     },
     onError: () => toast({
-      title: "Erreur de paiement",
+      title: "Payment error",
       description: BANK_CLOSED_MESSAGE,
       variant: "destructive",
     }),
@@ -350,7 +350,7 @@ export default function RobotPayPage() {
         paymentSource: "robotpay",
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.message || "Initiation ClaPay impossible");
+      if (!response.ok) throw new Error(data.message || "Could not start ClaPay.");
       return data;
     },
     onSuccess: (data) => {
@@ -366,7 +366,7 @@ export default function RobotPayPage() {
       }
     },
     onError: (error: any) => toast({
-      title: "Erreur de paiement",
+      title: "Payment error",
       description: error.message || BANK_CLOSED_MESSAGE,
       variant: "destructive",
     }),
@@ -391,7 +391,7 @@ export default function RobotPayPage() {
         reference: null,
         paymentMessage: paymentProof.trim(),
       });
-      if (!res.ok) throw new Error((await res.json()).message || "Envoi impossible");
+      if (!res.ok) throw new Error((await res.json()).message || "Could not submit the payment.");
       return res.json();
     },
     onSuccess: (data) => {
@@ -421,7 +421,7 @@ export default function RobotPayPage() {
       if (!res.ok) {
         clearInterval(timer);
         setStatus("rejected");
-        toast({ title: "Erreur de paiement", description: BANK_CLOSED_MESSAGE, variant: "destructive" });
+        toast({ title: "Payment error", description: BANK_CLOSED_MESSAGE, variant: "destructive" });
         return;
       }
       setStatus(data.status);
@@ -430,7 +430,7 @@ export default function RobotPayPage() {
         setMessage("Automatic verification is complete. An administrator can still verify the status.");
       }
       if (data.status === "approved") { setStep(3); clearInterval(timer); queryClient.invalidateQueries({ queryKey: ["/api/deposits/history"] }); }
-      if (data.status === "rejected") { clearInterval(timer); toast({ title: "Erreur de paiement", description: BANK_CLOSED_MESSAGE, variant: "destructive" }); }
+      if (data.status === "rejected") { clearInterval(timer); toast({ title: "Payment error", description: BANK_CLOSED_MESSAGE, variant: "destructive" }); }
     }, 5000);
     return () => clearInterval(timer);
   }, [step, depositId, status, activeProvider, operator?.manualNumber, queryClient, toast]);
@@ -490,7 +490,7 @@ export default function RobotPayPage() {
       depositId,
       paymentSource: "robotpay",
     });
-    if (!res.ok) { toast({ title: "Erreur de paiement", description: BANK_CLOSED_MESSAGE, variant: "destructive" }); return; }
+    if (!res.ok) { toast({ title: "Payment error", description: BANK_CLOSED_MESSAGE, variant: "destructive" }); return; }
     setStep(2); setStatus("processing");
   };
   const busy = sendavaMutation.isPending || ashtechMutation.isPending || drimpayMutation.isPending || clapayMutation.isPending || manualMutation.isPending;
@@ -511,7 +511,7 @@ export default function RobotPayPage() {
         });
     } catch {
       toast({
-          title: "Copie impossible",
+          title: "Copy failed",
           description: number.paymentLink
             ? (isEnglish ? "Unable to copy the link. Open it to continue payment." : "Impossible de copier le lien. Ouvrez-le pour poursuivre le paiement.")
             : (isEnglish ? "Unable to copy the number. Copy it manually." : "Impossible de copier le numéro. Copiez-le manuellement."),
@@ -868,7 +868,7 @@ export default function RobotPayPage() {
                         <img src="/robotpay/copy.png" alt="" className="h-full w-full" />
                       </button>
                     </div>
-                    <p className="text-sm text-gray-600">{message || "Saisissez ce code dans l’application MyNita pour finaliser le paiement."}</p>
+                    <p className="text-sm text-gray-600">{message || "Enter this code in the MyNita app to complete your payment."}</p>
                   </div>
                 )}
                 {redirectUrl && (

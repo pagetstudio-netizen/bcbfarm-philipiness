@@ -47,7 +47,7 @@ export default function TasksPage() {
       });
     } catch {
       toast({
-        title: "Copie impossible",
+        title: "Copy failed",
         description: "Could not copy the text automatically. Select it and copy it manually.",
         variant: "destructive",
       });

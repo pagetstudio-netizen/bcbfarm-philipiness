@@ -187,7 +187,7 @@ export default function TaskMissionsPage() {
           data-testid="button-back-task-missions"
         >
           <ChevronLeft aria-hidden="true" />
-          <span>Retour</span>
+          <span>Back</span>
         </button>
         <h1>Task</h1>
         {user.isAdmin && (
@@ -289,7 +289,7 @@ export default function TaskMissionsPage() {
               data-testid="input-task-admin-pin"
             />
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setPinDialogOpen(false)}>Annuler</Button>
+              <Button type="button" variant="outline" onClick={() => setPinDialogOpen(false)}>Cancel</Button>
               <Button type="submit" disabled={verifyAdminMutation.isPending || adminPin.length < 4}>
                 {verifyAdminMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Confirmer
@@ -340,7 +340,7 @@ export default function TaskMissionsPage() {
               data-testid="input-task-reward"
             />
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setEditingTask(null)}>Annuler</Button>
+              <Button type="button" variant="outline" onClick={() => setEditingTask(null)}>Cancel</Button>
               <Button
                 type="submit"
                 disabled={updateTaskMutation.isPending || !taskForm.description.trim()}
@@ -363,7 +363,7 @@ export default function TaskMissionsPage() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleteTaskMutation.isPending}>Annuler</AlertDialogCancel>
+            <AlertDialogCancel disabled={deleteTaskMutation.isPending}>Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={(event) => {
                 event.preventDefault();

@@ -20,7 +20,7 @@ import EmptyState from "@/components/empty-state";
 const walletSchema = z.object({
   accountName: z.string().min(2, "Account name is required"),
   accountNumber: z.string().min(8, "Account number is required"),
-  paymentMethod: z.string().min(2, "Moyen de paiement requis"),
+  paymentMethod: z.string().min(2, "Payment method is required"),
 });
 
 type WalletForm = z.infer<typeof walletSchema>;
@@ -116,7 +116,7 @@ export default function WalletModal({ open, onClose }: WalletModalProps) {
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Gestion des portefeuilles</DialogTitle>
+           <DialogTitle>Manage withdrawal accounts</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4">
@@ -182,7 +182,7 @@ export default function WalletModal({ open, onClose }: WalletModalProps) {
                   name="accountName"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Nom du compte</FormLabel>
+                      <FormLabel>Account holder name</FormLabel>
                       <FormControl>
                         <Input {...field} placeholder="Your full name" data-testid="input-wallet-name" />
                       </FormControl>
@@ -210,7 +210,7 @@ export default function WalletModal({ open, onClose }: WalletModalProps) {
                   name="paymentMethod"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Moyen de paiement</FormLabel>
+                      <FormLabel>Payment operator</FormLabel>
                       <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
                           <SelectTrigger data-testid="select-wallet-method">
@@ -232,7 +232,7 @@ export default function WalletModal({ open, onClose }: WalletModalProps) {
 
                 <div className="flex gap-2">
                   <Button type="button" variant="outline" onClick={() => setShowForm(false)} className="flex-1">
-                    Annuler
+                    Cancel
                   </Button>
                   <Button type="submit" className="flex-1" disabled={addMutation.isPending}>
                     {addMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Add"}
@@ -243,7 +243,7 @@ export default function WalletModal({ open, onClose }: WalletModalProps) {
           ) : (
             <Button className="w-full" onClick={() => setShowForm(true)} data-testid="button-add-wallet">
               <Plus className="w-4 h-4 mr-2" />
-              Ajouter un portefeuille
+              Add account
             </Button>
           )}
         </div>

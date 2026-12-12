@@ -137,16 +137,9 @@ app.use((req, res, next) => {
           const result = await ashtechGetTransaction(deposit.ashtechTransactionId);
           const status = mapAshtechStatus(result.status);
           if (status === "approved") {
-            const settings = await storage.getSettings();
-            const credited = await storage.approveAndCreditDeposit(deposit.id, {
-              bonusEnabled: settings.depositBonusEnabled === "true",
-              bonusDay: settings.depositBonusDay || "monday",
-              bonusPercent: Number(settings.depositBonusPercent || "0"),
+            await storage.approveAndCreditDeposit(deposit.id, {
               descriptionLabel: "Dépôt AshtechPay",
             });
-            if (credited) {
-              await storage.processDepositReferralCommissions(deposit.userId, deposit.amount);
-            }
           } else if (status === "rejected" || expired) {
             const rejected = await storage.claimDepositRejection(deposit.id);
             if (rejected) {

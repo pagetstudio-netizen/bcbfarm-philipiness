@@ -94,12 +94,12 @@ export default function ChangePasswordPage() {
             data-testid="button-back"
           >
             <ChevronLeft aria-hidden="true" />
-            <span>Retour</span>
+            <span>Back</span>
           </button>
-          <h1>Changer le mot de passe</h1>
+          <h1>Change password</h1>
         </header>
 
-        <section className="change-password-content" aria-label="Modification du mot de passe">
+        <section className="change-password-content" aria-label="Password change form">
           <form
             className="change-password-form"
             onSubmit={(event) => {
@@ -108,20 +108,20 @@ export default function ChangePasswordPage() {
             }}
           >
             <div className="change-password-field">
-              <label htmlFor="current-password">Ancien mot de passe</label>
+              <label htmlFor="current-password">Current password</label>
               <input
                 id="current-password"
                 type="password"
                 autoComplete="current-password"
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
-                aria-label="Mot de passe actuel"
+                aria-label="Current password"
                 data-testid="input-current-password"
               />
             </div>
 
             <div className="change-password-field">
-              <label htmlFor="new-password">Nouveau mot de passe</label>
+              <label htmlFor="new-password">New password</label>
               <input
                 id="new-password"
                 type="password"
@@ -129,13 +129,13 @@ export default function ChangePasswordPage() {
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 maxLength={128}
-                aria-label="Nouveau mot de passe"
+                aria-label="New password"
                 data-testid="input-new-password"
               />
             </div>
 
             <div className="change-password-field">
-              <label htmlFor="confirm-new-password">Re-mot de passe</label>
+              <label htmlFor="confirm-new-password">Confirm password</label>
               <input
                 id="confirm-new-password"
                 type="password"
@@ -143,7 +143,7 @@ export default function ChangePasswordPage() {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 maxLength={128}
-                aria-label="Confirmer le nouveau mot de passe"
+                aria-label="Confirm new password"
                 data-testid="input-confirm-password"
               />
             </div>
@@ -157,10 +157,10 @@ export default function ChangePasswordPage() {
               {changePasswordMutation.isPending ? (
                 <span className="change-password-loading">
                   <Loader2 aria-hidden="true" />
-                  Modification…
+                  Updating…
                 </span>
               ) : (
-                "Confirmer"
+                "Confirm"
               )}
             </button>
           </form>

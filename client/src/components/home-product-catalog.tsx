@@ -48,14 +48,14 @@ const HOME_VIP_BADGE_IMAGES: Record<number, string> = {
 };
 
 const VIP_PRODUCT_DISPLAY_NAMES: Record<number, string> = {
-  1: "Revenu des œufs (A)",
-  2: "Revenu des œufs (B)",
-  3: "Revenu des œufs (C)",
-  4: "Revenu des œufs (D)",
-  5: "Revenu des œufs (E)",
-  6: "Revenu des œufs (F)",
-  7: "Revenu des œufs (G)",
-  8: "Revenu des œufs (H)",
+  1: "Egg income (A)",
+  2: "Egg income (B)",
+  3: "Egg income (C)",
+  4: "Egg income (D)",
+  5: "Egg income (E)",
+  6: "Egg income (F)",
+  7: "Egg income (G)",
+  8: "Egg income (H)",
 };
 
 function getVipLevel(name: string | null | undefined) {
@@ -107,7 +107,7 @@ export default function HomeProductCatalog() {
     onError: (error: Error) => {
       setConfirmProduct(null);
       setConfirmIsFree(false);
-      toast({ title: "Achat impossible", description: error.message, variant: "destructive" });
+      toast({ title: "Purchase failed", description: error.message, variant: "destructive" });
     },
   });
 
@@ -117,19 +117,19 @@ export default function HomeProductCatalog() {
   return (
     <section className="bcb-catalog" aria-label="Product catalog">
       {productsQuery.isLoading ? (
-        <div className="bcb-product-list" aria-label="Cargando productos">
+        <div className="bcb-product-list" aria-label="Loading products">
           {Array.from({ length: 2 }, (_, index) => (
             <div className="bcb-product-skeleton" key={index} />
           ))}
         </div>
       ) : productsQuery.isError ? (
         <div className="bcb-product-message" role="alert">
-          <span>No se pudieron cargar los productos.</span>
-          <button type="button" onClick={() => void productsQuery.refetch()}>Reintentar</button>
+          <span>Could not load products.</span>
+          <button type="button" onClick={() => void productsQuery.refetch()}>Try again</button>
         </div>
       ) : products.length === 0 ? (
         <EmptyState className="bcb-product-message">
-          <span>No hay productos disponibles por ahora.</span>
+          <span>No products are available right now.</span>
         </EmptyState>
       ) : (
         <div className="bcb-product-list">
@@ -158,7 +158,7 @@ export default function HomeProductCatalog() {
                     <span>VIP{vipLevel}</span>
                   </span>
                   <span className="bcb-product-name">{productDisplayName}</span>
-                  <span className="bcb-stock-badge">Abierto</span>
+                  <span className="bcb-stock-badge">Available</span>
                 </header>
 
                 <div className="bcb-product-card-main">
@@ -176,12 +176,12 @@ export default function HomeProductCatalog() {
                   <div className="bcb-product-details">
                     <div className="bcb-product-cycle">
                       <span>Cycle</span>
-                      <strong>{Number(product.cycleDays) || 0} jours</strong>
+                      <strong>{Number(product.cycleDays) || 0} days</strong>
                     </div>
                     <div className="bcb-product-revenue bcb-product-revenue--daily">
-                      <span>Revenu quotidien</span>
+                      <span>Daily income</span>
                       {product.isFree ? (
-                        <strong>Gratis</strong>
+                         <strong>Free</strong>
                       ) : (
                         <span className="bcb-product-money">
                           <strong>{formatAmount(product.dailyEarnings)}</strong>
@@ -190,7 +190,7 @@ export default function HomeProductCatalog() {
                       )}
                     </div>
                     <div className="bcb-product-revenue bcb-product-revenue--total">
-                      <span>Revenu total</span>
+                      <span>Total return</span>
                       {product.isFree ? (
                         <strong>—</strong>
                       ) : (
@@ -219,7 +219,7 @@ export default function HomeProductCatalog() {
                     ? "Unavailable"
                     : launchAlreadyPurchased
                       ? "Already purchased"
-                      : `Investir · ${formatMoney(product.price, currency)}`}
+                       : `Invest · ${formatMoney(product.price, currency)}`}
                 </button>
               </article>
             );

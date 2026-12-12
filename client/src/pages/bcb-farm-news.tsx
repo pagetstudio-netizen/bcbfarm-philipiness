@@ -54,7 +54,7 @@ export default function BcbFarmNewsPage() {
       <NewsHeader title={headerTitle} isList={isList} onBack={handleBack} />
 
       {isList ? (
-        <section className="bcb-news-feed" aria-label="Toutes les nouvelles">
+        <section className="bcb-news-feed" aria-label="All news">
           {newsFeed.map((item) => (
             <button
               type="button"

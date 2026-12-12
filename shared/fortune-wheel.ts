@@ -1,4 +1,6 @@
-export const FORTUNE_WHEEL_PRIZES = [
+export const FORTUNE_WHEEL_FRANC_TO_PHP_RATE = 10;
+
+const FORTUNE_WHEEL_BASE_FRANC_PRIZES = [
   100,
   200,
   300,
@@ -10,12 +12,13 @@ export const FORTUNE_WHEEL_PRIZES = [
   35000,
 ] as const;
 
-export const FORTUNE_WHEEL_DRAW_PRIZES = [
-  100,
-  200,
-  300,
-  500,
-] as const;
+const francToPhp = (amount: number) => amount * FORTUNE_WHEEL_FRANC_TO_PHP_RATE;
+
+export const FORTUNE_WHEEL_PRIZES = FORTUNE_WHEEL_BASE_FRANC_PRIZES.map(francToPhp);
+
+export const FORTUNE_WHEEL_DRAW_PRIZES = FORTUNE_WHEEL_BASE_FRANC_PRIZES
+  .slice(0, 4)
+  .map(francToPhp);
 
 const FORTUNE_WHEEL_DRAW_WEIGHTS = [45, 30, 20, 5] as const;
 export const FORTUNE_WHEEL_LOSS_CHANCE_PERCENT = 20;

@@ -58,7 +58,7 @@ export default function AdminDeposits() {
         credentials: "include",
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message || `Erreur ${res.status}`);
+      if (!res.ok) throw new Error(data.message || `Error ${res.status}`);
       return data;
     },
     onSuccess: () => {
@@ -80,7 +80,7 @@ export default function AdminDeposits() {
         credentials: "include",
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.message || `Erreur ${response.status}`);
+      if (!response.ok) throw new Error(data.message || `Error ${response.status}`);
       return data as { status: string; providerStatus?: string };
     },
     onSuccess: ({ status, providerStatus }) => {
@@ -104,7 +104,7 @@ export default function AdminDeposits() {
         credentials: "include",
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.message || `Erreur ${response.status}`);
+      if (!response.ok) throw new Error(data.message || `Error ${response.status}`);
       return data as { status: string; providerStatus?: string };
     },
     onSuccess: ({ status, providerStatus }) => {
@@ -226,7 +226,7 @@ export default function AdminDeposits() {
                       </div>
                     )}
                     <div>
-                      <p className="text-muted-foreground text-xs">Montant</p>
+                      <p className="text-muted-foreground text-xs">Amount</p>
                       <p className="font-bold text-lg text-primary">{deposit.amount.toLocaleString("en-PH")} PHP</p>
                     </div>
                     <div>

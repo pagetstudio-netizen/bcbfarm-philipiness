@@ -32,7 +32,7 @@ export default function AboutModal({ open, onClose }: AboutModalProps) {
               <li>- Earnings credited every 24 hours</li>
               <li>- Or et argent</li>
               <li>- Referral program</li>
-              <li>- Support client disponible</li>
+              <li>- Customer support available</li>
             </ul>
           </div>
           <p className="text-xs">

@@ -51,13 +51,6 @@ export default function TeamPage() {
     queryKey: ["/api/team/stats"],
   });
 
-  const {
-    data: settings,
-    isError: settingsError,
-  } = useQuery<Record<string, string>>({
-    queryKey: ["/api/settings"],
-  });
-
   if (!user) return null;
 
   const countKeys: TeamStatsKey[] = ["level1Count", "level2Count", "level3Count"];
@@ -97,7 +90,7 @@ export default function TeamPage() {
         } finally {
           field.remove();
         }
-        if (!succeeded) throw new Error("Copie impossible");
+        if (!succeeded) throw new Error("Could not copy the invitation link.");
         setCopied(true);
         window.setTimeout(() => setCopied(false), 1600);
         toast({
@@ -106,22 +99,13 @@ export default function TeamPage() {
         });
       } catch {
         toast({
-          title: "Copie impossible",
+          title: "Copy failed",
           description: "Could not copy the link automatically. Select it and copy it manually.",
           variant: "destructive",
         });
       }
     }
   };
-
-  const depositCommissionRate = settings
-    ? finiteValue(settings.depositCommissionLevel1 ?? "5")
-    : null;
-  const formattedDepositCommissionRate =
-    depositCommissionRate === null
-      ? null
-      : new Intl.NumberFormat("en-PH", { maximumFractionDigits: 2 })
-          .format(depositCommissionRate);
 
   return (
     <main className="team-page">
@@ -148,7 +132,7 @@ export default function TeamPage() {
                   {formatMoney(totalCommission)}
                 </strong>
               )}
-              <span className="team-stat-label">Revenu total</span>
+              <span className="team-stat-label">Total commission</span>
             </div>
           </div>
         </section>
@@ -162,15 +146,9 @@ export default function TeamPage() {
           </div>
         )}
 
-        {settingsError && (
-          <p className="team-settings-note" role="status">
-            The deposit commission rate is not available right now.
-          </p>
-        )}
-
         <section className="team-referral" aria-labelledby="team-referral-title">
           <div className="team-referral-copy">
-            <h2 id="team-referral-title">Code d&apos;invitation de compte</h2>
+            <h2 id="team-referral-title">Account invitation code</h2>
             <strong className="team-referral-code">
               {referralCode || "Code unavailable"}
             </strong>
@@ -199,11 +177,6 @@ export default function TeamPage() {
             </li>
             <li>
               A referral qualifies for commission only after their first paid stable-product purchase.
-            </li>
-            <li>
-              {formattedDepositCommissionRate === null
-                ? "Current reward rates are set by the administrator."
-                : `The configured deposit commission rate is ${formattedDepositCommissionRate}%.`}
             </li>
             <li>
               Paid stable-product purchases may also qualify for a wheel turn under the program rules.

@@ -53,8 +53,8 @@ function withdrawalNotice(settings?: HomePopupSettings) {
   const startHour = settings?.withdrawalStartHour || "9";
   const endHour = settings?.withdrawalEndHour || "17";
   const limitText = Number.isFinite(limit) && limit > 0
-    ? `dans la limite de ${limit} retrait${limit > 1 ? "s" : ""} par jour`
-    : "sans limite quotidienne";
+    ? `up to ${limit} withdrawal${limit > 1 ? "s" : ""} per day`
+    : "with no daily limit";
 
   const sundayText = settings?.disableSundayWithdrawals === "true"
     ? " Banks do not process withdrawals on Sundays."
@@ -162,14 +162,6 @@ export default function HomeWelcomePopup() {
                       <p>4. {withdrawalNotice(settings)}</p>
                       <p>5. BCB Farm is available in the Philippines.</p>
                       <p>6. Join our WhatsApp group.</p>
-                      <p>
-                        <strong>Become a winning agent:</strong> earn a 5% commission on your referrals’
-                        deposits every Tuesday. Commissions are paid automatically.
-                      </p>
-                      <p>
-                        <strong>Weekday deposit bonus:</strong> receive a 5% bonus when you top up
-                        your account Monday through Friday.
-                      </p>
                     </div>
                   </>
                 )}
@@ -186,7 +178,7 @@ export default function HomeWelcomePopup() {
                   aria-label={joinLabel}
                 >
                   <span className="home-welcome-telegram-icon" aria-hidden="true">
-                    <img src="/whatsapp.svg" alt="" />
+                    <img src="/telegram.svg" alt="" />
                   </span>
                   <span className="home-welcome-telegram-label">{joinLabel}</span>
                   <span className="home-welcome-tap-hand" aria-hidden="true">👈</span>
@@ -199,7 +191,7 @@ export default function HomeWelcomePopup() {
                   aria-label="Join group, link is not configured"
                 >
                   <span className="home-welcome-telegram-icon" aria-hidden="true">
-                    <img src="/whatsapp.svg" alt="" />
+                    <img src="/telegram.svg" alt="" />
                   </span>
                   <span className="home-welcome-telegram-label">{joinLabel}</span>
                   <span className="home-welcome-tap-hand" aria-hidden="true">👈</span>

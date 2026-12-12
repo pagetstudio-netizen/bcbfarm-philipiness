@@ -44,7 +44,7 @@ export default function ProofPage() {
       });
       if (!response.ok) {
         const error = await response.json().catch(() => ({}));
-        throw new Error(error.message || "Impossible de charger les preuves.");
+        throw new Error(error.message || "Could not load proofs.");
       }
       return response.json() as Promise<PublishedProofPage>;
     },
@@ -59,9 +59,9 @@ export default function ProofPage() {
       <header className="withdrawal-proof-header">
         <Link href="/" className="withdrawal-proof-back" aria-label="Back to home">
           <ChevronLeft aria-hidden="true" />
-          <span>Retour</span>
+          <span>Back</span>
         </Link>
-        <h1>Preuve</h1>
+        <h1>Proofs</h1>
         <span className="withdrawal-proof-header-spacer" aria-hidden="true" />
       </header>
 
@@ -72,7 +72,7 @@ export default function ProofPage() {
           </div>
         ) : isError ? (
           <div className="withdrawal-proof-status withdrawal-proof-status--message" role="alert">
-            <p>Impossible de charger les preuves.</p>
+            <p>Could not load proofs.</p>
             <Button variant="outline" onClick={() => void refetch()}>Try again</Button>
           </div>
         ) : proofs.length === 0 ? (
@@ -115,7 +115,7 @@ export default function ProofPage() {
                 data-testid="button-load-more-proofs"
               >
                 {isFetchingNextPage && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Afficher les preuves suivantes
+                Show more proofs
               </Button>
             )}
           </div>

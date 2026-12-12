@@ -5,6 +5,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { getCountryByCode } from "@/lib/countries";
 import { buildReferralLink } from "@/lib/referral-link";
 import {
+  FORTUNE_WHEEL_DRAW_PRIZES,
   FORTUNE_WHEEL_PRIZES,
   getFortuneWheelLossRotationDegrees,
   getFortuneWheelRotationDegrees,
@@ -73,8 +74,7 @@ export default function CheckinPage() {
         result.prizeIndex >= 0 &&
         result.prizeIndex < FORTUNE_WHEEL_PRIZES.length &&
         typeof result.amount === "number" &&
-        FORTUNE_WHEEL_PRIZES[result.prizeIndex] === result.amount &&
-        result.amount <= 500 &&
+        FORTUNE_WHEEL_DRAW_PRIZES[result.prizeIndex] === result.amount &&
         result.lossBoundaryIndex === null;
       const validLoss =
         result.won === false &&

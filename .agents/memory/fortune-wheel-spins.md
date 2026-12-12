@@ -13,8 +13,8 @@ The wheel page should display these exact informational messages without changin
 
 The home-page button label is “Wheel of Fortune”.
 
-The wheel must keep showing all nine labels from 100 to 35,000 FCFA, but never award more than 500 FCFA. Twenty percent of turns lose; the wheel stops on a divider, not a labeled amount, and no balance is credited. The remaining 80% are wins split 45/30/20/5 across 100/200/300/500 FCFA. Higher labels are display-only.
+Convert the wheel’s former franc values at 10 PHP per franc, only within the game. Its nine labels are PHP 1,000, 2,000, 3,000, 5,000, 15,000, 50,000, 70,000, 300,000, and 350,000. The payout pool is capped at PHP 5,000; the 80% wins are split 45/30/20/5 across PHP 1,000/2,000/3,000/5,000, while 20% of turns lose and stop on a divider. Do not convert the account balance or any non-game amounts, and do not retroactively alter historical credits.
 
-**Why:** the user reported that two paid stable purchases earned no turns, and the app's published copy promises a turn for each successful investment. The user also specified referral-earned sponsor turns, excluded offered products, assigned wheel prizes to the deposit balance, set a hard 500 FCFA maximum while retaining larger display labels, and chose a 20% losing chance with losses landing between amounts. A 5% chance of 500 FCFA among winning turns keeps it rare. The home button label is “Wheel of Fortune.”
+**Why:** the user requested a game-only conversion of one former franc to PHP 10. Existing winning odds, turn eligibility, and prize-label structure remain unchanged.
 
-**How to apply:** award the buyer one turn in the paid stable-purchase transaction; award the sponsor only on the referred buyer's first paid stable purchase. Consume each win or loss atomically, credit only winning amounts from the capped payout pool, and animate losses to a segment divider. Keep administrative grants protected and auditable.
+**How to apply:** multiply only wheel display prizes, game examples, and future wheel credits by 10. Keep other app values and past balances untouched. Award the buyer one turn per paid stable purchase and the sponsor only on a referred buyer’s first paid stable purchase; consume each play atomically and preserve loss behavior.

@@ -16,7 +16,7 @@ interface Deposit {
 
 const STATUS_CONFIG: Record<string, { label: string; bg: string; text: string }> = {
   approved: { label: "Approved",   bg: "bg-gray-900",   text: "text-white" },
-  pending:  { label: "En attente", bg: "bg-[#55c9e5]", text: "text-white" },
+  pending:  { label: "Pending", bg: "bg-[#55c9e5]", text: "text-white" },
   rejected: { label: "Rejected",     bg: "bg-red-600",    text: "text-white" },
 };
 
@@ -68,7 +68,7 @@ export default function DepositOrdersPage() {
 
                 <div className="px-5 py-4 space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-gray-500 text-sm">Montant</span>
+                    <span className="text-gray-500 text-sm">Amount</span>
                     <span className="text-[#3174d1] font-bold text-base">
                       {parseFloat(d.amount).toLocaleString("en-PH")}
                     </span>

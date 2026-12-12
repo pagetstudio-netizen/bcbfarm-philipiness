@@ -168,7 +168,7 @@ export default function AccountPage() {
           <div className="account-identity-copy">
             <h1>My account</h1>
             <p className="account-phone">{user.phone}</p>
-            <p className="account-member-id"><span>ID :</span> {memberCode}</p>
+            <p className="account-member-id"><span>ID:</span> {memberCode}</p>
           </div>
           <button
             type="button"

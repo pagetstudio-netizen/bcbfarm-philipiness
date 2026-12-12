@@ -76,9 +76,9 @@ const getStatusInfo = (status: string, kind: "earning" | "deposit" | "withdrawal
         tone: "is-failure",
       };
     case "processing":
-      return { label: "En cours", tone: "is-pending" };
+      return { label: "Processing", tone: "is-pending" };
     default:
-      return { label: "En attente", tone: "is-pending" };
+      return { label: "Pending", tone: "is-pending" };
   }
 };
 
@@ -97,20 +97,20 @@ const isRewardTransaction = (transaction: Transaction) => {
   const description = transaction.description?.toLowerCase() || "";
   if (REWARD_TYPES.has(type)) return true;
   if (type !== "bonus" && type !== "daily_bonus") return false;
-  return /inscription|quotidien|check.?in|pointage|connexion/.test(description);
+  return /sign.?up|inscription|daily|quotidien|check.?in|pointage|connexion/.test(description);
 };
 
 const getRewardTitle = (transaction: Transaction) => {
   const description = transaction.description?.trim() || "";
   const normalized = description.toLowerCase();
-  if (/inscription/.test(normalized) || transaction.type === "signup_bonus") {
-    return "Bonus d'inscription";
+  if (/sign.?up|inscription/.test(normalized) || transaction.type === "signup_bonus") {
+    return "Sign-up bonus";
   }
   if (/cadeau/.test(normalized) || transaction.type === "gift_code") {
-    return "Code cadeau";
+    return "Gift code";
   }
   if (/roue de la fortune/.test(normalized) || transaction.type === "wheel_prize") {
-    return "Gain de la roue de la fortune";
+    return "Wheel prize";
   }
   if (transaction.type === "withdrawal_proof_reward") {
     return "Referral reward";
@@ -138,7 +138,7 @@ const getTransactionTitle = (transaction: Transaction) => {
       return "Product earnings";
     case "commission":
     case "deposit_commission":
-      return "Commission de parrainage";
+      return "Referral commission";
     case "purchase":
       return "Product purchase";
     case "withdrawal_refund":
@@ -146,13 +146,13 @@ const getTransactionTitle = (transaction: Transaction) => {
     case "deposit":
       return "Deposit";
     case "deposit_bonus":
-      return "Bonus de recharge";
+      return "Deposit bonus";
     case "weekly_team_bonus":
       return "Weekly team bonus";
     default:
       return isRewardTransaction(transaction)
         ? getRewardTitle(transaction)
-        : "Mouvement du solde";
+        : "Balance transaction";
   }
 };
 
@@ -204,7 +204,7 @@ function BalanceRecordRow({
           {sign}{formatMoney(amountValue)} {currency}
         </strong>
         <span className="history-entry-balance">
-          <span>Solde actuel</span>
+          <span>Current balance</span>
           <strong>{formatMoney(currentBalance)} {currency}</strong>
         </span>
       </div>
@@ -1207,7 +1207,7 @@ export default function HistoryPage() {
         <header className="history-header">
           <Link href="/account" className="history-back" data-testid="button-back" aria-label="Back to account">
             <ChevronLeft aria-hidden="true" />
-            <span>Retour</span>
+            <span>Back</span>
           </Link>
           <h1 className="history-title">Asset details</h1>
         </header>
@@ -1215,7 +1215,7 @@ export default function HistoryPage() {
         <section className="history-balance-card" aria-label="Account balance">
           <div className="history-balance-grid">
             <div className="history-balance-item">
-              <span className="history-balance-label">Solde actuel</span>
+              <span className="history-balance-label">Current balance</span>
               <strong className="history-balance-value">
                 {formatAmount(user.balance || "0")} {currency}
               </strong>
@@ -1223,7 +1223,7 @@ export default function HistoryPage() {
           </div>
         </section>
 
-        <nav className="history-tabs" aria-label="Filtrer les mouvements">
+        <nav className="history-tabs" aria-label="Filter transactions">
           <button
             type="button"
             className={`history-tab ${activeTab === "all" ? "active" : ""}`}
@@ -1231,7 +1231,7 @@ export default function HistoryPage() {
             aria-pressed={activeTab === "all"}
             data-testid="tab-all"
           >
-            Tout
+            All
           </button>
           <button
             type="button"
@@ -1240,7 +1240,7 @@ export default function HistoryPage() {
             aria-pressed={activeTab === "income"}
             data-testid="tab-income"
           >
-            Revenus
+            Earnings
           </button>
         </nav>
 

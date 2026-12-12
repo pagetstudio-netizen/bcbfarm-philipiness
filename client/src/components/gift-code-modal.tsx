@@ -111,7 +111,7 @@ export default function GiftCodeModal({
                   onClick={() => handleOpenChange(false)}
                   data-testid="button-cancel-gift-code"
                 >
-                  Annuler
+                  Cancel
                 </button>
                 <button
                   className="gift-code-treasure-confirm"
@@ -153,7 +153,7 @@ export default function GiftCodeModal({
                 type="text"
                 value={code}
                 onChange={(event) => setCode(event.target.value.toUpperCase())}
-                placeholder="Saisir le code cadeau"
+                placeholder="Enter gift code"
                 autoComplete="off"
                 data-testid="input-gift-code"
               />

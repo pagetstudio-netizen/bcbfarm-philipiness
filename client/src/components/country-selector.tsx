@@ -197,16 +197,16 @@ export function CountrySelector({ open, onClose, onSelect, selectedCountryCode }
               aria-label="Available countries"
             >
               {isLoading ? (
-                <div className="auth-picker-state" role="status">Chargement des pays…</div>
+                <div className="auth-picker-state" role="status">Loading countries…</div>
               ) : isError ? (
                 <div className="auth-picker-state auth-picker-error" role="alert">
-                  <span>Impossible de charger les pays.</span>
+                  <span>Could not load countries.</span>
                   <button type="button" onClick={() => refetch()}>Try again</button>
                 </div>
               ) : countries.length === 0 ? (
                 <div className="auth-picker-state">
                   <EmptyState size="compact" className="auth-picker-empty">
-                    Aucun pays disponible
+                    No countries available
                   </EmptyState>
                 </div>
               ) : (

@@ -74,7 +74,7 @@ export default function MyProductsPage() {
             aria-label="Back to home"
           >
             <ChevronLeft aria-hidden="true" />
-            <span>Retour</span>
+            <span>Back</span>
           </button>
           <h1>Gains</h1>
           <span className="products-header-spacer" aria-hidden="true" />
@@ -118,7 +118,7 @@ export default function MyProductsPage() {
                   key={up.id}
                   className="purchased-product-card"
                   data-testid={`my-product-card-${up.id}`}
-                  aria-label={`Revenus du produit ${productName}`}
+                  aria-label={`${productName} earnings`}
                 >
                   <div className="product-card-main">
                     <time className="purchase-date" dateTime={up.purchasedAt}>

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   FORTUNE_WHEEL_DRAW_PRIZES,
+  FORTUNE_WHEEL_FRANC_TO_PHP_RATE,
   FORTUNE_WHEEL_LOSS_CHANCE_PERCENT,
   FORTUNE_WHEEL_PRIZES,
   getFortuneWheelLossRotationDegrees,
@@ -12,27 +13,28 @@ import {
 import { getStablePurchaseSpinAwards } from "./fortune-wheel-policy";
 
 test("fortune wheel uses the nine prize amounts shown to users", () => {
+  assert.equal(FORTUNE_WHEEL_FRANC_TO_PHP_RATE, 10);
   assert.deepEqual(FORTUNE_WHEEL_PRIZES, [
-    100,
-    200,
-    300,
-    500,
-    1500,
+    1000,
+    2000,
+    3000,
     5000,
-    7000,
-    30000,
-    35000,
+    15000,
+    50000,
+    70000,
+    300000,
+    350000,
   ]);
-  assert.ok(FORTUNE_WHEEL_PRIZES.every((amount) => amount >= 100));
+  assert.ok(FORTUNE_WHEEL_PRIZES.every((amount) => amount >= 1000));
 });
 
-test("wheel payouts never exceed PHP 500 and keep the higher labels display-only", () => {
-  assert.deepEqual(FORTUNE_WHEEL_DRAW_PRIZES, [100, 200, 300, 500]);
+test("wheel payouts never exceed PHP 5,000 and keep the higher labels display-only", () => {
+  assert.deepEqual(FORTUNE_WHEEL_DRAW_PRIZES, [1000, 2000, 3000, 5000]);
   assert.deepEqual(FORTUNE_WHEEL_DRAW_PRIZES, FORTUNE_WHEEL_PRIZES.slice(0, 4));
-  assert.ok(FORTUNE_WHEEL_DRAW_PRIZES.every((amount) => amount <= 500));
+  assert.ok(FORTUNE_WHEEL_DRAW_PRIZES.every((amount) => amount <= 5000));
 });
 
-test("PHP 500 is a rare 5 percent wheel prize", () => {
+test("PHP 5,000 is a rare 5 percent wheel prize", () => {
   const counts = new Map<number, number>();
   for (let roll = 0; roll < 100; roll += 1) {
     const prizeIndex = selectFortuneWheelPrizeIndex(roll);
@@ -41,10 +43,10 @@ test("PHP 500 is a rare 5 percent wheel prize", () => {
   }
 
   assert.deepEqual([...counts.entries()], [
-    [100, 45],
-    [200, 30],
-    [300, 20],
-    [500, 5],
+    [1000, 45],
+    [2000, 30],
+    [3000, 20],
+    [5000, 5],
   ]);
 });
 

@@ -72,7 +72,7 @@ export default function AdminWithdrawals() {
         credentials: "include",
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message || `Erreur ${res.status}`);
+      if (!res.ok) throw new Error(data.message || `Error ${res.status}`);
       return data;
     },
     onSuccess: () => {
@@ -94,7 +94,7 @@ export default function AdminWithdrawals() {
         credentials: "include",
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message || `Erreur ${res.status}`);
+      if (!res.ok) throw new Error(data.message || `Error ${res.status}`);
       return data;
     },
     onSuccess: () => {
@@ -117,7 +117,7 @@ export default function AdminWithdrawals() {
         credentials: "include",
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message || `Erreur ${res.status}`);
+      if (!res.ok) throw new Error(data.message || `Error ${res.status}`);
       return { data, checkStatus };
     },
     onSuccess: ({ data, checkStatus }) => {
@@ -128,7 +128,7 @@ export default function AdminWithdrawals() {
           ? "approved"
           : data.status === "rejected"
             ? "rejected"
-            : "toujours en traitement";
+            : "still processing";
         toast({ title: "PPayPros status checked", description: `The withdrawal is ${status}.` });
       } else {
         toast({ title: "Withdrawal sent to PPayPros" });
@@ -149,7 +149,7 @@ export default function AdminWithdrawals() {
         credentials: "include",
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.message || `Erreur ${response.status}`);
+      if (!response.ok) throw new Error(data.message || `Error ${response.status}`);
       return { data, checkStatus };
     },
     onSuccess: ({ data, checkStatus }) => {
@@ -160,7 +160,7 @@ export default function AdminWithdrawals() {
           ? "approved"
           : data.status === "rejected"
             ? "rejected"
-            : "toujours en traitement";
+            : "still processing";
         toast({ title: "DrimPay status checked", description: `The withdrawal is ${status}.` });
       } else {
         toast({ title: "Withdrawal sent to DrimPay" });
@@ -181,7 +181,7 @@ export default function AdminWithdrawals() {
         credentials: "include",
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.message || `Erreur ${response.status}`);
+      if (!response.ok) throw new Error(data.message || `Error ${response.status}`);
       return { data, checkStatus };
     },
     onSuccess: ({ data, checkStatus }) => {
@@ -192,7 +192,7 @@ export default function AdminWithdrawals() {
           ? "approved"
           : data.status === "rejected"
             ? "rejected and refunded"
-            : "toujours en traitement";
+            : "still processing";
         toast({ title: "ClaPay status checked", description: `The withdrawal is ${status}.` });
       } else {
         toast({ title: "Withdrawal sent to ClaPay" });
@@ -242,7 +242,7 @@ export default function AdminWithdrawals() {
             {status === "all"
               ? "All"
               : status === "pending"
-                ? "En attente"
+                ? "Pending"
                 : status === "processing"
                   ? "En traitement"
                   : status === "approved"
@@ -269,7 +269,7 @@ export default function AdminWithdrawals() {
                       {withdrawal.user.country.trim().toUpperCase() === "BJ" && "Account phone: "}
                       {withdrawal.user.phone}
                     </p>
-                    <p className="text-sm text-muted-foreground">Pays: {withdrawal.user.country}</p>
+                    <p className="text-sm text-muted-foreground">Country: {withdrawal.user.country}</p>
                   </div>
                   <Badge variant={
                     withdrawal.status === "pending" ? "secondary" :
@@ -277,7 +277,7 @@ export default function AdminWithdrawals() {
                     withdrawal.status === "approved" ? "default" : "destructive"
                   }>
                     {withdrawal.status === "pending"
-                      ? "En attente"
+                      ? "Pending"
                       : withdrawal.status === "processing"
                         ? "En traitement"
                         : withdrawal.status === "approved"
@@ -296,7 +296,7 @@ export default function AdminWithdrawals() {
                     <p className="font-medium text-foreground">{withdrawal.amount.toLocaleString("en-PH")} PHP</p>
                   </div>
                   <div>
-                    <p className="text-muted-foreground">Montant net</p>
+                    <p className="text-muted-foreground">Net amount</p>
                     <p className="font-medium text-primary">{withdrawal.netAmount.toLocaleString("en-PH")} PHP</p>
                   </div>
                   <div>
@@ -443,7 +443,7 @@ export default function AdminWithdrawals() {
                       disabled={processingId === withdrawal.id}
                       data-testid={`button-approve-${withdrawal.id}`}
                     >
-                      {processingId === withdrawal.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Check className="w-4 h-4 mr-1" /> Valider</>}
+                      {processingId === withdrawal.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Check className="w-4 h-4 mr-1" /> Approve</>}
                     </Button>
                     <Button
                       size="sm"

@@ -416,24 +416,24 @@ export const insertCountrySchema = createInsertSchema(countries).omit({ id: true
 
 export const phoneNumberSchema = z.string()
   .trim()
-  .regex(/^\+?[0-9]{8,15}$/, "Numéro de téléphone invalide");
+  .regex(/^\+?[0-9]{8,15}$/, "Invalid phone number");
 
 export const registerSchema = z.object({
-  fullName: z.string().trim().min(2, "Le nom complet est requis").max(100, "Nom trop long"),
+  fullName: z.string().trim().min(2, "Full name is required").max(100, "Name is too long"),
   phone: phoneNumberSchema,
-  country: z.string().trim().regex(/^[A-Z]{2,3}$/, "Pays invalide"),
-  password: z.string().min(6, "Le mot de passe doit avoir au moins 6 caractères"),
-  confirmPassword: z.string().min(1, "Confirmez votre mot de passe"),
+  country: z.string().trim().regex(/^[A-Z]{2,3}$/, "Invalid country"),
+  password: z.string().min(6, "Password must be at least 6 characters"),
+  confirmPassword: z.string().min(1, "Confirm your password"),
   invitationCode: z.string().optional(),
 }).refine((data) => data.password === data.confirmPassword, {
-  message: "Les mots de passe ne correspondent pas.",
+  message: "Passwords do not match.",
   path: ["confirmPassword"],
 });
 
 export const loginSchema = z.object({
   phone: phoneNumberSchema,
-  country: z.string().trim().regex(/^[A-Z]{2,3}$/, "Pays invalide"),
-  password: z.string().min(1, "Le mot de passe est requis"),
+  country: z.string().trim().regex(/^[A-Z]{2,3}$/, "Invalid country"),
+  password: z.string().min(1, "Password is required"),
 });
 
 export const depositSchema = z.object({
@@ -450,16 +450,16 @@ export const withdrawalSchema = z.object({
 });
 
 export const walletSchema = z.object({
-  accountName: z.string().trim().min(2, "Le nom du compte est requis").max(100, "Nom trop long"),
+  accountName: z.string().trim().min(2, "Account name is required").max(100, "Name is too long"),
   accountNumber: phoneNumberSchema,
-  paymentMethod: z.string().trim().min(2, "Le moyen de paiement est requis").max(60, "Moyen de paiement invalide"),
-  country: z.string().trim().regex(/^[A-Z]{2,3}$/, "Pays invalide"),
+  paymentMethod: z.string().trim().min(2, "Payment operator is required").max(60, "Invalid payment operator"),
+  country: z.string().trim().regex(/^[A-Z]{2,3}$/, "Invalid country"),
 });
 
 export const giftCodeSchema = z.object({
-  code: z.string().min(4, "Le code doit avoir au moins 4 caracteres"),
-  amount: z.number().min(1, "Le montant doit etre positif"),
-  maxUses: z.number().min(1, "Le nombre d'utilisations doit etre au moins 1"),
+  code: z.string().min(4, "Code must have at least 4 characters"),
+  amount: z.number().min(1, "Amount must be positive"),
+  maxUses: z.number().min(1, "Usage limit must be at least 1"),
   expiresAt: z.string(),
 });
 

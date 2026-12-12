@@ -357,7 +357,7 @@ export default function AdminPaymentNumbers() {
           </DialogHeader>
           <div className="space-y-3">
             <div>
-              <label className="text-sm font-medium">Pays</label>
+              <label className="text-sm font-medium">Country</label>
               {!manualCountry ? (
                 <div className="space-y-2 mt-1">
                   <select
@@ -380,7 +380,7 @@ export default function AdminPaymentNumbers() {
                         {COUNTRY_FLAGS[c.code] || "🌍"} {c.name} ({c.code})
                       </option>
                     ))}
-                    <option value="__manual__">✏️ Saisir manuellement...</option>
+                    <option value="__manual__">✏️ Enter manually...</option>
                   </select>
                 </div>
               ) : (
@@ -498,7 +498,7 @@ export default function AdminPaymentNumbers() {
               <label htmlFor="isActive" className="text-sm font-medium">Actif (visible aux utilisateurs)</label>
             </div>
             <div className="flex gap-2 pt-2">
-              <Button variant="outline" className="flex-1" onClick={closeForm}>Annuler</Button>
+              <Button variant="outline" className="flex-1" onClick={closeForm}>Cancel</Button>
               <Button
                 className="flex-1"
                 onClick={() => saveMutation.mutate()}

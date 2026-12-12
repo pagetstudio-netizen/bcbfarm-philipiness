@@ -132,13 +132,13 @@ export default function InvestPage() {
           <h1>PRODUITS</h1>
         </header>
 
-        <section className="scotgold-invest-balance" aria-label="Solde et revenus">
+        <section className="scotgold-invest-balance" aria-label="Balance and earnings">
           <div className="scotgold-invest-balance__item">
             <span className="scotgold-invest-balance__currency">{currency}</span>
             <strong className="scotgold-invest-balance__value">{formatStatAmount(balance)}</strong>
             <div className="scotgold-invest-balance__label">
               <img src="/scotgold-home/assets.png" alt="" aria-hidden="true" />
-              <span>Solde</span>
+              <span>Balance</span>
             </div>
           </div>
           <div className="scotgold-invest-balance__item">
@@ -146,7 +146,7 @@ export default function InvestPage() {
             <strong className="scotgold-invest-balance__value">{formatStatAmount(user.totalEarnings)}</strong>
             <div className="scotgold-invest-balance__label">
               <img src="/scotgold-home/income.png" alt="" aria-hidden="true" />
-              <span>Mes revenus</span>
+              <span>My earnings</span>
             </div>
           </div>
         </section>
@@ -214,7 +214,7 @@ export default function InvestPage() {
                       <ProductMetric value={formatMoney(product.price)} label="Prix d’achat" />
                       <ProductMetric value={formatMoney(product.dailyEarnings)} label={dailyLabel} />
                       <ProductMetric
-                        value={`${formatAmount(product.cycleDays)} jours`}
+                        value={`${formatAmount(product.cycleDays)} days`}
                         label="Duration"
                       />
                       <ProductMetric value={formatMoney(product.totalReturn)} label={totalLabel} />
@@ -237,7 +237,7 @@ export default function InvestPage() {
               })
             ) : (
               <EmptyState className="scotgold-invest-empty" fixedPage>
-                <span>Aucun produit disponible pour le moment.</span>
+                <span>No products are available right now.</span>
               </EmptyState>
             )
           ) : isUserProductsLoading ? (
@@ -246,7 +246,7 @@ export default function InvestPage() {
             ))
           ) : userProductsError ? (
             <div className="scotgold-invest-empty scotgold-invest-error" role="alert">
-              <p>Impossible de charger vos produits.</p>
+              <p>Could not load your products.</p>
               <button type="button" onClick={() => void refetchUserProducts()}>Try again</button>
             </div>
           ) : userProducts.length > 0 ? (
@@ -279,7 +279,7 @@ export default function InvestPage() {
                   <div className="scotgold-product-metrics">
                     <ProductMetric value={formatMoney(product?.price)} label="Prix d’achat" />
                     <ProductMetric value={formatMoney(product?.dailyEarnings)} label={dailyLabel} />
-                    <ProductMetric value={formatAmount(userProduct.daysRemaining)} label="Jours restants" />
+                    <ProductMetric value={formatAmount(userProduct.daysRemaining)} label="Days remaining" />
                     <ProductMetric value={formatMoney(userProduct.totalEarned ?? 0)} label="Total earnings" />
                   </div>
                 </article>
@@ -287,7 +287,7 @@ export default function InvestPage() {
             })
           ) : (
             <EmptyState className="scotgold-invest-empty" fixedPage>
-              <span>Aucun enregistrement pour le moment.</span>
+              <span>No records yet.</span>
             </EmptyState>
           )}
         </section>

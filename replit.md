@@ -2,7 +2,7 @@
 
 ## Overview
 
-This project is configured for English-speaking customers in the Philippines. Customer balances, product prices, rewards, fees, and administrator statistics use PHP directly. The existing product catalog remains database-managed.
+This project is configured for English-speaking customers in the Philippines. Customer balances, product prices, rewards, fees, and administrator statistics use PHP directly. The fortune-wheel game alone converts its former franc prize values at 10 PHP per franc. The existing product catalog remains database-managed.
 
 ## User Preferences
 
@@ -40,11 +40,12 @@ Complete already-open work directly when its requirements are clear. Do not crea
 - **Middleware**: `requireAuth` and `requireAdmin` middleware for route protection
 
 ### Key Features
-- **Country and Currency**: Philippines (PH) is the only active customer country; financial amounts use PHP without currency conversion
+- **Country and Currency**: Philippines (PH) is the only active customer country; financial amounts use PHP directly, except for the game-only 10:1 franc-to-PHP prize conversion
 - **Product System**: Scotgold-branded offers with earnings credited every 24 hours
 - **Referral System**: 3-level commission structure for team building
 - **Task System**: Invite-based tasks with bonus rewards
 - **Admin Panel**: Full CRUD for users, deposits, withdrawals, products, payment channels, and settings
+- **Provider Management**: Provider configuration cards are hidden in Admin by user request; keep server integrations and stored provider settings intact unless the user explicitly asks to disable them
 
 ### Project Structure
 ```
@@ -141,6 +142,7 @@ The "Start application" workflow runs `npm run dev` and serves the app on port 5
 - **Administrator Settings**: Keep editable values in the active database; startup only migrates known legacy defaults and preserves custom settings
 - **Max Withdrawals/Day**: Administrator-configured
 - **Referral Commissions**: Level 1 (27%), Level 2 (2%), Level 3 (1%)
+- **Removed Rewards**: Do not issue Tuesday team bonuses, deposit bonuses, or deposit-based referral commissions; preserve historical credits and product-purchase referral commissions
 - **Product Cycle**: 80 days by default
 
 ## Supported Country

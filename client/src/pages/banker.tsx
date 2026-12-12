@@ -221,7 +221,7 @@ export default function BankerPage() {
             onClick={() => navigate("/account")}
             data-testid="button-user-account"
           >
-            Mon compte
+            My account
           </Button>
           <Button
             size="sm"
@@ -247,7 +247,7 @@ export default function BankerPage() {
         <Card className="border-orange-500/30 bg-orange-500/5">
           <CardContent className="p-3 text-center">
             <p className="text-2xl font-bold text-orange-600">{pendingWithdrawalsCount}</p>
-            <p className="text-xs text-muted-foreground mt-1">Retraits en attente</p>
+            <p className="text-xs text-muted-foreground mt-1">Pending withdrawals</p>
           </CardContent>
         </Card>
       </div>
@@ -267,7 +267,7 @@ export default function BankerPage() {
             </TabsTrigger>
             <TabsTrigger value="withdrawals" className="relative" data-testid="tab-withdrawals">
               <ArrowUpCircle className="w-4 h-4 mr-1" />
-              Retraits
+              Withdrawals
               {pendingWithdrawalsCount > 0 && (
                 <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-4 h-4 flex items-center justify-center">
                   {pendingWithdrawalsCount > 9 ? "9+" : pendingWithdrawalsCount}
@@ -276,7 +276,7 @@ export default function BankerPage() {
             </TabsTrigger>
             <TabsTrigger value="history" data-testid="tab-history">
               <History className="w-4 h-4 mr-1" />
-              Historique
+              History
             </TabsTrigger>
             <TabsTrigger value="users" data-testid="tab-users">
               <Users className="w-4 h-4 mr-1" />
@@ -328,7 +328,7 @@ export default function BankerPage() {
 
                       <div className="grid grid-cols-2 gap-2 text-sm bg-secondary/50 rounded-lg p-3 mb-3">
                         <div>
-                          <p className="text-muted-foreground text-xs">Montant</p>
+                          <p className="text-muted-foreground text-xs">Amount</p>
                           <p className="font-bold text-lg text-primary">{Number(deposit.amount).toLocaleString("en-PH")} PHP</p>
                         </div>
                         <div>
@@ -368,7 +368,7 @@ export default function BankerPage() {
                             disabled={depositMutation.isPending}
                             data-testid={`button-approve-deposit-${deposit.id}`}
                           >
-                            {depositMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Check className="w-4 h-4 mr-1" />Valider</>}
+                            {depositMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Check className="w-4 h-4 mr-1" />Approve</>}
                           </Button>
                           <Button
                             variant="destructive"
@@ -432,11 +432,11 @@ export default function BankerPage() {
 
                       <div className="grid grid-cols-2 gap-2 text-sm bg-secondary/50 rounded-lg p-3 mb-3">
                         <div>
-                          <p className="text-muted-foreground text-xs">Montant brut</p>
+                          <p className="text-muted-foreground text-xs">Gross amount</p>
                           <p className="font-bold text-lg">{Number(w.amount).toLocaleString("en-PH")} PHP</p>
                         </div>
                         <div>
-                          <p className="text-muted-foreground text-xs">Montant net</p>
+                          <p className="text-muted-foreground text-xs">Net amount</p>
                           <p className="font-bold text-lg text-primary">{Number(w.netAmount).toLocaleString("en-PH")} PHP</p>
                         </div>
                         <div>
@@ -466,7 +466,7 @@ export default function BankerPage() {
                             disabled={withdrawalMutation.isPending}
                             data-testid={`button-approve-withdrawal-${w.id}`}
                           >
-                            {withdrawalMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Check className="w-4 h-4 mr-1" />Valider</>}
+                            {withdrawalMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Check className="w-4 h-4 mr-1" />Approve</>}
                           </Button>
                           <Button
                             variant="destructive"
@@ -524,7 +524,7 @@ export default function BankerPage() {
                             <p className="text-sm text-muted-foreground">{member.phone} · {member.country}</p>
                           </div>
                           <div className="text-right">
-                            <p className="text-xs text-muted-foreground">Solde actuel</p>
+                            <p className="text-xs text-muted-foreground">Current balance</p>
                             <p className="font-bold text-primary">
                               {formatCurrency(Number(member.balance), member.country)}
                             </p>
@@ -543,7 +543,7 @@ export default function BankerPage() {
                             </ul>
                           ) : (
                             <EmptyState size="compact" className="text-sm text-muted-foreground">
-                              Aucun produit actif
+                              No active products
                             </EmptyState>
                           )}
                         </div>

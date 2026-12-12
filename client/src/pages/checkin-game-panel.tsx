@@ -7,6 +7,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
+import { FORTUNE_WHEEL_DRAW_PRIZES } from "@shared/fortune-wheel";
 import "./checkin-game-panel.css";
 
 interface CheckinGamePanelProps {
@@ -29,12 +30,12 @@ interface CheckinGamePanelProps {
 }
 
 const DEMO_ACTIVITY = [
-  { id: 1, phone: "+228****214583", amount: 100 },
-  { id: 2, phone: "+228****630742", amount: 200 },
-  { id: 3, phone: "+228****481926", amount: 300 },
-  { id: 4, phone: "+228****597314", amount: 100 },
+  { id: 1, phone: "+228****214583", amount: FORTUNE_WHEEL_DRAW_PRIZES[0] },
+  { id: 2, phone: "+228****630742", amount: FORTUNE_WHEEL_DRAW_PRIZES[1] },
+  { id: 3, phone: "+228****481926", amount: FORTUNE_WHEEL_DRAW_PRIZES[2] },
+  { id: 4, phone: "+228****597314", amount: FORTUNE_WHEEL_DRAW_PRIZES[0] },
   { id: 5, phone: "+228****162805", amount: null },
-  { id: 6, phone: "+228****735491", amount: 200 },
+  { id: 6, phone: "+228****735491", amount: FORTUNE_WHEEL_DRAW_PRIZES[1] },
 ];
 
 const WHEEL_COLORS = ["#f6d45c", "#fffdf5"];
@@ -144,7 +145,7 @@ export default function CheckinGamePanel({
         } finally {
           field.remove();
         }
-        if (!copied) throw new Error("Copie impossible");
+        if (!copied) throw new Error("Could not copy.");
       } catch {
         setInvitationCopyError(true);
         return;
@@ -181,7 +182,7 @@ export default function CheckinGamePanel({
               className={`wheel-game-wheel${!isSpinning && !isClaiming ? " is-idle" : ""}`}
               style={wheelStyle}
               role="group"
-              aria-label={`Roue avec les montants ${labels.map((amount) => `${formatPrize(amount)} ${currencyLabel}`).join(", ")}`}
+              aria-label={`Prize wheel with ${labels.map((amount) => `${formatPrize(amount)} ${currencyLabel}`).join(", ")}`}
             >
               <img
                 className="wheel-game-art wheel-game-art-sheep"
@@ -270,7 +271,7 @@ export default function CheckinGamePanel({
 
           <section className="wheel-game-account" aria-label="Your balance and free spins">
             <div className="wheel-game-account-item">
-              <span>Solde</span>
+              <span>Balance</span>
               <strong>{formatAmount(accountBalance)} <small>{currencyLabel}</small></strong>
             </div>
             <div className="wheel-game-account-item wheel-game-spins">
@@ -357,7 +358,7 @@ export default function CheckinGamePanel({
                   </p>
                   {dialogKind === "no-spins" && (
                     <p className="wheel-game-modal-detail">
-                      Vous n’avez pas de tour gratuit disponible pour le moment.
+                      You do not have a free spin available right now.
                     </p>
                   )}
                 </>

@@ -51,12 +51,12 @@ export default function AnnouncementsPage() {
           </div>
         ) : isError ? (
           <div className="announcements-status announcements-status--message" role="alert">
-            <p>Impossible de charger les annonces.</p>
+            <p>Could not load announcements.</p>
             <Button variant="outline" onClick={() => void refetch()}>Try again</Button>
           </div>
         ) : announcements.length === 0 ? (
           <EmptyState className="announcements-empty" fixedPage>
-            <p>Aucune annonce pour le moment.</p>
+            <p>No announcements yet.</p>
           </EmptyState>
         ) : (
           <div className="announcements-feed">

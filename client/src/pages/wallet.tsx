@@ -14,9 +14,9 @@ import EmptyState from "@/components/empty-state";
 import "./wallet-form.css";
 
 const walletSchema = z.object({
-  accountName: z.string().min(2, "Nom du titulaire requis"),
+  accountName: z.string().min(2, "Account holder name is required"),
   accountNumber: z.string().min(8, "Account number is required"),
-  paymentMethod: z.string().min(2, "Moyen de paiement requis"),
+  paymentMethod: z.string().min(2, "Payment method is required"),
 });
 
 type WalletForm = z.infer<typeof walletSchema>;
@@ -191,15 +191,15 @@ export default function WalletPage() {
               data-testid="button-back-form"
             >
               <ChevronLeft aria-hidden="true" />
-              <span>Retour</span>
+               <span>Back</span>
             </button>
-            <h1>Compte de retrait</h1>
+            <h1>Withdrawal account</h1>
           </header>
 
           <form className="wallet-form-content" onSubmit={handleSubmit}>
             <div className="wallet-form-fields">
               <div className="wallet-form-field">
-                  <label htmlFor="wallet-account-name">Votre nom</label>
+                  <label htmlFor="wallet-account-name">Account holder name</label>
                 <input
                   {...form.register("accountName")}
                   id="wallet-account-name"
@@ -212,7 +212,7 @@ export default function WalletPage() {
               </div>
 
               <div className="wallet-form-field wallet-operator-field" ref={operatorPickerRef}>
-                 <label id="wallet-operator-label">Nom banque</label>
+                 <label id="wallet-operator-label">Payment operator</label>
                 <button
                   type="button"
                   ref={operatorTriggerRef}
@@ -287,10 +287,10 @@ export default function WalletPage() {
               {addMutation.isPending ? (
                 <span className="wallet-form-submit-loading">
                   <Loader2 aria-hidden="true" />
-                  Enregistrement…
+                  Saving…
                 </span>
               ) : (
-                "Confirmer"
+                "Save account"
               )}
             </button>
           </form>
@@ -384,7 +384,7 @@ export default function WalletPage() {
         ) : (
            <EmptyState className="text-center py-10 flex flex-col items-center gap-2">
             <p className="text-gray-500 text-sm">No bank account saved</p>
-            <p className="text-gray-400 text-xs mt-1">Ajoutez un compte pour effectuer des retraits</p>
+             <p className="text-gray-400 text-xs mt-1">Add an account to make withdrawals</p>
            </EmptyState>
         )}
       </div>

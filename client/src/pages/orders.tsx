@@ -154,7 +154,7 @@ export default function OrdersPage() {
             aria-label="Back to home"
           >
             <ChevronLeft aria-hidden="true" />
-            <span>Retour</span>
+            <span>Back</span>
           </button>
           <h1>Mes produits</h1>
           <span aria-hidden="true" />
@@ -164,7 +164,7 @@ export default function OrdersPage() {
           {isLoading ? (
             <div className="orders-loading" role="status" aria-label="Loading purchased products">
               <Loader2 className="h-8 w-8 animate-spin" />
-              <span>Chargement de vos produits…</span>
+              <span>Loading your products…</span>
             </div>
           ) : isError ? (
             <div className="orders-error" role="alert">

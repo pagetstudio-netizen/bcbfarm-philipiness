@@ -35,10 +35,10 @@ const banners = [
 ];
 
 const shortcuts = [
-  { label: "Nouvelles", icon: "/bcb-farm-icons/news.png", action: "news" },
-  { label: "Paiement", icon: "/bcb-farm-icons/payment.png", action: "payment" },
+  { label: "News", icon: "/bcb-farm-icons/news.png", action: "news" },
+  { label: "Payment", icon: "/bcb-farm-icons/payment.png", action: "payment" },
   { label: "Tasks", icon: "/bcb-farm-icons/shortcut-3.png", action: "tasks" },
-  { label: "Preuve", icon: "/bcb-farm-icons/shortcut-4.png", action: "proof" },
+  { label: "Proof", icon: "/bcb-farm-icons/shortcut-4.png", action: "proof" },
   { label: "App", icon: "/bcb-farm-icons/shortcut-5.png", action: "app" },
 ] as const;
 
@@ -68,7 +68,7 @@ export default function BcbFarmHomePage() {
     const promptEvent = (window as InstallPromptWindow)._installPrompt;
     if (!promptEvent?.prompt) {
       toast({
-        title: "Installer BCB Farm",
+        title: "Install BCB Farm",
         description: "Open your browser menu, then select “Add to Home screen.”",
       });
       return;
@@ -110,7 +110,7 @@ export default function BcbFarmHomePage() {
   return (
     <main className="bcb-home-page">
       <div className="bcb-home-screen">
-        <section className="bcb-home-carousel" aria-label="Photos BCB Farm">
+        <section className="bcb-home-carousel" aria-label="BCB Farm photos">
           <div
             className="bcb-home-carousel-track"
           >
@@ -135,7 +135,7 @@ export default function BcbFarmHomePage() {
           </div>
         </section>
 
-        <nav className="bcb-home-shortcuts" aria-label="Raccourcis">
+        <nav className="bcb-home-shortcuts" aria-label="Shortcuts">
           {shortcuts.map((shortcut) => (
             <button
               type="button"

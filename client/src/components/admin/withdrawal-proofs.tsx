@@ -33,7 +33,7 @@ export default function AdminWithdrawalProofs() {
     queryKey: ["/api/admin/withdrawal-proofs"],
     queryFn: async () => {
       const response = await fetch("/api/admin/withdrawal-proofs", { credentials: "include" });
-      if (!response.ok) throw new Error("Impossible de charger les preuves en attente.");
+      if (!response.ok) throw new Error("Could not load pending proofs.");
       return response.json();
     },
   });
@@ -56,7 +56,7 @@ export default function AdminWithdrawalProofs() {
       );
       if (!response.ok) {
         const error = await response.json().catch(() => ({}));
-        throw new Error(error.message || "Impossible de traiter cette preuve.");
+        throw new Error(error.message || "Could not process this proof.");
       }
       return { decision, data: await response.json() };
     },
@@ -71,7 +71,7 @@ export default function AdminWithdrawalProofs() {
       });
     },
     onError: (error: Error) => toast({
-      title: "Action impossible",
+      title: "Action failed",
       description: error.message,
       variant: "destructive",
     }),
@@ -82,7 +82,7 @@ export default function AdminWithdrawalProofs() {
     const rewardAmount = Number(rewards[proof.id]);
     if (!Number.isSafeInteger(rewardAmount) || rewardAmount < 1 || rewardAmount > 10_000_000) {
       toast({
-        title: "Montant invalide",
+      title: "Invalid amount",
         description: "Enter a whole-number reward between PHP 1 and PHP 10,000,000.",
         variant: "destructive",
       });
@@ -116,7 +116,7 @@ export default function AdminWithdrawalProofs() {
       ) : isError ? (
         <Card>
           <CardContent className="flex flex-col items-center gap-3 p-6 text-center">
-            <p className="text-sm text-muted-foreground">Impossible de charger les preuves en attente.</p>
+            <p className="text-sm text-muted-foreground">Could not load pending proofs.</p>
             <Button variant="outline" onClick={() => void refetch()}>Try again</Button>
           </CardContent>
         </Card>
@@ -124,7 +124,7 @@ export default function AdminWithdrawalProofs() {
         <Card>
           <CardContent className="p-6">
             <EmptyState size="compact">
-              <p className="font-medium">Aucune preuve en attente</p>
+              <p className="font-medium">No pending proofs</p>
               <p className="text-sm text-muted-foreground">Newly submitted screenshots will appear here.</p>
             </EmptyState>
           </CardContent>
@@ -141,7 +141,7 @@ export default function AdminWithdrawalProofs() {
                       Account #{proof.userId} · {new Date(proof.createdAt).toLocaleString("en-PH")}
                     </p>
                   </div>
-                  <Badge variant="secondary">En attente</Badge>
+                  <Badge variant="secondary">Pending</Badge>
                 </div>
 
                 <p className="whitespace-pre-wrap break-words text-sm">{proof.comment}</p>
@@ -155,7 +155,7 @@ export default function AdminWithdrawalProofs() {
                 >
                   <img
                     src={proof.screenshot}
-                    alt={`Capture de retrait soumise par ${proof.userName}`}
+                    alt={`Withdrawal screenshot submitted by ${proof.userName}`}
                     className="mx-auto max-h-[520px] w-full object-contain"
                     loading="lazy"
                   />
@@ -174,7 +174,7 @@ export default function AdminWithdrawalProofs() {
                       onChange={(event) =>
                         setRewards((current) => ({ ...current, [proof.id]: event.target.value }))
                       }
-                      placeholder="Saisir un montant"
+                      placeholder="Enter an amount"
                       aria-label={`Reward for ${proof.userName}'s proof`}
                       data-testid={`input-proof-reward-${proof.id}`}
                     />

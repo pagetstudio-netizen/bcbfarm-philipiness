@@ -48,7 +48,7 @@ function getStatus(status: string) {
     case "cancelled":
       return { label: "Cancelled", tone: "is-failure" };
     default:
-      return { label: "En attente", tone: "is-pending" };
+      return { label: "Pending", tone: "is-pending" };
   }
 }
 
@@ -73,7 +73,7 @@ export default function DepositHistoryPage() {
         <header className="transaction-history-header">
           <Link href="/account" className="transaction-history-back" aria-label="Back to account" data-testid="button-back">
             <ChevronLeft aria-hidden="true" />
-            <span>Retour</span>
+            <span>Back</span>
           </Link>
           <h1>Deposit history</h1>
         </header>
@@ -109,7 +109,7 @@ export default function DepositHistoryPage() {
                   </div>
                   <div className="withdrawal-record-content">
                     <div className="withdrawal-record-row">
-                      <span>Montant</span>
+                      <span>Amount</span>
                       <strong className="withdrawal-record-amount">{formatMoney(deposit.amount, currency)}</strong>
                     </div>
                     <div className="withdrawal-record-row">
@@ -130,7 +130,7 @@ export default function DepositHistoryPage() {
                         className="deposit-resubmission-action"
                         data-testid={`button-resubmit-deposit-${deposit.id}`}
                       >
-                        Ajouter un justificatif de paiement
+                        Add payment proof
                       </Link>
                     )
                   )}

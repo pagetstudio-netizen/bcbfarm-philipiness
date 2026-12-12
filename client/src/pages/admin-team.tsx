@@ -219,7 +219,7 @@ export default function AdminTeamPage() {
                   <Card>
                     <CardContent className="p-8 text-muted-foreground">
                       <EmptyState>
-                      Aucun filleul niveau 1
+                      No level 1 referrals
                       </EmptyState>
                     </CardContent>
                   </Card>
@@ -240,7 +240,7 @@ export default function AdminTeamPage() {
                   <Card>
                     <CardContent className="p-8 text-muted-foreground">
                       <EmptyState>
-                      Aucun filleul niveau 2
+                      No level 2 referrals
                       </EmptyState>
                     </CardContent>
                   </Card>
@@ -261,7 +261,7 @@ export default function AdminTeamPage() {
                   <Card>
                     <CardContent className="p-8 text-muted-foreground">
                       <EmptyState>
-                      Aucun filleul niveau 3
+                      No level 3 referrals
                       </EmptyState>
                     </CardContent>
                   </Card>

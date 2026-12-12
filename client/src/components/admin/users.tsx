@@ -416,7 +416,7 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
                       {(user as any).isBanker && <Badge className="text-xs bg-orange-500">Bankier</Badge>}
                       {user.isPromoter && <Badge className="text-xs">Promoteur</Badge>}
                       {user.isBanned && <Badge variant="destructive" className="text-xs">Banni</Badge>}
-                      {user.isWithdrawalBlocked && <Badge variant="secondary" className="text-xs">Retrait bloque</Badge>}
+                      {user.isWithdrawalBlocked && <Badge variant="secondary" className="text-xs">Withdrawal blocked</Badge>}
                     </div>
                     <p className="text-sm text-muted-foreground">{user.phone} - {user.country}</p>
                     <p className="text-xs text-muted-foreground">Code: {user.referralCode}</p>
@@ -453,7 +453,7 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-sm">
                   <div>
-                    <p className="text-muted-foreground">Solde</p>
+                    <p className="text-muted-foreground">Balance</p>
                     <p className="font-medium text-foreground">{formatCurrency(parseFloat(user.balance || "0"), user.country)}</p>
                   </div>
                   <div>
@@ -470,7 +470,7 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
           ))
         ) : (
           <EmptyState className="py-8" size="default">
-            Aucun utilisateur trouve
+            No users found
           </EmptyState>
         )}
       </div>
@@ -541,7 +541,7 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
                     <TeamMemberCard key={member.id} member={member} level={1} />
                   ))
                 ) : (
-                  <EmptyState size="compact" className="py-4">Aucun filleul niveau 1</EmptyState>
+                  <EmptyState size="compact" className="py-4">No level 1 referrals</EmptyState>
                 )}
               </TabsContent>
 
@@ -559,7 +559,7 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
                     <TeamMemberCard key={member.id} member={member} level={2} />
                   ))
                 ) : (
-                  <EmptyState size="compact" className="py-4">Aucun filleul niveau 2</EmptyState>
+                  <EmptyState size="compact" className="py-4">No level 2 referrals</EmptyState>
                 )}
               </TabsContent>
 
@@ -577,7 +577,7 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
                     <TeamMemberCard key={member.id} member={member} level={3} />
                   ))
                 ) : (
-                  <EmptyState size="compact" className="py-4">Aucun filleul niveau 3</EmptyState>
+                  <EmptyState size="compact" className="py-4">No level 3 referrals</EmptyState>
                 )}
               </TabsContent>
             </Tabs>
@@ -624,7 +624,7 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
                 <div>
                   <p className="text-sm font-medium">Tours gratuits de la roue</p>
                   <p className="text-xs text-muted-foreground">
-                    Disponibles actuellement : {selectedUser.fortuneWheelSpins ?? 0}
+                    Available now: {selectedUser.fortuneWheelSpins ?? 0}
                   </p>
                 </div>
                 <div className="flex gap-2">
@@ -660,7 +660,7 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
 
               <div className="space-y-3 rounded-lg border p-3">
                 <div>
-                  <p className="text-sm font-medium">Compte de retrait</p>
+                  <p className="text-sm font-medium">Withdrawal account</p>
                   <p className="text-xs text-muted-foreground">
                     Edit the account holder, operator, and number used for withdrawals.
                   </p>
@@ -670,7 +670,7 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
                     <Loader2 className="h-5 w-5 animate-spin" />
                   </div>
                 ) : adminWalletQuery.isError ? (
-                  <p className="text-sm text-destructive">Impossible de charger le compte de retrait.</p>
+                  <p className="text-sm text-destructive">Could not load the withdrawal account.</p>
                 ) : (
                   <>
                     {!adminWalletQuery.data && (
@@ -679,7 +679,7 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
                       </p>
                     )}
                     <div>
-                      <label className="text-xs text-muted-foreground">Pays du compte</label>
+                      <label className="text-xs text-muted-foreground">Account country</label>
                       <Input
                         value={selectedWalletCountry?.name ?? selectedUser.country}
                         readOnly
@@ -781,7 +781,7 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
 
               <div className="space-y-3">
                 <div>
-                  <label className="text-sm font-medium">Modifier le solde</label>
+                  <label className="text-sm font-medium">Adjust balance</label>
                   <div className="mt-1">
                     <Input
                       type="number"
@@ -824,7 +824,7 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
                       type="password"
                       value={confirmNewPassword}
                       onChange={(e) => setConfirmNewPassword(e.target.value)}
-                      placeholder="Confirmer le nouveau mot de passe"
+                      placeholder="Confirm new password"
                       autoComplete="new-password"
                       minLength={6}
                       maxLength={128}
@@ -852,7 +852,7 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
                 </div>
 
                 <div>
-                  <label className="text-sm font-medium">Attribuer un produit</label>
+                  <label className="text-sm font-medium">Assign a product</label>
                   <div className="flex gap-2 mt-1">
                     <Select value={selectedProduct} onValueChange={setSelectedProduct}>
                       <SelectTrigger className="flex-1">
@@ -876,10 +876,10 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
                 </div>
 
                 <div>
-                  <label className="text-sm font-medium">Produits de l'utilisateur</label>
+                  <label className="text-sm font-medium">User products</label>
                   <div className="mt-2 space-y-2 max-h-40 overflow-y-auto">
                     {userProductsLoading ? (
-                      <p className="text-sm text-muted-foreground">Chargement...</p>
+                      <p className="text-sm text-muted-foreground">Loading...</p>
                     ) : userProducts && userProducts.length > 0 ? (
                       userProducts.map((up) => (
                         <div key={up.id} className={`flex items-center justify-between p-2 rounded-lg ${up.isActive ? "bg-green-500/10 border border-green-500/20" : "bg-secondary"}`}>
@@ -906,7 +906,7 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
                         </div>
                       ))
                     ) : (
-                      <EmptyState size="compact">Aucun produit</EmptyState>
+                      <EmptyState size="compact">No products</EmptyState>
                     )}
                   </div>
                 </div>
@@ -957,7 +957,7 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
                       data-testid="button-toggle-banker"
                     >
                       <Landmark className="w-4 h-4 mr-2" />
-                      {(selectedUser as any).isBanker ? "Retirer role Bankier" : "Nommer Bankier"}
+                      {(selectedUser as any).isBanker ? "Remove banker role" : "Appoint banker"}
                     </Button>
                   )}
 
@@ -982,7 +982,7 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
                       data-testid="button-toggle-super-admin"
                     >
                       <Shield className="w-4 h-4 mr-2" />
-                      Nommer Super Administrateur
+                      Appoint super admin
                     </Button>
                   )}
 
@@ -1029,7 +1029,7 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
                         className="w-full"
                       >
                         <Shield className="w-4 h-4 mr-2" />
-                        {selectedUser.isAdmin ? "Retirer admin" : "Nommer admin"}
+                        {selectedUser.isAdmin ? "Remove admin" : "Appoint admin"}
                       </Button>
                       {selectedUser.isAdmin && (
                         <Button
@@ -1060,7 +1060,7 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
         <DialogContent>
           <DialogHeader><DialogTitle>Permanently delete this account?</DialogTitle></DialogHeader>
           <p className="text-sm text-muted-foreground">
-            Le compte de {deleteTarget?.fullName} ({deleteTarget?.phone}, {deleteTarget?.country}),
+            The account for {deleteTarget?.fullName} ({deleteTarget?.phone}, {deleteTarget?.country}),
             Its balance, transactions, and products will be deleted from the database.
             This action cannot be undone. Other user accounts will remain.
           </p>
@@ -1072,7 +1072,7 @@ export default function AdminUsers({ isSuperAdmin }: AdminUsersProps) {
             disabled={deleteMutation.isPending} autoComplete="off" />
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="outline" disabled={deleteMutation.isPending}
-              onClick={() => { setDeleteTarget(null); setDeleteConfirmation(""); }}>Annuler</Button>
+              onClick={() => { setDeleteTarget(null); setDeleteConfirmation(""); }}>Cancel</Button>
             <Button variant="destructive" data-testid="button-confirm-delete-user"
               disabled={deleteMutation.isPending || deleteConfirmation !== deleteTarget?.phone}
               onClick={() => deleteMutation.mutate()}>

@@ -49,8 +49,6 @@ import {
   getDailyCheckinBonus,
   isDailyCheckinAlreadyClaimedToday,
 } from "./daily-checkin-policy";
-import { DEPOSIT_BONUS_DAYS, type DepositBonusDay } from "./deposit-bonus";
-import { WEEKLY_TEAM_BONUS_DAYS, type WeeklyTeamBonusDay } from "@shared/weekly-team-bonus";
 import {
   hasReachedProductPurchaseLimit,
   hasPurchasedActivityLaunch,
@@ -388,21 +386,15 @@ async function creditApprovedDeposit(
   processedBy?: number,
   allowRejected = false,
 ) {
-  const settings = await storage.getSettings();
-  const result = await storage.approveAndCreditDeposit(depositId, {
-    bonusEnabled: settings.depositBonusEnabled === "true",
-    bonusDay: settings.depositBonusDay || "monday",
-    bonusPercent: Number(settings.depositBonusPercent || "0"),
+  const deposit = await storage.approveAndCreditDeposit(depositId, {
     descriptionLabel,
     processedBy,
     allowRejected,
   });
-  if (!result) return undefined;
+  if (!deposit) return undefined;
 
-  const deposit = result.deposit;
   const user = await storage.getUser(deposit.userId);
   if (!user) return deposit;
-  await storage.processDepositReferralCommissions(user.id, deposit.amount);
   void sendTelegramMessage(
     [
       "✅ <b>Dépôt validé</b>",
@@ -698,7 +690,6 @@ const PUBLIC_SETTING_KEYS = new Set([
   "disableSundayWithdrawals",
   "maxWithdrawalsPerDay", "withdrawalStartHour", "withdrawalEndHour",
   "level1Commission", "level2Commission", "level3Commission",
-  "depositCommissionLevel1",
   "sendavapayEnabled", "sendavapayChannelName",
   "westpayEnabled", "westpayChannelName", "westpayCountries",
   "ppayprosPayinEnabled", "ppayprosPayinCountries", "ppayprosPayoutEnabled",
@@ -713,8 +704,6 @@ const PUBLIC_SETTING_KEYS = new Set([
 const ADMIN_SETTING_KEYS = new Set([
   ...Array.from(PUBLIC_SETTING_KEYS),
   "popupMessage", "popupImage",
-  "depositBonusEnabled", "depositBonusDay", "depositBonusPercent",
-  "teamBonusDay", "teamBonusPercent",
   "disableAllWithdrawals", "withdrawalBlockReason",
   "sendavapayWebhookSecret", "omnipayCallbackKey",
   "westpayWebhookSecret",
@@ -778,27 +767,27 @@ function sanitizeWithdrawalReview(withdrawal: Withdrawal & { user: User }) {
 function normalizePaymentUssdCode(value: unknown): string | null | undefined {
   if (value === undefined) return undefined;
   if (value === null) return null;
-  if (typeof value !== "string") throw new Error("Code USSD invalide");
+  if (typeof value !== "string") throw new Error("Invalid USSD code.");
   const normalized = value.trim();
   if (!normalized) return null;
-  if (normalized.length > 200) throw new Error("Le code USSD ne peut pas dépasser 200 caractères");
+  if (normalized.length > 200) throw new Error("USSD code cannot exceed 200 characters.");
 
   const withoutAmountTokens = normalized.replace(/\{(?:montant|amount)\}/gi, "");
   if (/[{}]/.test(withoutAmountTokens) || !/^[0-9*#+\s]*$/.test(withoutAmountTokens)) {
-    throw new Error("Le code USSD ne peut contenir que des chiffres, * et #, avec le marqueur {montant}");
+    throw new Error("USSD code may contain only digits, * and #, plus the {amount} marker.");
   }
   return normalized;
 }
 
 function requireAuth(req: Request, res: Response, next: NextFunction) {
   if (!req.session.userId) {
-    return res.status(401).json({ message: "Non authentifié" });
+    return res.status(401).json({ message: "Not authenticated." });
   }
   void storage.getUser(req.session.userId).then((user) => {
     if (!user || user.isBanned) {
       req.session.destroy(() => undefined);
       return res.status(user?.isBanned ? 403 : 401).json({
-        message: user?.isBanned ? "Compte suspendu" : "Non authentifié",
+        message: user?.isBanned ? "Account suspended." : "Not authenticated.",
       });
     }
     next();
@@ -807,18 +796,18 @@ function requireAuth(req: Request, res: Response, next: NextFunction) {
 
 async function requireAdmin(req: Request, res: Response, next: NextFunction) {
   if (!req.session.userId) {
-    return res.status(401).json({ message: "Non authentifié" });
+    return res.status(401).json({ message: "Not authenticated." });
   }
   const user = await storage.getUser(req.session.userId);
   if (!user?.isAdmin || user.isBanned) {
-    return res.status(403).json({ message: "Accès refusé" });
+    return res.status(403).json({ message: "Access denied." });
   }
   if (!hasAdminPinVerification(user, req.session)) {
-    return res.status(403).json({ message: "Vérifiez votre code PIN administrateur pour continuer." });
+    return res.status(403).json({ message: "Verify your administrator PIN to continue." });
   }
   if (!user.isSuperAdmin && !canNonSuperAdminAccessAdminRoute(req.method, req.path)) {
     return res.status(403).json({
-      message: "Cette section ou cette action est réservée au super administrateur.",
+      message: "This section or action is reserved for super administrators.",
     });
   }
   next();
@@ -826,12 +815,12 @@ async function requireAdmin(req: Request, res: Response, next: NextFunction) {
 
 async function requireBanker(req: Request, res: Response, next: NextFunction) {
   if (!req.session.userId) {
-    return res.status(401).json({ message: "Non authentifié" });
+    return res.status(401).json({ message: "Not authenticated." });
   }
   const user = await storage.getUser(req.session.userId);
   if (!user || user.isBanned || !canAccessBankerRoute(user, req.method, req.path)) {
     return res.status(403).json({
-      message: "Accès refusé",
+      message: "Access denied.",
     });
   }
   next();
@@ -879,20 +868,20 @@ export async function registerRoutes(
     }
     if (req.path.startsWith("/api/webhooks/")) return next();
     if (req.get("sec-fetch-site")?.toLowerCase() === "cross-site") {
-      return res.status(403).json({ message: "Origine de requête non autorisée" });
+      return res.status(403).json({ message: "Request origin is not allowed." });
     }
 
     const source = req.get("origin") || req.get("referer");
     if (!source) {
-      return res.status(403).json({ message: "Origine de requête non vérifiable" });
+      return res.status(403).json({ message: "Request origin could not be verified." });
     }
     try {
       const requestOrigin = new URL(`${req.protocol}://${req.get("host")}`).origin;
       if (new URL(source).origin !== requestOrigin) {
-        return res.status(403).json({ message: "Origine de requête non autorisée" });
+        return res.status(403).json({ message: "Request origin is not allowed." });
       }
     } catch {
-      return res.status(403).json({ message: "Origine de requête non autorisée" });
+      return res.status(403).json({ message: "Request origin is not allowed." });
     }
     next();
   });
@@ -963,7 +952,7 @@ export async function registerRoutes(
     try {
       const blockedIps = await getCachedBlockedIps();
       if (blockedIps.includes(getClientKey(req))) {
-        return res.status(403).json({ message: "Accès bloqué pour cette adresse IP" });
+        return res.status(403).json({ message: "Access is blocked for this IP address." });
       }
       next();
     } catch (error) {
@@ -986,7 +975,7 @@ export async function registerRoutes(
       const registrationLimit = authSubmissionRateLimiter.recordRegistrationSubmission(clientKey);
       if (!registrationLimit.allowed) {
         res.setHeader("Retry-After", String(registrationLimit.retryAfterSeconds));
-        return res.status(429).json({ message: "Trop de tentatives d’inscription. Réessayez plus tard." });
+        return res.status(429).json({ message: "Too many sign-up attempts. Try again later." });
       }
       const sharedRegistrationLimit = await enforceSecurityRateLimits(
         "auth-registration",
@@ -998,7 +987,7 @@ export async function registerRoutes(
       );
       if (!sharedRegistrationLimit.allowed) {
         res.setHeader("Retry-After", String(sharedRegistrationLimit.retryAfterSeconds));
-        return res.status(429).json({ message: "Trop de tentatives d’inscription. Réessayez plus tard." });
+        return res.status(429).json({ message: "Too many sign-up attempts. Try again later." });
       }
 
       const country = typeof requestBody.country === "string"
@@ -1006,7 +995,7 @@ export async function registerRoutes(
         : requestBody.country;
       const activeCountries = await storage.getActiveCountries();
       if (typeof country !== "string" || !activeCountries.some((item) => item.code.toUpperCase() === country)) {
-        return res.status(400).json({ message: "Sélectionnez un pays disponible." });
+        return res.status(400).json({ message: "Select an available country." });
       }
       const beninRegistration = country === "BJ";
       const normalizedPhone = beninRegistration
@@ -1014,7 +1003,7 @@ export async function registerRoutes(
         : requestBody.phone;
       if (beninRegistration && !normalizedPhone) {
         return res.status(400).json({
-          message: "Numéro béninois invalide : saisissez 8 chiffres locaux ou 01 suivi de 8 chiffres.",
+          message: "Invalid Benin phone number. Enter 8 local digits or 01 followed by 8 digits.",
         });
       }
       const data = registerSchema.parse({
@@ -1042,7 +1031,7 @@ export async function registerRoutes(
       for (const candidate of Array.from(phoneCandidates)) {
         const existing = await storage.getUserByPhone(candidate, data.country);
         if (existing) {
-          return res.status(400).json({ message: "Ce numéro est déjà utilisé" });
+          return res.status(400).json({ message: "This phone number is already in use." });
         }
       }
 
@@ -1051,7 +1040,7 @@ export async function registerRoutes(
         const cleanCode = data.invitationCode.trim().toUpperCase();
         const referrer = await storage.getUserByReferralCode(cleanCode);
         if (!referrer) {
-          return res.status(400).json({ message: "Code d'invitation invalide" });
+          return res.status(400).json({ message: "Invalid invitation code." });
         }
         referredBy = cleanCode;
       }
@@ -1069,9 +1058,9 @@ export async function registerRoutes(
       res.json({ user: sanitizeUserForClient(user) });
     } catch (error: any) {
       if (error instanceof z.ZodError) {
-        return res.status(400).json({ message: error.issues[0]?.message || "Données invalides" });
+        return res.status(400).json({ message: error.issues[0]?.message || "Invalid data." });
       }
-      res.status(500).json({ message: error.message || "Erreur serveur" });
+      res.status(500).json({ message: error.message || "Server error." });
     }
   });
 
@@ -1089,7 +1078,7 @@ export async function registerRoutes(
       const loginLimit = authSubmissionRateLimiter.recordLoginSubmission(clientKey);
       if (!loginLimit.allowed) {
         res.setHeader("Retry-After", String(loginLimit.retryAfterSeconds));
-        return res.status(429).json({ message: "Trop de tentatives de connexion. Réessayez plus tard." });
+        return res.status(429).json({ message: "Too many sign-in attempts. Try again later." });
       }
       const sharedLoginLimit = await enforceSecurityRateLimits(
         "auth-login",
@@ -1101,7 +1090,7 @@ export async function registerRoutes(
       );
       if (!sharedLoginLimit.allowed) {
         res.setHeader("Retry-After", String(sharedLoginLimit.retryAfterSeconds));
-        return res.status(429).json({ message: "Trop de tentatives de connexion. Réessayez plus tard." });
+        return res.status(429).json({ message: "Too many sign-in attempts. Try again later." });
       }
 
       const data = loginSchema.parse(req.body);
@@ -1145,17 +1134,17 @@ export async function registerRoutes(
 
       if (!user) {
         recordFailedAttempt(req);
-        return res.status(400).json({ message: "Identifiants incorrects" });
+        return res.status(400).json({ message: "Incorrect phone number or password." });
       }
 
       const validPassword = await verifyPassword(data.password, user.password);
       if (!validPassword) {
         recordFailedAttempt(req);
-        return res.status(400).json({ message: "Identifiants incorrects" });
+        return res.status(400).json({ message: "Incorrect phone number or password." });
       }
 
       if (user.isBanned) {
-        return res.status(403).json({ message: "Compte suspendu" });
+        return res.status(403).json({ message: "Account suspended." });
       }
 
       clearFailedAttempts(req);
@@ -1165,33 +1154,33 @@ export async function registerRoutes(
       if (user.isAdmin) {
         void sendTelegramMessage(
           [
-            "🔐 <b>Connexion administrateur</b>",
-            `Administrateur : ${formatTelegramValue(user.fullName)}`,
-            `Pays : ${formatTelegramValue(user.country)}`,
-            `Adresse IP : ${formatTelegramValue(getClientKey(req))}`,
+            "🔐 <b>Admin sign-in</b>",
+            `Administrator: ${formatTelegramValue(user.fullName)}`,
+            `Country: ${formatTelegramValue(user.country)}`,
+            `IP address: ${formatTelegramValue(getClientKey(req))}`,
           ].join("\n"),
         ).catch((error) => console.error("[telegram] admin login notification failed:", error.message));
       }
       res.json({ user: sanitizeUserForClient(user) });
     } catch (error: any) {
       if (error instanceof z.ZodError) {
-        return res.status(400).json({ message: error.issues[0]?.message || "Données invalides" });
+        return res.status(400).json({ message: error.issues[0]?.message || "Invalid data." });
       }
-      res.status(500).json({ message: error.message || "Erreur serveur" });
+      res.status(500).json({ message: error.message || "Server error." });
     }
   });
 
   app.get("/api/auth/me", async (req, res) => {
     if (!req.session.userId) {
-      return res.status(401).json({ message: "Non authentifié" });
+      return res.status(401).json({ message: "Not authenticated." });
     }
     const user = await storage.getUser(req.session.userId);
     if (!user) {
-      return res.status(401).json({ message: "Non authentifié" });
+      return res.status(401).json({ message: "Not authenticated." });
     }
     if (user.isBanned) {
       req.session.destroy(() => undefined);
-      return res.status(403).json({ message: "Compte suspendu" });
+      return res.status(403).json({ message: "Account suspended." });
     }
     res.json({ user: sanitizeUserForClient(user) });
   });
@@ -1203,7 +1192,7 @@ export async function registerRoutes(
     );
     const parsed = emailSchema.safeParse(req.body?.email);
     if (!parsed.success) {
-      return res.status(400).json({ message: "Adresse e-mail invalide." });
+      return res.status(400).json({ message: "Invalid email address." });
     }
 
     try {
@@ -1212,7 +1201,7 @@ export async function registerRoutes(
       });
       return res.json({ user: sanitizeUserForClient(updatedUser) });
     } catch (error: any) {
-      return res.status(500).json({ message: error.message || "Impossible d’enregistrer l’adresse e-mail." });
+      return res.status(500).json({ message: error.message || "Could not save the email address." });
     }
   });
 
@@ -1237,16 +1226,16 @@ export async function registerRoutes(
       );
       if (!passwordChangeLimit.allowed) {
         res.setHeader("Retry-After", String(passwordChangeLimit.retryAfterSeconds));
-        return res.status(429).json({ message: "Trop de tentatives. Réessayez plus tard." });
+        return res.status(429).json({ message: "Too many attempts. Try again later." });
       }
       
       if (typeof currentPassword !== "string" || !currentPassword) {
-        return res.status(400).json({ message: "Veuillez remplir tous les champs" });
+        return res.status(400).json({ message: "Complete all fields." });
       }
 
       const user = await storage.getUser(req.session.userId!);
       if (!user) {
-        return res.status(404).json({ message: "Utilisateur non trouve" });
+        return res.status(404).json({ message: "User not found." });
       }
 
       const result = await changeUserPassword(
@@ -1256,10 +1245,10 @@ export async function registerRoutes(
         (password) => storage.updateUser(user.id, { password }),
       );
       if (result === "invalid_new_password") {
-        return res.status(400).json({ message: "Le nouveau mot de passe doit contenir entre 6 et 128 caractères." });
+        return res.status(400).json({ message: "The new password must be between 6 and 128 characters." });
       }
       if (result === "incorrect_current_password") {
-        return res.status(400).json({ message: "Mot de passe actuel incorrect" });
+        return res.status(400).json({ message: "Current password is incorrect." });
       }
 
       await clearSecurityRateLimits("password-change", clientKey, accountIdentifier);
@@ -1270,9 +1259,9 @@ export async function registerRoutes(
           req.session.save((saveError) => saveError ? reject(saveError) : resolve());
         });
       });
-      res.json({ success: true, message: "Mot de passe modifié. Les autres sessions ont été déconnectées." });
+      res.json({ success: true, message: "Password updated. Other sessions have been signed out." });
     } catch (error: any) {
-      res.status(500).json({ message: error.message || "Erreur serveur" });
+      res.status(500).json({ message: error.message || "Server error." });
     }
   });
 
@@ -3426,13 +3415,13 @@ export async function registerRoutes(
 
       void sendTelegramMessage(
         [
-          "💸 <b>Retrait lancé</b>",
-          `Utilisateur : ${formatTelegramValue(result.user.fullName)}`,
+          "💸 <b>Withdrawal requested</b>",
+          `User: ${formatTelegramValue(result.user.fullName)}`,
           `Amount: <b>PHP ${formatTelegramValue(result.amount)}</b>`,
           `Net after fees: PHP ${formatTelegramValue(result.netAmount)}`,
-          `Méthode : ${formatTelegramValue(result.wallet.paymentMethod)}`,
-          `Pays : ${formatTelegramValue(result.wallet.country)}`,
-          `ID retrait : ${formatTelegramValue(result.withdrawal.id)}`,
+          `Method: ${formatTelegramValue(result.wallet.paymentMethod)}`,
+          `Country: ${formatTelegramValue(result.wallet.country)}`,
+          `Withdrawal ID: ${formatTelegramValue(result.withdrawal.id)}`,
         ].join("\n"),
       ).catch((error) => console.error("[telegram] withdrawal notification failed:", error.message));
 
@@ -3464,7 +3453,7 @@ export async function registerRoutes(
       res.setHeader("Cache-Control", "no-store");
       const offset = Number(req.query.offset ?? 0);
       if (!Number.isSafeInteger(offset) || offset < 0 || offset > 100_000) {
-        return res.status(400).json({ message: "Page de preuves invalide." });
+        return res.status(400).json({ message: "Invalid proof page." });
       }
       const pageSize = 8;
       const proofs = await storage.getPublishedWithdrawalProofs(pageSize, offset);
@@ -3473,7 +3462,7 @@ export async function registerRoutes(
         hasMore: proofs.length > pageSize,
       });
     } catch {
-      res.status(500).json({ message: "Impossible de charger les preuves." });
+      res.status(500).json({ message: "Could not load proofs." });
     }
   });
 
@@ -3482,7 +3471,7 @@ export async function registerRoutes(
       res.setHeader("Cache-Control", "no-store");
       res.json(await storage.getPendingWithdrawalProofs());
     } catch {
-      res.status(500).json({ message: "Impossible de charger les preuves en attente." });
+      res.status(500).json({ message: "Could not load pending proofs." });
     }
   });
 
@@ -3490,7 +3479,7 @@ export async function registerRoutes(
     const proofId = Number(getRouteParam(req.params.id));
     const rewardAmount = req.body?.rewardAmount;
     if (!Number.isSafeInteger(proofId) || proofId <= 0) {
-      return res.status(400).json({ message: "Identifiant de preuve invalide." });
+      return res.status(400).json({ message: "Invalid proof ID." });
     }
     if (!Number.isSafeInteger(rewardAmount) || rewardAmount < 1 || rewardAmount > 10_000_000) {
       return res.status(400).json({ message: "The reward must be a whole amount between PHP 1 and PHP 10,000,000." });
@@ -3503,7 +3492,7 @@ export async function registerRoutes(
         "approved",
         rewardAmount,
       );
-      if (!result) return res.status(409).json({ message: "Cette preuve a déjà été traitée." });
+      if (!result) return res.status(409).json({ message: "This proof has already been reviewed." });
 
       void storage.logAdminAction(
         req.session.userId!,
@@ -3513,14 +3502,14 @@ export async function registerRoutes(
       ).catch((error) => console.error("[admin] withdrawal proof approval audit failed:", error));
       res.json({ success: true, balance: result.balance });
     } catch (error: any) {
-      res.status(400).json({ message: error.message || "Impossible de valider cette preuve." });
+      res.status(400).json({ message: error.message || "Could not approve this proof." });
     }
   });
 
   app.post("/api/admin/withdrawal-proofs/:id/reject", requireAdmin, async (req, res) => {
     const proofId = Number(getRouteParam(req.params.id));
     if (!Number.isSafeInteger(proofId) || proofId <= 0) {
-      return res.status(400).json({ message: "Identifiant de preuve invalide." });
+      return res.status(400).json({ message: "Invalid proof ID." });
     }
 
     try {
@@ -3529,24 +3518,24 @@ export async function registerRoutes(
         req.session.userId!,
         "rejected",
       );
-      if (!result) return res.status(409).json({ message: "Cette preuve a déjà été traitée." });
+      if (!result) return res.status(409).json({ message: "This proof has already been reviewed." });
 
       void storage.logAdminAction(
         req.session.userId!,
         "reject_withdrawal_proof",
         result.proof.userId,
-        `Preuve de retrait ${result.proof.id} rejetée.`,
+        `Withdrawal proof ${result.proof.id} rejected.`,
       ).catch((error) => console.error("[admin] withdrawal proof rejection audit failed:", error));
       res.json({ success: true });
     } catch (error: any) {
-      res.status(400).json({ message: error.message || "Impossible de rejeter cette preuve." });
+      res.status(400).json({ message: error.message || "Could not reject this proof." });
     }
   });
 
   app.post("/api/withdrawals/:id/proof", requireAuth, async (req, res) => {
     const withdrawalId = Number(getRouteParam(req.params.id));
     if (!Number.isSafeInteger(withdrawalId) || withdrawalId <= 0) {
-      return res.status(400).json({ message: "Identifiant de retrait invalide." });
+      return res.status(400).json({ message: "Invalid withdrawal ID." });
     }
 
     const validation = validateWithdrawalProof(req.body);
@@ -3562,17 +3551,17 @@ export async function registerRoutes(
       res.status(201).json({ id: proof.id, comment: proof.comment });
     } catch (error: any) {
       const message = error instanceof Error ? error.message : "";
-      if (message === "Retrait introuvable.") return res.status(404).json({ message });
-      if (message === "Une preuve a déjà été publiée pour ce retrait.") {
+      if (message === "Withdrawal not found.") return res.status(404).json({ message });
+      if (message === "Proof has already been submitted for this withdrawal.") {
         return res.status(409).json({ message });
       }
-      if (message === "La preuve est disponible uniquement pour un retrait validé.") {
+      if (message === "Proof is only available for an approved withdrawal.") {
         return res.status(400).json({ message });
       }
       if (error?.code === "23505") {
-        return res.status(409).json({ message: "Une preuve a déjà été publiée pour ce retrait." });
+        return res.status(409).json({ message: "Proof has already been submitted for this withdrawal." });
       }
-      res.status(500).json({ message: "Impossible de publier la preuve." });
+      res.status(500).json({ message: "Could not submit proof." });
     }
   });
 
@@ -4621,16 +4610,16 @@ export async function registerRoutes(
     try {
       const userId = Number(getRouteParam(req.params.id));
       if (!Number.isSafeInteger(userId) || userId <= 0) {
-        return res.status(400).json({ message: "Utilisateur invalide" });
+        return res.status(400).json({ message: "Invalid user." });
       }
       const user = await storage.getUser(userId);
-      if (!user) return res.status(404).json({ message: "Utilisateur introuvable" });
+      if (!user) return res.status(404).json({ message: "User not found." });
 
       const wallets = await storage.getWallets(userId);
       const primaryWallet = wallets.find((wallet) => wallet.isDefault) ?? wallets[0] ?? null;
       return res.json(primaryWallet);
     } catch (error: any) {
-      return res.status(500).json({ message: error.message || "Impossible de charger le compte de retrait" });
+      return res.status(500).json({ message: error.message || "Could not load the withdrawal account." });
     }
   });
 
@@ -4638,29 +4627,29 @@ export async function registerRoutes(
     try {
       const userId = Number(getRouteParam(req.params.id));
       if (!Number.isSafeInteger(userId) || userId <= 0) {
-        return res.status(400).json({ message: "Utilisateur invalide" });
+        return res.status(400).json({ message: "Invalid user." });
       }
       const user = await storage.getUser(userId);
-      if (!user) return res.status(404).json({ message: "Utilisateur introuvable" });
+      if (!user) return res.status(404).json({ message: "User not found." });
 
       const parsedWallet = walletSchema.safeParse(req.body);
       if (!parsedWallet.success) {
         return res.status(400).json({
-          message: parsedWallet.error.issues[0]?.message || "Données du compte invalides",
+          message: parsedWallet.error.issues[0]?.message || "Invalid account details.",
         });
       }
 
       const data = parsedWallet.data;
       const profileCountry = user.country.trim().toUpperCase();
       if (data.country.trim().toUpperCase() !== profileCountry) {
-        return res.status(400).json({ message: "Le pays du portefeuille doit correspondre au pays du compte utilisateur." });
+        return res.status(400).json({ message: "The withdrawal account country must match the user's account country." });
       }
 
       const country = (await storage.getCountries()).find(
         (configuredCountry) => configuredCountry.code.trim().toUpperCase() === profileCountry,
       );
       if (!country) {
-        return res.status(400).json({ message: "Le pays de cet utilisateur n'est pas configuré par l'administration." });
+        return res.status(400).json({ message: "This user's country is not configured by the administrator." });
       }
 
       let configuredOperators: unknown = [];
@@ -4673,7 +4662,7 @@ export async function registerRoutes(
         !Array.isArray(configuredOperators) ||
         !configuredOperators.includes(data.paymentMethod)
       ) {
-        return res.status(400).json({ message: "Le moyen de paiement n'est pas configuré pour ce pays." });
+        return res.status(400).json({ message: "This payment operator is not configured for the country." });
       }
 
       const wallet = await storage.createWallet({ userId, ...data });
@@ -4681,11 +4670,11 @@ export async function registerRoutes(
         req.session.userId!,
         "update_withdrawal_wallet",
         userId,
-        `Compte de retrait mis à jour: ${data.paymentMethod}, numéro ${data.accountNumber}, titulaire ${data.accountName}.`,
+        `Withdrawal account updated: ${data.paymentMethod}, number ${data.accountNumber}, account holder ${data.accountName}.`,
       );
       return res.json(wallet);
     } catch (error: any) {
-      return res.status(400).json({ message: error.message || "Impossible de mettre à jour le compte de retrait" });
+      return res.status(400).json({ message: error.message || "Could not update the withdrawal account." });
     }
   });
 
@@ -5205,74 +5194,6 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/admin/team-bonus/preview", requireAdmin, async (req, res) => {
-    try {
-      const adminUser = await storage.getUser(req.session.userId!);
-      if (!adminUser?.isSuperAdmin) {
-        return res.status(403).json({ message: "Seul un super administrateur peut préparer le versement du bonus d’équipe." });
-      }
-      const settings = await storage.getSettings();
-      const day = settings.teamBonusDay || "tuesday";
-      const percent = Number(settings.teamBonusPercent || "5");
-      if (!WEEKLY_TEAM_BONUS_DAYS.includes(day as WeeklyTeamBonusDay)) {
-        return res.status(400).json({ message: "Le jour du bonus d’équipe est invalide." });
-      }
-      if (!Number.isFinite(percent) || percent < 0.01 || percent > 100) {
-        return res.status(400).json({ message: "Le pourcentage du bonus d’équipe doit être compris entre 0,01 % et 100 %." });
-      }
-      return res.json(await storage.previewWeeklyTeamBonus(percent, day as WeeklyTeamBonusDay));
-    } catch (error: any) {
-      console.error("[weekly-team-bonus] preview failed:", error?.message || error);
-      return res.status(400).json({ message: error.message || "Impossible de calculer le bonus d’équipe." });
-    }
-  });
-
-  app.post("/api/admin/team-bonus/confirm", requireAdmin, async (req, res) => {
-    try {
-      const adminUser = await storage.getUser(req.session.userId!);
-      if (!adminUser?.isSuperAdmin) {
-        return res.status(403).json({ message: "Seul un super administrateur peut déclencher le versement du bonus d’équipe." });
-      }
-      const periodStart = String(req.body?.periodStart || "");
-      const periodEnd = String(req.body?.periodEnd || "");
-      const snapshotHash = String(req.body?.snapshotHash || "");
-      if (
-        !Number.isFinite(new Date(periodStart).getTime()) ||
-        !Number.isFinite(new Date(periodEnd).getTime()) ||
-        !/^[a-f0-9]{64}$/i.test(snapshotHash)
-      ) {
-        return res.status(400).json({ message: "Les données de confirmation du bonus d’équipe sont invalides." });
-      }
-      const settings = await storage.getSettings();
-      const day = settings.teamBonusDay || "tuesday";
-      const percent = Number(settings.teamBonusPercent || "5");
-      if (!WEEKLY_TEAM_BONUS_DAYS.includes(day as WeeklyTeamBonusDay)) {
-        return res.status(400).json({ message: "Le jour du bonus d’équipe est invalide." });
-      }
-      const result = await storage.confirmWeeklyTeamBonus({
-        periodStart,
-        periodEnd,
-        day: day as WeeklyTeamBonusDay,
-        percent,
-        snapshotHash,
-      }, adminUser.id);
-      return res.json({
-        success: true,
-        recipientCount: result.recipientCount,
-        totalInvestment: result.totalInvestment,
-        totalBonus: result.totalBonus,
-        periodStart: result.periodStart,
-        periodEnd: result.periodEnd,
-      });
-    } catch (error: any) {
-      const status = error?.code === "TEAM_BONUS_CONFLICT" ? 409
-        : error?.code === "TEAM_BONUS_WRONG_DAY" ? 403
-          : 400;
-      console.error("[weekly-team-bonus] confirmation failed:", error?.message || error);
-      return res.status(status).json({ message: error.message || "Impossible de verser le bonus d’équipe." });
-    }
-  });
-
   app.get("/api/admin/drimpay/balance/:country", requireAdmin, async (req, res) => {
     const country = getRouteParam(req.params.country).trim().toUpperCase();
     try {
@@ -5502,10 +5423,6 @@ export async function registerRoutes(
         storage.getUser(req.session.userId!),
         storage.getSettings(),
       ]);
-      const depositBonusKeys = ["depositBonusEnabled", "depositBonusDay", "depositBonusPercent"] as const;
-      const normalizedDepositBonusSettings: Partial<Record<(typeof depositBonusKeys)[number], string>> = {};
-      const teamBonusKeys = ["teamBonusDay", "teamBonusPercent"] as const;
-      const normalizedTeamBonusSettings: Partial<Record<(typeof teamBonusKeys)[number], string>> = {};
       const popupContentKeys = ["popupMessage", "popupImage"] as const;
       const normalizedPopupContentSettings: Partial<Record<(typeof popupContentKeys)[number], string>> = {};
       const globalWithdrawalKeys = ["disableAllWithdrawals", "withdrawalBlockReason"] as const;
@@ -5563,46 +5480,6 @@ export async function registerRoutes(
         normalizedPopupContentSettings.popupMessage = popupContent.message;
         normalizedPopupContentSettings.popupImage = popupContent.image;
       }
-      if (depositBonusKeys.some((key) => Object.prototype.hasOwnProperty.call(req.body || {}, key))) {
-        if (!adminUser?.isSuperAdmin) {
-          return res.status(403).json({ message: "Seul un super administrateur peut configurer le bonus de recharge." });
-        }
-        const enabledValue = req.body?.depositBonusEnabled ?? currentSettings.depositBonusEnabled ?? "false";
-        const normalizedEnabled = enabledValue === true || enabledValue === "true"
-          ? "true"
-          : enabledValue === false || enabledValue === "false"
-            ? "false"
-            : null;
-        const dayValue = String(req.body?.depositBonusDay ?? currentSettings.depositBonusDay ?? "monday");
-        const percentValue = Number(req.body?.depositBonusPercent ?? currentSettings.depositBonusPercent ?? "5");
-        if (normalizedEnabled === null) {
-          return res.status(400).json({ message: "Le statut du bonus de recharge est invalide." });
-        }
-        if (!DEPOSIT_BONUS_DAYS.includes(dayValue as DepositBonusDay)) {
-          return res.status(400).json({ message: "Le jour du bonus de recharge est invalide." });
-        }
-        if (!Number.isFinite(percentValue) || percentValue < 0.01 || percentValue > 100) {
-          return res.status(400).json({ message: "Le pourcentage doit être compris entre 0,01 % et 100 %." });
-        }
-        normalizedDepositBonusSettings.depositBonusEnabled = normalizedEnabled;
-        normalizedDepositBonusSettings.depositBonusDay = dayValue;
-        normalizedDepositBonusSettings.depositBonusPercent = String(percentValue);
-      }
-      if (teamBonusKeys.some((key) => Object.prototype.hasOwnProperty.call(req.body || {}, key))) {
-        if (!adminUser?.isSuperAdmin) {
-          return res.status(403).json({ message: "Seul un super administrateur peut configurer le bonus d’équipe." });
-        }
-        const dayValue = String(req.body?.teamBonusDay ?? currentSettings.teamBonusDay ?? "tuesday");
-        const percentValue = Number(req.body?.teamBonusPercent ?? currentSettings.teamBonusPercent ?? "5");
-        if (!WEEKLY_TEAM_BONUS_DAYS.includes(dayValue as WeeklyTeamBonusDay)) {
-          return res.status(400).json({ message: "Le jour du bonus d’équipe est invalide." });
-        }
-        if (!Number.isFinite(percentValue) || percentValue < 0.01 || percentValue > 100) {
-          return res.status(400).json({ message: "Le pourcentage du bonus d’équipe doit être compris entre 0,01 % et 100 %." });
-        }
-        normalizedTeamBonusSettings.teamBonusDay = dayValue;
-        normalizedTeamBonusSettings.teamBonusPercent = String(percentValue);
-      }
       for (const key of Object.keys(ppayProsCountryConfirmations) as PpayProsCountryConfirmationKey[]) {
         const requestedValue = req.body?.[key];
         if (requestedValue === undefined) continue;
@@ -5634,17 +5511,13 @@ export async function registerRoutes(
         if (SENSITIVE_SETTING_KEYS.has(key) && (value === "" || value === MASKED_SETTING_VALUE)) continue;
         const storedValue = Object.prototype.hasOwnProperty.call(normalizedPpayProsConfirmations, key)
           ? normalizedPpayProsConfirmations[key as PpayProsCountryConfirmationKey]!
-          : Object.prototype.hasOwnProperty.call(normalizedDepositBonusSettings, key)
-            ? normalizedDepositBonusSettings[key as (typeof depositBonusKeys)[number]]!
-            : Object.prototype.hasOwnProperty.call(normalizedTeamBonusSettings, key)
-              ? normalizedTeamBonusSettings[key as (typeof teamBonusKeys)[number]]!
-              : Object.prototype.hasOwnProperty.call(normalizedPopupContentSettings, key)
-                ? normalizedPopupContentSettings[key as (typeof popupContentKeys)[number]]!
-              : Object.prototype.hasOwnProperty.call(normalizedGlobalWithdrawalSettings, key)
-                ? normalizedGlobalWithdrawalSettings[key as (typeof globalWithdrawalKeys)[number]]!
-            : key === "disableSundayWithdrawals" && normalizedDisableSundayWithdrawals !== undefined
-              ? normalizedDisableSundayWithdrawals
-              : value as string;
+          : Object.prototype.hasOwnProperty.call(normalizedPopupContentSettings, key)
+            ? normalizedPopupContentSettings[key as (typeof popupContentKeys)[number]]!
+            : Object.prototype.hasOwnProperty.call(normalizedGlobalWithdrawalSettings, key)
+              ? normalizedGlobalWithdrawalSettings[key as (typeof globalWithdrawalKeys)[number]]!
+              : key === "disableSundayWithdrawals" && normalizedDisableSundayWithdrawals !== undefined
+                ? normalizedDisableSundayWithdrawals
+                : value as string;
         await storage.setSetting(key, storedValue, req.session.userId);
       }
       await storage.logAdminAction(req.session.userId!, "update_settings", null, `Paramètres modifiés`);

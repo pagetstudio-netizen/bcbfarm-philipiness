@@ -10,7 +10,7 @@
 - [Dashboard language and catalog](dashboard-language-and-catalog.md) — Keep the customer experience in English, use PHP directly, and preserve the database-managed product catalog.
 - [BCB company profile](company-profile-and-contract.md) — Keep `/about` focused on supplied BCB Farm facts and images; show the configured withdrawal minimum without contract or Chad-project claims.
 - [Philippines availability](chad-availability-copy.md) — Keep Philippines as the sole active customer country and do not invent payment operators or recipient accounts.
-- [WhatsApp popup content](whatsapp-brand-icon.md) — Text or image overrides change only the popup body; restoring defaults must preserve the WhatsApp button and destination.
+- [Welcome popup icon](whatsapp-brand-icon.md) — Use Telegram branding in the home popup while preserving its configured label and destination; keep the service card's WhatsApp icon.
 - [Support chat routing](external-chat-widget.md) — Keep the app’s customer-support widget and route; remove third-party chat embeds and use the administrator’s support link on the service page.
 - [Home transaction showcase](home-transaction-showcase.md) — Keep the scrolling homepage sample fictional, English, PHP-denominated, and isolated from live account data.
 - [Scotgold product artwork](robot-product-art.md) — Use the authorized Scotgold logo and gold imagery for the brand and customer-facing product offers.
@@ -28,7 +28,7 @@
 - [Responsive clip paths](responsive-clip-paths.md) — CSS `path()` in Chromium rejects percentage coordinates; use an object-bounding-box SVG clip for responsive curves.
 - [Screenshot artwork extraction](screenshot-artwork-extraction.md) — Crop distinctive artwork from original captures, isolate its silhouette, and animate surrounding layers separately.
 - [Fortune wheel artwork](fortune-wheel-artwork.md) — Use the real wheel artwork from the user’s reference instead of CSS-drawn coin or GO graphics.
-- [Fortune wheel turns](fortune-wheel-spins.md) — Any paid stable purchase earns the buyer a turn; the sponsor gets one on the referred buyer’s first.
+- [Fortune wheel turns](fortune-wheel-spins.md) — Convert only wheel prizes at 10 PHP per former franc; keep the rest of the app and existing credits unchanged.
 - [Daily check-in bonus](daily-checkin-bonus.md) — The presence button awards the database-configured amount once per day; keep it separate from wheel turns and product earnings.
 - [Withdrawal account editing](withdrawal-account-editing.md) — Each user has one editable primary withdrawal account; keep operators sourced from Admin-configured countries.
 - [Activity product launch clocks](activity-product-launch-clocks.md) — TG, BF, and CI share local time; BJ, CM, and NE launch one hour ahead.
@@ -46,7 +46,7 @@
 - [Admin audit visibility](admin-audit-visibility.md) — Super admins need a restricted journal showing non-super-admin actions, actor identity, and account details.
 - [Admin and banker role scope](admin-role-scope.md) — Bankers can use normal accounts and read current balances/products, but banker user details remain read-only.
 - [Soleaspay retirement](soleaspay-retirement.md) — Do not restore Soleaspay payment flows; retain legacy deposit identifiers without using them.
-- [Weekly team bonus](weekly-team-bonus.md) — Admin-triggered bonus uses paid product purchases by direct referrals, from the last confirmed payout.
+- [Bonus program removal](weekly-team-bonus.md) — Do not restore Tuesday team bonuses, deposit bonuses, or deposit-linked referral commissions; retain historical credits.
 - [Payment finalization security](payment-finalization-security.md) — Bind payment actions to the owner and finalize deposit or withdrawal state and balance effects atomically.
 - [Manual deposit references](manual-deposit-reference-notifications.md) — Number-based manual deposits require a transaction reference, no screenshot, and notify the configured Telegram group.
 - [Telegram alert wording](telegram-alert-copy.md) — Keep bot messages clear and in English, use PHP for amounts, and omit technical payloads.

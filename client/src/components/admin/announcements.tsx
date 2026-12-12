@@ -245,7 +245,7 @@ export default function AdminAnnouncements() {
               </Button>
               {editingId && (
                 <Button type="button" variant="outline" onClick={resetEditor} disabled={saveMutation.isPending}>
-                  Annuler
+                  Cancel
                 </Button>
               )}
             </div>
@@ -268,7 +268,7 @@ export default function AdminAnnouncements() {
         ) : isError ? (
           <Card>
             <CardContent className="flex flex-col items-center gap-3 py-8 text-center text-sm text-muted-foreground">
-              <p>Impossible de charger les annonces.</p>
+              <p>Could not load announcements.</p>
               <Button variant="outline" onClick={() => void refetch()}>Try again</Button>
             </CardContent>
           </Card>
@@ -298,7 +298,7 @@ export default function AdminAnnouncements() {
                         type="button"
                         size="icon"
                         variant="ghost"
-                        aria-label={`Modifier ${announcement.title}`}
+                        aria-label={`Edit ${announcement.title}`}
                         onClick={() => startEditing(announcement)}
                         data-testid={`button-edit-announcement-${announcement.id}`}
                       >
@@ -309,9 +309,9 @@ export default function AdminAnnouncements() {
                         size="icon"
                         variant="ghost"
                         className="text-red-600"
-                        aria-label={`Supprimer ${announcement.title}`}
+                        aria-label={`Delete ${announcement.title}`}
                         onClick={() => {
-                          if (window.confirm(`Supprimer l’annonce « ${announcement.title} » ?`)) {
+                          if (window.confirm(`Delete the announcement “${announcement.title}”?`)) {
                             deleteMutation.mutate(announcement.id);
                           }
                         }}

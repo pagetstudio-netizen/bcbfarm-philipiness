@@ -103,7 +103,7 @@ export default function TeamDetailsPage() {
           aria-label={returnToAccount ? "Back to My team" : "Back to Share"}
         >
           <ChevronLeft aria-hidden="true" />
-          <span>Retour</span>
+          <span>Back</span>
         </button>
         <h1 data-testid="text-page-title">Team details LV{activeLevel}</h1>
       </header>
@@ -121,7 +121,7 @@ export default function TeamDetailsPage() {
 
         <article className="team-details-stat-card">
           <Menu className="team-details-card-menu" aria-hidden="true" />
-          <span className="team-details-stat-label">Nombre de recharges</span>
+                  <span className="team-details-stat-label">Number of deposits</span>
           <strong className="team-details-stat-value" data-testid="text-daily-recharge-count">
             {isLoading ? "—" : dailySummary.count.toLocaleString("en-PH")}
           </strong>
@@ -153,7 +153,7 @@ export default function TeamDetailsPage() {
               >
                 <div className="team-details-member-top">
                   <strong className="team-details-member-phone">{maskPhone(member.phone)}</strong>
-                  <span className="team-details-member-caption">Montant investi</span>
+                  <span className="team-details-member-caption">Amount invested</span>
                 </div>
                 <div className="team-details-member-bottom">
                   <span className="team-details-member-size">

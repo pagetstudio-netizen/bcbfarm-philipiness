@@ -1,10 +1,10 @@
 ---
 name: Weekly team bonus
-description: Business rules and timing for the manually triggered sponsor bonus.
+description: Retired Tuesday bonus and deposit-linked reward rules.
 ---
 
-The weekly team bonus is separate from deposit bonuses and ordinary referral commissions. Use paid purchases of any product category by direct referrals only; do not include deposits, free purchases, admin-assigned products, or indirect referrals. Calculate from the previous confirmed payout through the current preview. Before the first payout, preview the preceding seven days. Only a super administrator can initiate payment; show the recipient count and total before confirmation, credit the shared balance, and prevent duplicate periods.
+Do not restore the Tuesday weekly team bonus, the deposit bonus, or referral commissions calculated from deposits unless the user explicitly requests them again. Keep ordinary referral commissions on qualifying paid product purchases separate. Preserve historical bonus and commission transactions and balances; stopping future awards does not authorize reversing past credits.
 
-**Why:** the user selected all paid product purchases, direct sponsors only, and a period since the previous payment; the admin must initiate and confirm the credit.
+**Why:** the user asked to remove the Tuesday 5% team commission, the deposit commission, and the deposit bonus.
 
-**How to apply:** Keep this action in the admin portal and require the configured weekday for confirmation. The implementation currently uses Chad local time for that weekday; revisit the timezone if the administrator’s operating schedule changes.
+**How to apply:** Keep these awards out of runtime crediting, administrator settings, and their payout endpoints. Retain read-only history labels for transactions already recorded.

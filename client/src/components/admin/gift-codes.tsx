@@ -142,7 +142,7 @@ export default function AdminGiftCodes() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="maxUses">Nombre d'utilisateurs max</Label>
+                <Label htmlFor="maxUses">Maximum users</Label>
                 <Input
                   id="maxUses"
                   type="number"
@@ -174,7 +174,7 @@ export default function AdminGiftCodes() {
         <Card data-testid="card-empty-state">
           <CardContent className="py-12 text-muted-foreground">
             <EmptyState>
-            <p data-testid="text-empty-message">Aucun code cadeau</p>
+            <p data-testid="text-empty-message">No gift codes</p>
             </EmptyState>
           </CardContent>
         </Card>
@@ -199,7 +199,7 @@ export default function AdminGiftCodes() {
               </CardHeader>
               <CardContent className="space-y-2 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Montant</span>
+                  <span className="text-muted-foreground">Amount</span>
                   <span className="font-semibold" data-testid={`text-amount-${giftCode.id}`}>{parseFloat(giftCode.amount).toLocaleString("en-PH")} PHP</span>
                 </div>
                 <div className="flex justify-between">

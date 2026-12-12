@@ -360,7 +360,7 @@ export default function AdminProducts() {
       {showSchedule && (
         <FormField control={form.control} name="stockLimit" render={({ field }) => (
           <FormItem>
-            <FormLabel>Nombre maximum de places <span className="text-muted-foreground font-normal">(facultatif)</span></FormLabel>
+            <FormLabel>Maximum spots <span className="text-muted-foreground font-normal">(optional)</span></FormLabel>
             <FormControl>
               <Input {...field} type="number" min="1" step="1" placeholder="Ex. : 30 — vide = sans limite" />
             </FormControl>
@@ -385,7 +385,7 @@ export default function AdminProducts() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">{visibleProducts.length} produit(s)</p>
+        <p className="text-sm text-muted-foreground">{visibleProducts.length} product(s)</p>
         <div className="flex flex-wrap items-center gap-2">
           <Button onClick={() => { setShowCreateForm(true); createForm.reset(); }} data-testid="button-add-product">
             <Plus className="w-4 h-4 mr-2" />
@@ -454,7 +454,7 @@ export default function AdminProducts() {
                       size="icon"
                       variant="ghost"
                       className="text-destructive"
-                      onClick={() => { if (confirm(`Supprimer "${product.name}" ?`)) deleteMutation.mutate(product.id); }}
+                      onClick={() => { if (confirm(`Delete "${product.name}"?`)) deleteMutation.mutate(product.id); }}
                       disabled={deleteMutation.isPending}
                       data-testid={`button-delete-product-${product.id}`}
                     >
@@ -483,7 +483,7 @@ export default function AdminProducts() {
         ))
       ) : (
         <EmptyState className="py-8">
-          Aucun produit disponible.
+          No products available.
         </EmptyState>
       )}
 
@@ -503,7 +503,7 @@ export default function AdminProducts() {
       <Dialog open={!!selectedProduct} onOpenChange={(open) => { if (!open) setSelectedProduct(null); }}>
         <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Modifier — {selectedProduct?.name}</DialogTitle>
+            <DialogTitle>Edit — {selectedProduct?.name}</DialogTitle>
           </DialogHeader>
           <Form {...editForm}>
             <ProductFormFields
@@ -560,13 +560,13 @@ export default function AdminProducts() {
               {activityRows.map((row, index) => (
                 <div key={index} className="space-y-3 rounded-lg border p-3">
                   <div className="flex items-center justify-between">
-                    <p className="font-medium">Produit {index + 1}</p>
+                    <p className="font-medium">Product {index + 1}</p>
                     {activityRows.length > 1 && (
                       <Button
                         type="button"
                         size="icon"
                         variant="ghost"
-                        aria-label={`Supprimer le produit ${index + 1} du lot`}
+                        aria-label={`Remove product ${index + 1} from batch`}
                         onClick={() => setActivityRows((current) => current.filter((_, rowIndex) => rowIndex !== index))}
                       >
                         <Trash2 className="h-4 w-4" />
@@ -581,7 +581,7 @@ export default function AdminProducts() {
                       </strong>
                     </p>
                     <Input
-                      aria-label={`Prix du produit ${index + 1}`}
+                      aria-label={`Price of product ${index + 1}`}
                       type="number"
                       min="1"
                       step="1"
@@ -591,7 +591,7 @@ export default function AdminProducts() {
                       required
                     />
                     <Input
-                      aria-label={`Gain journalier du produit ${index + 1}`}
+                      aria-label={`Daily earnings of product ${index + 1}`}
                       type="number"
                       min="1"
                       step="1"
@@ -611,7 +611,7 @@ export default function AdminProducts() {
                       required
                     />
                     <Input
-                      aria-label={`Nombre maximum de places du produit ${index + 1}`}
+                      aria-label={`Maximum spots for product ${index + 1}`}
                       type="number"
                       min="1"
                       step="1"
@@ -643,7 +643,7 @@ export default function AdminProducts() {
             {activityRows.length < 50 && (
               <Button type="button" variant="outline" onClick={() => setActivityRows((current) => [...current, emptyActivityDraft()])}>
                 <Plus className="mr-2 h-4 w-4" />
-                Ajouter un produit au lot
+                Add product to batch
               </Button>
             )}
             {activityFormError && <p className="text-sm text-destructive" role="alert">{activityFormError}</p>}

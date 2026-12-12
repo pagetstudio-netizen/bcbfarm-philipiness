@@ -126,7 +126,7 @@ export default function AdminStaking() {
         <TabsList className="grid grid-cols-2 w-full">
           <TabsTrigger value="products">
             <Package className="w-4 h-4 mr-2" />
-            Produits Staking ({products.length})
+            Staking products ({products.length})
           </TabsTrigger>
           <TabsTrigger value="stakings">
             <Users className="w-4 h-4 mr-2" />
@@ -218,7 +218,7 @@ export default function AdminStaking() {
         <TabsContent value="stakings" className="space-y-4 mt-4">
           <div className="grid grid-cols-3 gap-2">
             <div className="bg-secondary rounded-xl p-3 text-center">
-              <p className="text-xs text-muted-foreground">En cours</p>
+              <p className="text-xs text-muted-foreground">In progress</p>
               <p className="font-bold text-primary">{stakings.filter(s => s.status === "active").length}</p>
             </div>
             <div className="bg-secondary rounded-xl p-3 text-center">
@@ -234,7 +234,7 @@ export default function AdminStaking() {
           {stakingsLoading ? (
             Array(3).fill(0).map((_, i) => <Skeleton key={i} className="h-24" />)
           ) : stakings.length === 0 ? (
-            <EmptyState className="py-8">Aucun achat staking</EmptyState>
+            <EmptyState className="py-8">No staking purchases</EmptyState>
           ) : (
             <div className="space-y-2">
               {stakings.map(s => (
@@ -279,14 +279,14 @@ export default function AdminStaking() {
           <div className="space-y-6">
             {forms.map((form, i) => (
               <div key={i} className={`space-y-3 ${forms.length > 1 ? "border border-border rounded-xl p-4" : ""}`}>
-                {forms.length > 1 && <p className="font-semibold text-sm text-primary">Produit {i + 1}</p>}
+                {forms.length > 1 && <p className="font-semibold text-sm text-primary">Product {i + 1}</p>}
                 <div>
-                  <label className="text-sm font-medium">Nom du produit</label>
+                  <label className="text-sm font-medium">Product name</label>
                   <Input value={form.name} onChange={e => updateForm(i, "name", e.target.value)}
-                    placeholder="Ex: Staking Gold 30 jours" className="mt-1" data-testid={`input-name-${i}`} />
+                    placeholder="Example: 30-day Gold staking" className="mt-1" data-testid={`input-name-${i}`} />
                 </div>
                 <div>
-                  <label className="text-sm font-medium">Description <span className="text-muted-foreground font-normal">(optionnel)</span></label>
+                  <label className="text-sm font-medium">Description <span className="text-muted-foreground font-normal">(optional)</span></label>
                   <Input value={form.description} onChange={e => updateForm(i, "description", e.target.value)}
                     placeholder="Product description" className="mt-1" />
                 </div>
@@ -297,7 +297,7 @@ export default function AdminStaking() {
                       placeholder="5000" className="mt-1" data-testid={`input-price-${i}`} />
                   </div>
                   <div>
-                    <label className="text-sm font-medium">Retour (F)</label>
+                    <label className="text-sm font-medium">Return (PHP)</label>
                     <Input type="number" value={form.returnAmount} onChange={e => updateForm(i, "returnAmount", e.target.value)}
                       placeholder="7000" className="mt-1" data-testid={`input-return-${i}`} />
                   </div>
@@ -323,7 +323,7 @@ export default function AdminStaking() {
               </div>
             ))}
             <div className="flex gap-2 pt-2">
-              <Button variant="outline" className="flex-1" onClick={closeForm}>Annuler</Button>
+              <Button variant="outline" className="flex-1" onClick={closeForm}>Cancel</Button>
               <Button className="flex-1" onClick={() => saveMutation.mutate()}
                 disabled={saveMutation.isPending || forms.some(f => !f.name || !f.price || !f.returnAmount || !f.lockDays)}
                 data-testid="button-save-staking">

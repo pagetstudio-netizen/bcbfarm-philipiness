@@ -40,7 +40,7 @@ export default function TransactionHistoryModal({ open, onClose }: TransactionHi
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "pending":
-        return <Badge variant="secondary" className="text-xs"><Clock className="w-3 h-3 mr-1" /> En attente</Badge>;
+        return <Badge variant="secondary" className="text-xs"><Clock className="w-3 h-3 mr-1" /> Pending</Badge>;
       case "approved":
         return <Badge className="text-xs bg-green-500"><Check className="w-3 h-3 mr-1" /> Approved</Badge>;
       case "rejected":
@@ -64,14 +64,14 @@ export default function TransactionHistoryModal({ open, onClose }: TransactionHi
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="max-w-md max-h-[90vh] overflow-hidden flex flex-col">
         <DialogHeader>
-          <DialogTitle>Historique des transactions</DialogTitle>
+          <DialogTitle>Transaction history</DialogTitle>
         </DialogHeader>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col overflow-hidden">
           <TabsList className="grid grid-cols-3">
             <TabsTrigger value="deposits">Deposits</TabsTrigger>
-            <TabsTrigger value="withdrawals">Retraits</TabsTrigger>
-            <TabsTrigger value="earnings">Revenus</TabsTrigger>
+            <TabsTrigger value="withdrawals">Withdrawals</TabsTrigger>
+            <TabsTrigger value="earnings">Earnings</TabsTrigger>
           </TabsList>
 
           <div className="flex-1 overflow-y-auto mt-4">
@@ -136,7 +136,7 @@ export default function TransactionHistoryModal({ open, onClose }: TransactionHi
                 ))
               ) : (
                  <EmptyState className="text-center py-8">
-                  <p className="text-muted-foreground">Aucun retrait</p>
+                  <p className="text-muted-foreground">No withdrawals</p>
                  </EmptyState>
               )}
             </TabsContent>
@@ -167,7 +167,7 @@ export default function TransactionHistoryModal({ open, onClose }: TransactionHi
                 ))
               ) : (
                  <EmptyState className="text-center py-8">
-                  <p className="text-muted-foreground">Aucun revenu</p>
+                  <p className="text-muted-foreground">No earnings</p>
                  </EmptyState>
               )}
             </TabsContent>

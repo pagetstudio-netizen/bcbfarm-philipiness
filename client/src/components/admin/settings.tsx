@@ -4,7 +4,6 @@ import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import EmptyState from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -15,10 +14,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Loader2, Save, Link, Clock, Users, Zap, CalendarDays, Coins } from "lucide-react";
+import { Loader2, Save, Link, Clock, Users, Zap } from "lucide-react";
 import AdminAuditLog from "./audit-log";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { getWeeklyTeamBonusWeekday, type WeeklyTeamBonusDay } from "@shared/weekly-team-bonus";
 import {
   DEFAULT_HOME_POPUP_BUTTON_LABEL,
   DEFAULT_HOME_POPUP_IMAGE_PATH,
@@ -38,17 +35,22 @@ const INPAY_COUNTRIES = [
 const DRIMPAY_COUNTRIES = [
   { code: "PH", name: "Philippines" },
 ] as const;
-const DEPOSIT_BONUS_DAYS = [
-  { value: "monday", label: "Monday" },
-  { value: "tuesday", label: "Tuesday" },
-  { value: "wednesday", label: "Wednesday" },
-  { value: "thursday", label: "Thursday" },
-  { value: "friday", label: "Friday" },
-  { value: "saturday", label: "Saturday" },
-  { value: "sunday", label: "Sunday" },
-] as const;
-
 const MAX_HOME_POPUP_IMAGE_BYTES = 2 * 1024 * 1024;
+const PROVIDER_MANAGEMENT_CARDS_VISIBLE = false;
+const HIDDEN_PROVIDER_SETTING_KEYS = [
+  "sendavapayEnabled", "sendavapayChannelName", "sendavapayWebhookSecret",
+  "westpayEnabled", "westpayChannelName", "westpayCountries", "westpayWebhookSecret",
+  "ppayprosPayinEnabled", "ppayprosPayinCountries", "ppayprosPayinCiConfirmed",
+  "ppayprosPayoutEnabled", "ppayprosPayoutTgConfirmed", "ppayprosPayoutCiConfirmed",
+  "ashtechEnabled", "ashtechChannelName", "ashtechCountries",
+  "drimpayPayinEnabled", "drimpayPayoutEnabled", "drimpayPayinCountries", "drimpayPayoutCountries",
+  "clapayPayinEnabled", "clapayPayinCountries", "clapayPayoutEnabled", "clapayPayoutCountries",
+  "inpayEnabled", "inpayChannelName", "inpayCountries",
+  "inpayMerchantId_SN", "inpayMerchantId_ML", "inpayMerchantId_CI", "inpayMerchantId_BF",
+  "inpayMerchantId_TG", "inpayMerchantId_BJ", "inpayMerchantId_GH", "inpayMerchantId_CM",
+  "inpayMerchantId_CG", "inpayMerchantId_KE", "inpayMerchantId_TZ", "inpayMerchantId_UG",
+  "inpayMerchantId_ZA", "inpayMerchantId_PH",
+] as const;
 
 function readImageAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -95,17 +97,6 @@ const settingsSchema = z.object({
   level1Commission: z.string().min(1, "Commission required"),
   level2Commission: z.string().min(1, "Commission required"),
   level3Commission: z.string().min(1, "Commission required"),
-  depositBonusEnabled: z.boolean(),
-  depositBonusDay: z.enum(["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]),
-  depositBonusPercent: z.string().refine((value) => {
-    const percent = Number(value);
-    return Number.isFinite(percent) && percent >= 0.01 && percent <= 100;
-  }, "Choisissez un pourcentage compris entre 0,01 % et 100 %"),
-  teamBonusDay: z.enum(["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]),
-  teamBonusPercent: z.string().refine((value) => {
-    const percent = Number(value);
-    return Number.isFinite(percent) && percent >= 0.01 && percent <= 100;
-  }, "Choisissez un pourcentage compris entre 0,01 % et 100 %"),
   sendavapayEnabled: z.boolean(),
   sendavapayChannelName: z.string().min(1, "Name required"),
   sendavapayWebhookSecret: z.string(),
@@ -163,26 +154,8 @@ interface AdminSettingsProps {
   isSuperAdmin: boolean;
 }
 
-interface TeamBonusPreview {
-  periodStart: string;
-  periodEnd: string;
-  day: WeeklyTeamBonusDay;
-  percent: number;
-  recipientCount: number;
-  totalInvestment: number;
-  totalBonus: number;
-  snapshotHash: string;
-  recipients: Array<{
-    userId: number;
-    fullName: string;
-    investmentAmount: number;
-    bonusAmount: number;
-  }>;
-}
-
 export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
   const { toast } = useToast();
-  const [teamBonusPreview, setTeamBonusPreview] = useState<TeamBonusPreview | null>(null);
 
   const { data: settings, isLoading } = useQuery<Record<string, string>>({
     queryKey: ["/api/admin/settings"],
@@ -223,11 +196,6 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
       level1Commission: "15",
       level2Commission: "2",
       level3Commission: "1",
-      depositBonusEnabled: false,
-      depositBonusDay: "monday",
-      depositBonusPercent: "5",
-      teamBonusDay: "tuesday",
-      teamBonusPercent: "5",
       sendavapayEnabled: false,
       sendavapayChannelName: "SendavaPay",
       sendavapayWebhookSecret: "",
@@ -294,11 +262,6 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
         level1Commission: settings.level1Commission || "15",
         level2Commission: settings.level2Commission || "2",
         level3Commission: settings.level3Commission || "1",
-        depositBonusEnabled: settings.depositBonusEnabled === "true",
-        depositBonusDay: (settings.depositBonusDay || "monday") as SettingsForm["depositBonusDay"],
-        depositBonusPercent: settings.depositBonusPercent || "5",
-        teamBonusDay: (settings.teamBonusDay || "tuesday") as SettingsForm["teamBonusDay"],
-        teamBonusPercent: settings.teamBonusPercent || "5",
         westpayEnabled: settings.westpayEnabled === "true",
         westpayChannelName: settings.westpayChannelName || "WestPay",
         westpayCountries: settings.westpayCountries || "",
@@ -344,7 +307,6 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
         groupEnabled: String(data.groupEnabled),
         disableSundayWithdrawals: String(data.disableSundayWithdrawals),
         disableAllWithdrawals: String(data.disableAllWithdrawals),
-        depositBonusEnabled: String(data.depositBonusEnabled),
         sendavapayEnabled: String(data.sendavapayEnabled),
         westpayEnabled: String(data.westpayEnabled),
         ppayprosPayinEnabled: String(data.ppayprosPayinEnabled),
@@ -360,16 +322,14 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
         clapayPayoutEnabled: String(data.clapayPayoutEnabled),
         inpayEnabled: String(data.inpayEnabled),
       };
+      for (const key of HIDDEN_PROVIDER_SETTING_KEYS) {
+        delete serialized[key];
+      }
       if (!isSuperAdmin) {
         delete serialized.disableAllWithdrawals;
         delete serialized.withdrawalBlockReason;
         delete serialized.popupMessage;
         delete serialized.popupImage;
-        delete serialized.depositBonusEnabled;
-        delete serialized.depositBonusDay;
-        delete serialized.depositBonusPercent;
-        delete serialized.teamBonusDay;
-        delete serialized.teamBonusPercent;
       }
       const response = await apiRequest("POST", "/api/admin/settings", serialized);
       if (!response.ok) {
@@ -390,77 +350,6 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
       toast({ title: "Error", description: error.message, variant: "destructive" });
     },
   });
-
-  const previewTeamBonusMutation = useMutation({
-    mutationFn: async ({ day, percent }: { day: WeeklyTeamBonusDay; percent: string }) => {
-      const saveResponse = await apiRequest("POST", "/api/admin/settings", {
-        teamBonusDay: day,
-        teamBonusPercent: percent,
-      });
-      if (!saveResponse.ok) {
-        const result = await saveResponse.json();
-        throw new Error(result.message || "Could not save bonus settings.");
-      }
-      const response = await apiRequest("POST", "/api/admin/team-bonus/preview", {});
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.message || "Could not prepare the bonus preview.");
-      return result as TeamBonusPreview;
-    },
-    onSuccess: (preview) => {
-      setTeamBonusPreview(preview);
-    },
-    onError: (error: Error) => {
-      toast({ title: "Preview unavailable", description: error.message, variant: "destructive" });
-    },
-  });
-
-  const confirmTeamBonusMutation = useMutation({
-    mutationFn: async (preview: TeamBonusPreview) => {
-      const response = await apiRequest("POST", "/api/admin/team-bonus/confirm", {
-        periodStart: preview.periodStart,
-        periodEnd: preview.periodEnd,
-        snapshotHash: preview.snapshotHash,
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.message || "The bonus payout failed.");
-      return result as { recipientCount: number; totalBonus: number };
-    },
-    onSuccess: (result) => {
-      setTeamBonusPreview(null);
-      queryClient.invalidateQueries({ queryKey: ["/api/admin/settings"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/admin/stats"] });
-      toast({
-        title: "Bonus paid",
-        description: `${result.recipientCount} referrer(s) received PHP ${Number(result.totalBonus).toLocaleString("en-PH")} in total.`,
-      });
-    },
-    onError: (error: Error) => {
-      setTeamBonusPreview(null);
-      toast({ title: "Versement impossible", description: error.message, variant: "destructive" });
-    },
-  });
-
-  const previewTeamBonus = async () => {
-    const valid = await form.trigger(["teamBonusDay", "teamBonusPercent"]);
-    if (!valid) return;
-    previewTeamBonusMutation.mutate({
-      day: form.getValues("teamBonusDay"),
-      percent: form.getValues("teamBonusPercent"),
-    });
-  };
-
-  const currentTeamBonusDay = getWeeklyTeamBonusWeekday(new Date());
-  const getTeamBonusDayLabel = (day: WeeklyTeamBonusDay) =>
-    DEPOSIT_BONUS_DAYS.find(({ value }) => value === day)?.label || day;
-  const formatBonusMoney = (amount: number) => `PHP ${Number(amount).toLocaleString("en-PH", {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
-  })}`;
-  const formatBonusDate = (date: string) => new Intl.DateTimeFormat("en-PH", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: "Asia/Manila",
-  }).format(new Date(date));
 
   const [inpayBalances, setInpayBalances] = useState<Record<string, string>>({});
   const [drimpayBalances, setDrimpayBalances] = useState<Record<string, string>>({});
@@ -770,7 +659,7 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
                           } catch (error) {
                             input.value = "";
                             toast({
-                              title: "Import impossible",
+                              title: "Import failed",
                               description: error instanceof Error ? error.message : "Could not read this image.",
                               variant: "destructive",
                             });
@@ -958,124 +847,6 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
           </CardContent>
         </Card>
 
-        {isSuperAdmin && (
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base flex items-center gap-2">
-                <CalendarDays className="w-5 h-5 text-primary" />
-                Deposit bonus
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <FormField control={form.control} name="depositBonusEnabled" render={({ field }) => (
-                <FormItem className="flex items-center justify-between rounded-xl border p-3">
-                  <div className="space-y-1">
-                    <FormLabel>Enable deposit bonus</FormLabel>
-                    <FormDescription>
-                      The bonus is credited once after the deposit is approved.
-                    </FormDescription>
-                  </div>
-                  <FormControl>
-                    <Switch checked={field.value} onCheckedChange={field.onChange} />
-                  </FormControl>
-                </FormItem>
-              )} />
-              <div className="grid gap-4 sm:grid-cols-2">
-                <FormField control={form.control} name="depositBonusDay" render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Day of the week</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger><SelectValue placeholder="Select a day" /></SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {DEPOSIT_BONUS_DAYS.map(({ value, label }) => (
-                          <SelectItem key={value} value={value}>{label}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )} />
-                <FormField control={form.control} name="depositBonusPercent" render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Bonus percentage</FormLabel>
-                    <FormControl>
-                      <div className="relative">
-                        <Input {...field} type="number" min="0.01" max="100" step="0.01" />
-                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">%</span>
-                      </div>
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )} />
-              </div>
-              <p className="text-xs text-muted-foreground">
-                The day is based on the deposit date and the account country's local time.
-                The bonus is calculated from the approved deposit amount.
-              </p>
-            </CardContent>
-          </Card>
-        )}
-
-        {isSuperAdmin && (
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base flex items-center gap-2">
-                <Coins className="w-5 h-5 text-primary" />
-                Weekly team bonus
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <FormField control={form.control} name="teamBonusDay" render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Scheduled payout day</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger><SelectValue placeholder="Select a day" /></SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {DEPOSIT_BONUS_DAYS.map(({ value, label }) => (
-                          <SelectItem key={value} value={value}>{label}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )} />
-                <FormField control={form.control} name="teamBonusPercent" render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Team bonus percentage</FormLabel>
-                    <FormControl>
-                      <div className="relative">
-                        <Input {...field} type="number" min="0.01" max="100" step="0.01" />
-                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">%</span>
-                      </div>
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )} />
-              </div>
-              <div className="rounded-xl border bg-muted/30 p-3 text-xs text-muted-foreground space-y-1">
-                <p>The super administrator can preview the bonus at any time and trigger the payout from this panel.</p>
-                <p>The bonus can only be paid on the selected day, Philippines time. It is based on paid purchases across all products by direct referrals since the previous payout.</p>
-                <p>Before the first payout, the preview covers the previous 7 days. Later periods start from the last payout date. A confirmed period cannot be paid twice.</p>
-              </div>
-              <Button
-                type="button"
-                onClick={previewTeamBonus}
-                disabled={previewTeamBonusMutation.isPending || confirmTeamBonusMutation.isPending}
-                className="w-full sm:w-auto"
-              >
-                {previewTeamBonusMutation.isPending
-                  ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Loading preview…</>
-                  : "Preview payout"}
-              </Button>
-            </CardContent>
-          </Card>
-        )}
-
         {/* ── Commissions ── */}
         <Card>
           <CardHeader className="pb-2">
@@ -1111,6 +882,9 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
           </CardContent>
         </Card>
 
+        {PROVIDER_MANAGEMENT_CARDS_VISIBLE && (
+        <div className="space-y-4">
+        {/* Provider integrations remain server-side; their management cards are hidden. */}
         {/* ── WestPay ── */}
         <Card>
           <CardHeader className="pb-2">
@@ -1159,7 +933,7 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
             )} />
             <div className="rounded-xl bg-orange-50 border border-orange-100 p-3 text-xs text-orange-700 space-y-1">
               <p className="font-semibold">Environment variables to set on the server:</p>
-              <p>• <code className="bg-orange-100 px-1 rounded">WESTPAY_MERCHANT_SLUG</code> — votre identifiant marchand WestPay</p>
+              <p>• <code className="bg-orange-100 px-1 rounded">WESTPAY_MERCHANT_SLUG</code> — your WestPay merchant ID</p>
               <p>• Configure country-specific API keys in server secrets.</p>
               <p>• Set this webhook URL in your WestPay account: <code className="bg-orange-100 px-1 rounded">/api/webhooks/westpay</code></p>
               <p className="font-semibold text-red-600 mt-1">⚠ Never enter API keys in a form or store them in the database.</p>
@@ -1516,6 +1290,8 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
             </div>
           </CardContent>
         </Card>
+        </div>
+        )}
 
         <Button type="submit" className="w-full" disabled={updateMutation.isPending}>
           {updateMutation.isPending ? (
@@ -1529,91 +1305,6 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
         </Button>
           </form>
         </Form>
-        <Dialog
-          open={Boolean(teamBonusPreview)}
-          onOpenChange={(open) => {
-            if (!open && !confirmTeamBonusMutation.isPending) setTeamBonusPreview(null);
-          }}
-        >
-          <DialogContent className="max-w-2xl">
-            <DialogHeader>
-              <DialogTitle>Weekly bonus preview</DialogTitle>
-              <DialogDescription>
-                Review the recipients and amounts before the super administrator triggers payment.
-              </DialogDescription>
-            </DialogHeader>
-            {teamBonusPreview && (
-              <>
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <div className="rounded-lg border p-3">
-                    <p className="text-xs text-muted-foreground">Comptes parrains</p>
-                    <p className="text-lg font-semibold">{teamBonusPreview.recipientCount}</p>
-                  </div>
-                  <div className="rounded-lg border p-3">
-                    <p className="text-xs text-muted-foreground">Qualifying investment</p>
-                    <p className="text-lg font-semibold">{formatBonusMoney(teamBonusPreview.totalInvestment)}</p>
-                  </div>
-                  <div className="rounded-lg border p-3">
-                    <p className="text-xs text-muted-foreground">Total to credit ({teamBonusPreview.percent}%)</p>
-                    <p className="text-lg font-semibold text-primary">{formatBonusMoney(teamBonusPreview.totalBonus)}</p>
-                  </div>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Period: {formatBonusDate(teamBonusPreview.periodStart)} – {formatBonusDate(teamBonusPreview.periodEnd)}
-                </p>
-                <div className="max-h-56 overflow-y-auto rounded-lg border">
-                  {teamBonusPreview.recipients.length === 0 ? (
-                    <EmptyState size="compact" className="p-3 text-sm text-muted-foreground">
-                      No sponsors qualify for a bonus in this period.
-                    </EmptyState>
-                  ) : (
-                    <div className="divide-y">
-                      {teamBonusPreview.recipients.map((recipient) => (
-                        <div key={recipient.userId} className="flex items-center justify-between gap-3 p-3 text-sm">
-                          <div className="min-w-0">
-                            <p className="truncate font-medium">{recipient.fullName}</p>
-                            <p className="text-xs text-muted-foreground">
-                              Achats directs : {formatBonusMoney(recipient.investmentAmount)}
-                            </p>
-                          </div>
-                          <p className="shrink-0 font-semibold">{formatBonusMoney(recipient.bonusAmount)}</p>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-                {teamBonusPreview.day !== currentTeamBonusDay && (
-                  <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
-                    The preview is available, but payment can only be confirmed on the selected day ({getTeamBonusDayLabel(teamBonusPreview.day)}) in Philippines time.
-                  </p>
-                )}
-                <DialogFooter>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setTeamBonusPreview(null)}
-                    disabled={confirmTeamBonusMutation.isPending}
-                  >
-                    Annuler
-                  </Button>
-                  <Button
-                    type="button"
-                    onClick={() => confirmTeamBonusMutation.mutate(teamBonusPreview)}
-                    disabled={
-                      teamBonusPreview.day !== currentTeamBonusDay ||
-                      teamBonusPreview.recipientCount === 0 ||
-                      confirmTeamBonusMutation.isPending
-                    }
-                  >
-                    {confirmTeamBonusMutation.isPending
-                      ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Versement en cours…</>
-                      : "Confirmer le versement"}
-                  </Button>
-                </DialogFooter>
-              </>
-            )}
-          </DialogContent>
-        </Dialog>
       </TabsContent>
       {isSuperAdmin && (
         <TabsContent value="audit-log">

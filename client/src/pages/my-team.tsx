@@ -64,7 +64,7 @@ function LevelCard({ level, count, commission }: LevelCardProps) {
           <strong data-testid={`team-level-${level}-commission`}>
             {formatMoney(commission)}
           </strong>
-          <span>Revenu de commission</span>
+          <span>Commission earnings</span>
         </div>
       </div>
 
@@ -135,7 +135,7 @@ export default function MyTeamPage() {
           data-testid="button-back-account-team"
         >
           <ChevronLeft aria-hidden="true" />
-          <span>Retour</span>
+          <span>Back</span>
         </button>
         <h1>My team</h1>
       </header>
@@ -153,7 +153,7 @@ export default function MyTeamPage() {
             <strong data-testid="team-total-commission">
               {isLoading ? "—" : formatMoney(totalCommission)}
             </strong>
-            <span>Revenu total</span>
+            <span>Total earnings</span>
           </div>
           <ChevronDown className="account-team-summary-down" aria-hidden="true" />
         </section>

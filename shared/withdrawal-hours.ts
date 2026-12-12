@@ -40,8 +40,8 @@ export function isWithinWithdrawalHours(
   endHourValue: string | number | null | undefined,
   timeZone: string | null | undefined,
 ): boolean {
-  const startHour = parseHour(startHourValue, "d’ouverture");
-  const endHour = parseHour(endHourValue, "de fermeture");
+  const startHour = parseHour(startHourValue, "opening");
+  const endHour = parseHour(endHourValue, "closing");
   if (startHour >= 24 || endHour <= startHour || !timeZone?.trim()) {
     throw new Error("The withdrawal hours are invalid.");
   }

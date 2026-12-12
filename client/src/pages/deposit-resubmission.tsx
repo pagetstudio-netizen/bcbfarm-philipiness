@@ -72,7 +72,7 @@ async function imageFileToDataUrl(file: File) {
       }
       resolve(reader.result);
     };
-    reader.onerror = () => reject(new Error("Impossible de lire cette capture."));
+    reader.onerror = () => reject(new Error("Could not read this image."));
     reader.readAsDataURL(file);
   });
 }
@@ -129,7 +129,7 @@ export default function DepositResubmissionPage() {
       );
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
-        throw new Error(data.message || "Impossible d’envoyer le justificatif.");
+        throw new Error(data.message || "Could not submit the receipt.");
       }
       return response.json() as Promise<SubmissionResponse>;
     },
@@ -150,7 +150,7 @@ export default function DepositResubmissionPage() {
       navigate("/deposit-history");
     },
     onError: (error: Error) => toast({
-      title: "Envoi impossible",
+        title: "Submission failed",
       description: error.message,
       variant: "destructive",
     }),
@@ -167,7 +167,7 @@ export default function DepositResubmissionPage() {
       input.value = "";
       toast({
         title: "Screenshot not added",
-        description: error instanceof Error ? error.message : "Impossible de lire cette capture.",
+        description: error instanceof Error ? error.message : "Could not read this image.",
         variant: "destructive",
       });
     } finally {
@@ -201,9 +201,9 @@ export default function DepositResubmissionPage() {
       <header className="deposit-resubmission-header">
         <Link href="/deposit-history" className="deposit-resubmission-back" aria-label="Back to deposit history">
           <ChevronLeft aria-hidden="true" />
-          <span>Retour</span>
+          <span>Back</span>
         </Link>
-        <h1>Ajouter un justificatif</h1>
+        <h1>Add payment proof</h1>
         <span className="deposit-resubmission-header-spacer" aria-hidden="true" />
       </header>
 
@@ -240,7 +240,7 @@ export default function DepositResubmissionPage() {
               </div>
               <div className="deposit-resubmission-summary-rows">
                 <div>
-                  <span>Montant</span>
+                  <span>Amount</span>
                   <strong className="deposit-resubmission-amount">{formatMoney(deposit.amount, currency)}</strong>
                 </div>
                 <div>
@@ -291,7 +291,7 @@ export default function DepositResubmissionPage() {
                     {isReadingImage
                       ? <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                       : <ImagePlus className="mr-2 h-4 w-4" />}
-                    Choisir une capture
+                    Choose a screenshot
                   </Button>
                   <span>PNG, JPEG ou WebP · 3 Mo maximum</span>
                   {screenshot && (
@@ -315,7 +315,7 @@ export default function DepositResubmissionPage() {
                 data-testid="button-submit-deposit-resubmission"
               >
                 {submitMutation.isPending && <Loader2 className="mr-2 h-5 w-5 animate-spin" />}
-                Confirmer la soumission
+                Submit proof
               </Button>
             </form>
           </>

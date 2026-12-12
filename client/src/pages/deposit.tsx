@@ -349,9 +349,9 @@ export default function DepositPage() {
       });
     } catch {
       toast({
-        title: "Copie impossible",
+        title: "Copy failed",
         description: number.paymentLink
-          ? "Impossible de copier le lien. Ouvrez-le pour effectuer le paiement."
+          ? "Could not copy the link. Open it to complete the payment."
           : `Could not copy the number ${number.phone}. Copy it manually.`,
         variant: "destructive",
       });
@@ -369,7 +369,7 @@ export default function DepositPage() {
         country,
         paymentNumberId: selectedNumber.id,
         channelName: selectedNumber.paymentLink
-          ? `${selectedNumber.operatorName} - Lien de paiement`
+          ? `${selectedNumber.operatorName} - Payment link`
           : `${selectedNumber.operatorName} - ${selectedNumber.phone}`,
         paymentMessage: paymentMessage || null,
         reference: reference || null,
@@ -531,7 +531,7 @@ export default function DepositPage() {
         window.location.href = data.inpayUrl;
       }
     },
-    onError: (e: any) => toast({ title: `Erreur ${inpayChannelName}`, description: e.message, variant: "destructive" }),
+    onError: (e: any) => toast({ title: `${inpayChannelName} error`, description: e.message, variant: "destructive" }),
   });
 
   const ashtechCollectMutation = useMutation({
@@ -575,7 +575,7 @@ export default function DepositPage() {
         setStep("ashtech-otp");
         return;
       }
-      toast({ title: `Erreur ${ashtechChannelName}`, description: e.message, variant: "destructive" });
+      toast({ title: `${ashtechChannelName} error`, description: e.message, variant: "destructive" });
     },
   });
 
@@ -643,7 +643,7 @@ export default function DepositPage() {
   // SendavaPay: retry failed payment
   const svRetryMutation = useMutation({
     mutationFn: async () => {
-      if (!svPaymentToken) throw new Error("Token de paiement manquant");
+      if (!svPaymentToken) throw new Error("Payment token is missing");
       const res = await apiRequest("POST", "/api/sendavapay/retry", {
         paymentToken: svPaymentToken,
         depositId: svDepositId,
@@ -690,7 +690,7 @@ export default function DepositPage() {
   const handleAmountNext = () => {
     if (!amount || Number(amount) < MIN_DEPOSIT) {
       toast({
-        title: "Montant invalide",
+        title: "Invalid amount",
         description: `The minimum deposit is ${MIN_DEPOSIT.toLocaleString("en-PH")} ${currency}.`,
         variant: "destructive",
       });
@@ -701,7 +701,7 @@ export default function DepositPage() {
       (!Number.isInteger(Number(amount)) || Number(amount) % 5 !== 0)
     ) {
       toast({
-        title: "Montant InPay invalide",
+        title: "Invalid InPay amount",
         description: "Enter a whole amount, for example 300, 305, or 310 PHP.",
         variant: "destructive",
       });
@@ -709,7 +709,7 @@ export default function DepositPage() {
     }
     if (ppayprosAvailable && !Number.isInteger(Number(amount))) {
       toast({
-        title: "Montant invalide",
+        title: "Invalid amount",
         description: "Enter a whole amount in PHP for this payment.",
         variant: "destructive",
       });
@@ -798,7 +798,7 @@ export default function DepositPage() {
           <path d="M10.6 10.6l5 5" />
         </g>
       </svg>
-      <span className="sr-only">Chargement…</span>
+      <span className="sr-only">Loading…</span>
     </div>
   );
 
@@ -2114,12 +2114,12 @@ export default function DepositPage() {
             data-testid="button-back-deposit"
           >
             <ChevronLeft className="h-6 w-6" aria-hidden="true" />
-            <span className="recharge-back-label">Retour</span>
+            <span className="recharge-back-label">Back</span>
           </button>
-          <h1 className="recharge-page-title">Paiement</h1>
+          <h1 className="recharge-page-title">Payment</h1>
         </header>
-        <section className="balance-card" aria-label="Solde actuel">
-          <span className="balance-label">Solde actuel</span>
+        <section className="balance-card" aria-label="Current balance">
+          <span className="balance-label">Current balance</span>
           <strong className="balance-value">
             {Number.parseFloat(user.balance || "0").toLocaleString("en-PH", {
               minimumFractionDigits: 2,
@@ -2128,9 +2128,9 @@ export default function DepositPage() {
           </strong>
         </section>
 
-        <section className="amount-panel" aria-label="Montant de recharge">
+        <section className="amount-panel" aria-label="Deposit amount">
           <div className="amount-heading">
-            <span>Montant de la recharge</span>
+            <span>Deposit amount</span>
             <span className="amount-heading-balance">Actifs totaux</span>
           </div>
           <label className="amount-input">
@@ -2140,8 +2140,8 @@ export default function DepositPage() {
               inputMode="numeric"
               value={amount}
               onChange={(event) => setAmount(event.target.value ? Number(event.target.value) : "")}
-              placeholder="Saisir un autre montant"
-              aria-label="Montant de recharge"
+              placeholder="Enter another amount"
+              aria-label="Deposit amount"
             />
           </label>
 
@@ -2159,7 +2159,7 @@ export default function DepositPage() {
             ))}
           </div>
 
-          <section className="country-panel" aria-label="Pays du paiement">
+          <section className="country-panel" aria-label="Payment country">
             <button
               ref={countryPickerTriggerRef}
               type="button"
@@ -2172,7 +2172,7 @@ export default function DepositPage() {
             >
               <Globe2 aria-hidden="true" className="country-select-icon" />
               <span className="country-select-copy">
-                <span className="country-label">Pays du paiement :</span>
+                <span className="country-label">Payment country:</span>
                 <span className="country-selected-value">
                   {selectedDepositCountry
                     ? `${selectedDepositCountry.name} · ${selectedDepositCountry.currency}`
@@ -2190,16 +2190,16 @@ export default function DepositPage() {
             disabled={!depositCountry || inpayInitiateMutation.isPending || wpInitiateMutation.isPending || ppayprosInitiateMutation.isPending}
           >
             {(inpayInitiateMutation.isPending || wpInitiateMutation.isPending || ppayprosInitiateMutation.isPending)
-              ? <><Loader2 aria-hidden="true" className="continue-loader" /> Chargement…</>
+              ? <><Loader2 aria-hidden="true" className="continue-loader" /> Loading…</>
               : "Deposit now"}
           </button>
 
-          <section className="instructions" aria-label="Instructions de recharge">
+          <section className="instructions" aria-label="Deposit instructions">
             <p className="instruction"><span className="instruction-number">1.</span> Minimum deposit: <strong>{MIN_DEPOSIT.toLocaleString("en-PH")} {currency}</strong>.</p>
             <p className="instruction"><span className="instruction-number">2.</span> Deposits are available 24/7. You can submit a deposit request at any time.</p>
             <p className="instruction"><span className="instruction-number">3.</span> Before paying, check the latest recipient account details shown on the platform.</p>
             <p className="instruction"><span className="instruction-number">4.</span> After payment, processing usually takes <strong>10–30 minutes</strong>.</p>
-            <p className="instruction"><span className="instruction-number">5.</span> Effectuez vos rechargements et transactions uniquement via l’application officielle de la plateforme.</p>
+            <p className="instruction"><span className="instruction-number">5.</span> Make deposits and transactions only through the platform’s official app.</p>
           </section>
         </section>
       </div>
@@ -2231,7 +2231,7 @@ export default function DepositPage() {
             </header>
             <div className="deposit-country-list" aria-label="Available countries">
               {countriesLoading ? (
-                <p className="deposit-country-empty" role="status">Chargement des pays…</p>
+                <p className="deposit-country-empty" role="status">Loading countries…</p>
               ) : activeDepositCountries.length ? (
                 activeDepositCountries
                   .slice()
@@ -2285,24 +2285,24 @@ export default function DepositPage() {
     <div className="min-h-screen bg-white">
       <header className="flex items-center justify-between border-b border-gray-100 bg-white px-4 py-4">
         <button className="flex items-center gap-1 text-gray-800" onClick={() => setStep("amount")}>
-          <ChevronLeft className="h-5 w-5" /><span className="font-semibold text-base">Choisir le pays</span>
+          <ChevronLeft className="h-5 w-5" /><span className="font-semibold text-base">Choose a country</span>
         </button>
-        <Link href="/history"><button className="rounded-full border border-[#00CC2C] px-3 py-1.5 text-xs font-semibold text-[#00CC2C]">Historique</button></Link>
+        <Link href="/history"><button className="rounded-full border border-[#00CC2C] px-3 py-1.5 text-xs font-semibold text-[#00CC2C]">History</button></Link>
       </header>
       <div className="mx-4 mt-4 flex items-center justify-between rounded-xl border border-orange-100 bg-orange-50 p-4">
         <div><p className="text-xs text-gray-500">Deposit amount</p><p className="text-xl font-bold text-[#00CC2C]">{Number(amount).toLocaleString("en-PH")} PHP</p></div>
-        <button onClick={() => setStep("amount")} className="text-xs text-[#00CC2C] underline">Modifier</button>
+        <button onClick={() => setStep("amount")} className="text-xs text-[#00CC2C] underline">Edit</button>
       </div>
       <div className="p-4">
         <div className="rounded-2xl border-2 border-[#00CC2C] bg-green-50 p-4">
-          <p className="mb-2 text-sm font-bold text-gray-900">Pays du paiement</p>
+          <p className="mb-2 text-sm font-bold text-gray-900">Payment country</p>
           <select value={depositCountry} onChange={e => setDepositCountry(e.target.value)} className="w-full appearance-none rounded-xl border border-gray-300 bg-white px-4 py-4 text-sm text-gray-700 outline-none">
             <option value="">Select a country</option>
             {activeDepositCountries.map(c => <option key={c.code} value={c.code}>{c.name} ({c.currency})</option>)}
           </select>
           <p className="mt-2 text-xs text-gray-500">Only countries enabled by an administrator are shown.</p>
         </div>
-        <button onClick={openRobotPay} disabled={!depositCountry} className="mt-5 w-full rounded-xl bg-[#00CC2C] py-3 font-semibold text-white disabled:opacity-50">Recharger maintenant</button>
+        <button onClick={openRobotPay} disabled={!depositCountry} className="mt-5 w-full rounded-xl bg-[#00CC2C] py-3 font-semibold text-white disabled:opacity-50">Deposit now</button>
       </div>
     </div>
   );
@@ -2313,7 +2313,7 @@ export default function DepositPage() {
       <header className="flex items-center justify-between px-4 py-4 bg-white border-b border-gray-100">
         <button className="flex items-center gap-1 text-gray-800" onClick={() => setStep("select")}>
           <ChevronLeft className="w-5 h-5" />
-          <span className="font-semibold text-base">Confirmer le paiement</span>
+          <span className="font-semibold text-base">Confirm payment</span>
         </button>
       </header>
 
@@ -2335,7 +2335,7 @@ export default function DepositPage() {
                 rel="noreferrer"
                 className="mt-1 flex items-center gap-1 text-sm font-bold text-[#00CC2C] underline"
               >
-                <ExternalLink className="h-4 w-4" /> Ouvrir le lien de paiement
+                <ExternalLink className="h-4 w-4" /> Open payment link
               </a>
             ) : (
               <p className="font-bold text-[#00CC2C] text-sm">{selectedNumber.operatorName} — {selectedNumber.phone}</p>
@@ -2343,7 +2343,7 @@ export default function DepositPage() {
             <p className="text-xs text-gray-500">{selectedNumber.ownerName}</p>
           </div>
           <div className="text-right">
-            <p className="text-xs text-gray-500">Montant</p>
+            <p className="text-xs text-gray-500">Amount</p>
             <p className="font-bold text-gray-800">{Number(amount).toLocaleString("en-PH")} {currency}</p>
           </div>
         </div>
@@ -2392,9 +2392,9 @@ export default function DepositPage() {
           style={{ background: TON_GRADIENT }}
         >
           {depositMutation.isPending ? (
-            <span className="flex items-center justify-center gap-2"><Loader2 className="w-5 h-5 animate-spin" /> Envoi en cours...</span>
+            <span className="flex items-center justify-center gap-2"><Loader2 className="w-5 h-5 animate-spin" /> Submitting...</span>
           ) : (
-            <span className="flex items-center justify-center gap-2"><Upload className="w-5 h-5" /> Soumettre ma demande</span>
+            <span className="flex items-center justify-center gap-2"><Upload className="w-5 h-5" /> Submit request</span>
           )}
         </button>
       </div>
@@ -2418,7 +2418,7 @@ export default function DepositPage() {
             <p className="text-xs text-gray-500">Deposit amount</p>
             <p className="text-xl font-bold text-[#00CC2C]">{Number(amount).toLocaleString("en-PH")} {currency}</p>
           </div>
-          <button onClick={() => setStep("amount")} className="text-xs text-[#00CC2C] underline">Modifier</button>
+          <button onClick={() => setStep("amount")} className="text-xs text-[#00CC2C] underline">Edit</button>
         </div>
 
         {/* Info card */}
@@ -2445,7 +2445,7 @@ export default function DepositPage() {
           style={{ background: TON_GRADIENT }}
         >
           {wpInitiateMutation.isPending ? (
-            <><Loader2 className="w-5 h-5 animate-spin" /> Redirection en cours...</>
+            <><Loader2 className="w-5 h-5 animate-spin" /> Redirecting...</>
           ) : (
             <><ExternalLink className="w-5 h-5" /> Payer avec {westpayChannelName}</>
           )}
@@ -2466,15 +2466,15 @@ export default function DepositPage() {
           <ChevronLeft className="w-5 h-5" />
           <span className="font-semibold text-base">{ashtechChannelName}</span>
         </button>
-        <Link href="/history"><button className="text-xs text-[#00CC2C] font-semibold px-3 py-1.5 rounded-full border border-[#00CC2C]">Historique</button></Link>
+        <Link href="/history"><button className="text-xs text-[#00CC2C] font-semibold px-3 py-1.5 rounded-full border border-[#00CC2C]">History</button></Link>
       </header>
       <div className="mx-4 mt-4 rounded-xl p-4 border border-orange-100 bg-orange-50 flex items-center justify-between">
         <div><p className="text-xs text-gray-500">Deposit amount</p><p className="text-xl font-bold text-[#00CC2C]">{Number(amount).toLocaleString("en-PH")} {currency}</p></div>
-        <button onClick={() => setStep("amount")} className="text-xs text-[#00CC2C] underline">Modifier</button>
+        <button onClick={() => setStep("amount")} className="text-xs text-[#00CC2C] underline">Edit</button>
       </div>
       <div className="p-4 space-y-4 pb-10">
         <div>
-          <p className="text-sm font-semibold text-gray-800 mb-2">Pays</p>
+          <p className="text-sm font-semibold text-gray-800 mb-2">Country</p>
           {ashtechCountriesLoading ? <Loader2 className="w-6 h-6 animate-spin text-[#00CC2C] mx-auto" /> : ashtechCountriesFailed ? (
             <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-center text-sm text-red-700">
               <p>Could not load AshtechPay countries and operators.</p>
@@ -2484,7 +2484,7 @@ export default function DepositPage() {
             </div>
           ) : availableAshtechCountries.length === 0 ? (
             <EmptyState size="compact" className="text-sm text-gray-400 text-center py-5">
-              Aucun pays AshtechPay actif n’est disponible.
+              No active AshtechPay country is available.
             </EmptyState>
           ) : (
             <select value={selectedAshtechCountryCode} onChange={(e) => { setAshtechCountry(e.target.value); setAshtechOperator(""); }}
@@ -2518,7 +2518,7 @@ export default function DepositPage() {
         </div>
         <button onClick={() => ashtechCollectMutation.mutate(undefined)} disabled={!ashtechOperator || !ashtechPhone.trim() || ashtechCollectMutation.isPending}
           className="w-full py-5 rounded-full text-white font-bold text-base shadow-lg disabled:opacity-40" style={{ background: TON_GRADIENT }}>
-          {ashtechCollectMutation.isPending ? <span className="flex items-center justify-center gap-2"><Loader2 className="w-5 h-5 animate-spin" /> Initiation en cours...</span> : "Initier le paiement"}
+          {ashtechCollectMutation.isPending ? <span className="flex items-center justify-center gap-2"><Loader2 className="w-5 h-5 animate-spin" /> Starting payment...</span> : "Start payment"}
         </button>
       </div>
     </div>
@@ -2554,14 +2554,14 @@ export default function DepositPage() {
   if (step === "ashtech-redirect") return (
     <div className="min-h-screen bg-white flex flex-col">
       <header className="flex items-center gap-2 px-4 py-4 bg-white border-b border-gray-100">
-        <button onClick={() => setStep("ashtech-operator")} className="flex items-center gap-1 text-gray-800"><ChevronLeft className="w-5 h-5" /><span className="font-semibold text-base">Finaliser le paiement</span></button>
+        <button onClick={() => setStep("ashtech-operator")} className="flex items-center gap-1 text-gray-800"><ChevronLeft className="w-5 h-5" /><span className="font-semibold text-base">Complete payment</span></button>
       </header>
       <div className="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-6">
         <div className="w-20 h-20 rounded-full bg-orange-100 flex items-center justify-center"><ExternalLink className="w-10 h-10 text-[#00CC2C]" /></div>
         <div><p className="font-bold text-gray-900 text-xl mb-2">Finish with Wave</p><p className="text-sm text-gray-500">Open the Wave page to confirm your deposit of <strong>{Number(amount).toLocaleString("en-PH")} {currency}</strong>.</p></div>
         <a href={ashtechWaveUrl} target="_blank" rel="noopener noreferrer" onClick={() => { setAshtechPolling(true); setStep("ashtech-waiting"); }}
           className="w-full py-5 rounded-full text-white font-bold text-base shadow-lg flex items-center justify-center gap-2" style={{ background: TON_GRADIENT }}>
-          <ExternalLink className="w-5 h-5" /> Ouvrir Wave
+          <ExternalLink className="w-5 h-5" /> Open Wave
         </a>
       </div>
     </div>
@@ -2570,12 +2570,12 @@ export default function DepositPage() {
   // ── ASHTECHPAY: Waiting / polling ─────────────────────────────────────────
   if (step === "ashtech-waiting") return (
     <div className="min-h-screen bg-white flex flex-col">
-      <header className="flex items-center gap-2 px-4 py-4 bg-white border-b border-gray-100"><span className="font-semibold text-base text-gray-800">Paiement en cours</span></header>
+      <header className="flex items-center gap-2 px-4 py-4 bg-white border-b border-gray-100"><span className="font-semibold text-base text-gray-800">Payment in progress</span></header>
       <div className="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-6">
         <div className="w-20 h-20 rounded-full bg-orange-100 flex items-center justify-center"><RefreshCw className="w-10 h-10 text-[#00CC2C] animate-spin" style={{ animationDuration: "2s" }} /></div>
         <div><p className="font-bold text-gray-900 text-xl">Waiting for confirmation</p><p className="text-sm text-gray-500 mt-2">Approve the payment on your phone. This page updates automatically.</p></div>
-        <div className="flex gap-3 w-full"><Link href="/history" className="flex-1"><button className="w-full py-3 rounded-full border border-[#00CC2C] text-[#00CC2C] font-semibold text-sm">Voir l'historique</button></Link>
-          <button onClick={() => { setStep("amount"); setAmount(""); setAshtechDepositId(null); setAshtechPolling(false); setAshtechStatus(""); }} className="flex-1 py-3 rounded-full bg-gray-100 text-gray-600 font-semibold text-sm">Nouvelle recharge</button>
+        <div className="flex gap-3 w-full"><Link href="/history" className="flex-1"><button className="w-full py-3 rounded-full border border-[#00CC2C] text-[#00CC2C] font-semibold text-sm">View history</button></Link>
+          <button onClick={() => { setStep("amount"); setAmount(""); setAshtechDepositId(null); setAshtechPolling(false); setAshtechStatus(""); }} className="flex-1 py-3 rounded-full bg-gray-100 text-gray-600 font-semibold text-sm">New deposit</button>
         </div>
       </div>
     </div>
@@ -2590,7 +2590,7 @@ export default function DepositPage() {
           <span className="font-semibold text-base">Top up</span>
         </button>
         <Link href="/history">
-          <button className="text-xs text-[#00CC2C] font-semibold px-3 py-1.5 rounded-full border border-[#00CC2C]">Historique</button>
+          <button className="text-xs text-[#00CC2C] font-semibold px-3 py-1.5 rounded-full border border-[#00CC2C]">History</button>
         </Link>
       </header>
 
@@ -2600,13 +2600,13 @@ export default function DepositPage() {
           <p className="text-xs text-gray-500">Deposit amount</p>
           <p className="text-xl font-bold text-[#00CC2C]">{Number(amount).toLocaleString("en-PH")} {currency}</p>
         </div>
-        <button onClick={() => setStep("amount")} className="text-xs text-[#00CC2C] underline">Modifier</button>
+        <button onClick={() => setStep("amount")} className="text-xs text-[#00CC2C] underline">Edit</button>
       </div>
 
       <div className="p-4 space-y-4 pb-10">
         {/* Country selector */}
         <div>
-          <p className="text-sm font-semibold text-gray-800 mb-2">Pays</p>
+          <p className="text-sm font-semibold text-gray-800 mb-2">Country</p>
           <select
             value={svCountry}
             onChange={(e) => { setSvCountry(e.target.value); setSvOperator(null); }}
@@ -2689,9 +2689,9 @@ export default function DepositPage() {
             style={{ background: TON_GRADIENT }}
         >
           {svInitiateMutation.isPending ? (
-            <span className="flex items-center justify-center gap-2"><Loader2 className="w-5 h-5 animate-spin" /> Initiation en cours...</span>
+            <span className="flex items-center justify-center gap-2"><Loader2 className="w-5 h-5 animate-spin" /> Starting payment...</span>
           ) : (
-            <span className="flex items-center justify-center gap-2"><img src="/topup-icon.png" className="w-6 h-6 object-contain" alt="topup" /> Initier le paiement</span>
+            <span className="flex items-center justify-center gap-2"><img src="/topup-icon.png" className="w-6 h-6 object-contain" alt="topup" /> Start payment</span>
           )}
         </button>
       </div>
@@ -2760,7 +2760,7 @@ export default function DepositPage() {
         >
           {svOtpMutation.isPending ? (
             <span className="flex items-center justify-center gap-2"><Loader2 className="w-5 h-5 animate-spin" /> Checking...</span>
-          ) : "Valider le code OTP"}
+          ) : "Verify OTP"}
         </button>
       </div>
     </div>
@@ -2772,7 +2772,7 @@ export default function DepositPage() {
       <header className="flex items-center gap-2 px-4 py-4 bg-white border-b border-gray-100">
         <button onClick={() => setStep("sv-operator")} className="flex items-center gap-1 text-gray-800">
           <ChevronLeft className="w-5 h-5" />
-          <span className="font-semibold text-base">Finaliser le paiement</span>
+          <span className="font-semibold text-base">Complete payment</span>
         </button>
       </header>
 
@@ -2795,7 +2795,7 @@ export default function DepositPage() {
            style={{ background: TON_GRADIENT }}
           onClick={() => { setSvPolling(true); setStep("sv-waiting"); }}
         >
-          <ExternalLink className="w-5 h-5" /> Ouvrir la page de paiement
+          <ExternalLink className="w-5 h-5" /> Open payment page
         </a>
       </div>
     </div>
@@ -2805,7 +2805,7 @@ export default function DepositPage() {
   if (step === "sv-waiting") return (
     <div className="min-h-screen bg-white flex flex-col">
       <header className="flex items-center gap-2 px-4 py-4 bg-white border-b border-gray-100">
-        <span className="font-semibold text-base text-gray-800">Paiement en cours</span>
+        <span className="font-semibold text-base text-gray-800">Payment in progress</span>
       </header>
 
       <div className="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-6">
@@ -2844,7 +2844,7 @@ export default function DepositPage() {
                 onClick={() => { setStep("amount"); setAmount(""); setSvOperator(null); setSvDepositId(null); setSvPaymentToken(""); setSvPolling(false); setSvStatus(""); }}
                 className="flex-1 py-3 rounded-full bg-gray-100 text-gray-600 font-semibold text-sm"
               >
-                Nouvelle recharge
+                New deposit
               </button>
             </div>
           </>
@@ -2854,7 +2854,7 @@ export default function DepositPage() {
               <RefreshCw className="w-10 h-10 text-[#00CC2C] animate-spin" style={{ animationDuration: "2s" }} />
             </div>
             <div>
-              <p className="font-bold text-gray-900 text-xl">En attente de confirmation</p>
+              <p className="font-bold text-gray-900 text-xl">Awaiting confirmation</p>
               <p className="text-sm text-gray-500 mt-2">
                 A payment request for <strong>{Number(amount).toLocaleString("en-PH")} {currency}</strong> was sent to your phone.<br />
                 Approve it on your phone. This page updates automatically.
@@ -2863,14 +2863,14 @@ export default function DepositPage() {
             <div className="flex gap-3 w-full">
               <Link href="/history" className="flex-1">
                 <button className="w-full py-3 rounded-full border border-[#00CC2C] text-[#00CC2C] font-semibold text-sm">
-                  Voir l'historique
+                  View history
                 </button>
               </Link>
               <button
                 onClick={() => { setStep("amount"); setAmount(""); setSvOperator(null); setSvDepositId(null); setSvPaymentToken(""); setSvPolling(false); setSvStatus(""); }}
                 className="flex-1 py-3 rounded-full bg-gray-100 text-gray-600 font-semibold text-sm"
               >
-                Nouvelle recharge
+                New deposit
               </button>
             </div>
           </>

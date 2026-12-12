@@ -16,7 +16,7 @@ import { Loader2 } from "lucide-react";
 import type { PaymentChannel } from "@shared/schema";
 
 const depositSchema = z.object({
-  amount: z.string().min(1, "Montant requis"),
+  amount: z.string().min(1, "Amount is required"),
   paymentMethod: z.string().min(2, "Moyen de paiement requis"),
   paymentChannelId: z.string().min(1, "Canal de recharge requis"),
 });
@@ -152,7 +152,7 @@ export default function DepositModal({ open, onClose }: DepositModalProps) {
           <Form {...form}>
             <form onSubmit={form.handleSubmit((data) => depositMutation.mutate(data))} className="space-y-4">
               <div className="bg-secondary rounded-lg p-3 text-center">
-                <p className="text-sm text-muted-foreground">Montant</p>
+                <p className="text-sm text-muted-foreground">Amount</p>
                 <p className="text-2xl font-bold text-primary">
                   {formatCurrency(selectedAmount || 0, user.country)}
                 </p>

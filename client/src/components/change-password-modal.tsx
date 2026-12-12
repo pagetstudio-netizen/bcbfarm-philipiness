@@ -65,7 +65,7 @@ export default function ChangePasswordModal({ open, onClose }: ChangePasswordMod
 
     if (newPassword.length < 6) {
       toast({
-        title: "Mot de passe trop court",
+        title: "Password is too short",
         description: "The new password must contain at least 6 characters.",
         variant: "destructive",
       });
@@ -75,7 +75,7 @@ export default function ChangePasswordModal({ open, onClose }: ChangePasswordMod
     if (newPassword !== confirmPassword) {
       toast({
         title: "Passwords do not match",
-        description: "Les nouveaux mots de passe ne correspondent pas.",
+        description: "The new passwords do not match.",
         variant: "destructive",
       });
       return;
@@ -88,7 +88,7 @@ export default function ChangePasswordModal({ open, onClose }: ChangePasswordMod
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="max-w-sm">
         <DialogHeader>
-          <DialogTitle className="text-center">Changer le mot de passe</DialogTitle>
+          <DialogTitle className="text-center">Change password</DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
           <div className="relative">
@@ -96,7 +96,7 @@ export default function ChangePasswordModal({ open, onClose }: ChangePasswordMod
               type={showCurrentPassword ? "text" : "password"}
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
-              placeholder="Mot de passe actuel"
+              placeholder="Current password"
               data-testid="input-current-password"
             />
             <button
@@ -113,7 +113,7 @@ export default function ChangePasswordModal({ open, onClose }: ChangePasswordMod
               type={showNewPassword ? "text" : "password"}
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="Nouveau mot de passe"
+              placeholder="New password"
               data-testid="input-new-password"
             />
             <button
@@ -129,7 +129,7 @@ export default function ChangePasswordModal({ open, onClose }: ChangePasswordMod
             type="password"
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
-            placeholder="Confirmer le nouveau mot de passe"
+            placeholder="Confirm new password"
             data-testid="input-confirm-password"
           />
 
@@ -142,7 +142,7 @@ export default function ChangePasswordModal({ open, onClose }: ChangePasswordMod
             {changePasswordMutation.isPending ? (
               <Loader2 className="w-4 h-4 animate-spin mr-2" />
             ) : null}
-            Changer le mot de passe
+            Change password
           </Button>
         </div>
       </DialogContent>
