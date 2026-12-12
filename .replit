@@ -69,3 +69,4 @@ ADMIN_PHONE = "99935673"
 
 [userenv.production]
 CLAUDE_PAY_API_BASE_URL = "https://cloud.ygpapi.com"
+CLAUDE_PAY_CALLBACK_IPS = "52.77.112.163"

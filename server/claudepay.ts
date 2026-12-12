@@ -1,4 +1,5 @@
 import { createHash, timingSafeEqual } from "node:crypto";
+import { isIP } from "node:net";
 
 export type ClaudePayFields = Record<string, string | number | boolean | null | undefined>;
 export type ClaudePayResponse = Record<string, unknown>;
@@ -61,6 +62,31 @@ export function isClaudePayConfigured(): boolean {
   } catch {
     return false;
   }
+}
+
+function normalizeClaudePayIpv4(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  let address = value.trim().toLowerCase();
+  if (address.startsWith("::ffff:")) address = address.slice("::ffff:".length);
+  return isIP(address) === 4 ? address : undefined;
+}
+
+export function parseClaudePayCallbackIpAllowlist(value: unknown): string[] | undefined {
+  if (typeof value !== "string" || !value.trim()) return undefined;
+  const entries = value.split(",").map((entry) => entry.trim());
+  if (entries.some((entry) => !entry)) return undefined;
+  const addresses = entries.map(normalizeClaudePayIpv4);
+  if (addresses.some((address) => !address)) return undefined;
+  return (addresses as string[]).filter((address, index, all) => all.indexOf(address) === index);
+}
+
+export function isClaudePayCallbackSourceAllowed(
+  sourceIp: unknown,
+  configuredAllowlist: unknown,
+): boolean {
+  const source = normalizeClaudePayIpv4(sourceIp);
+  const allowlist = parseClaudePayCallbackIpAllowlist(configuredAllowlist);
+  return Boolean(source && allowlist?.includes(source));
 }
 
 export function signClaudePayFields(fields: ClaudePayFields, secretKey: string): string {

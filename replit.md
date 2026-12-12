@@ -93,6 +93,7 @@ Complete already-open work directly when its requirements are clear. Do not crea
 - `DATABASE_URL`: Replit-managed PostgreSQL source for the one-time development-to-Supabase migration only; it is not a runtime fallback
 - `SESSION_SECRET`: Secret for session encryption (required)
 - `CLAUDE_PAY_API_BASE_URL`, `CLAUDE_PAY_MERCHANT_ID`, `CLAUDE_PAY_SECRET_KEY`: Claude Pay production API configuration; keep the merchant ID and secret in Replit Secrets
+- `CLAUDE_PAY_CALLBACK_IPS`: Comma-separated production source IP allowlist for Claude Pay callbacks
 - `CLAUDE_PAY_WEBHOOK_BASE_URL` or `PUBLIC_APP_URL`: Public HTTPS app origin for Claude Pay callbacks and returns
 
 ## Running on Replit

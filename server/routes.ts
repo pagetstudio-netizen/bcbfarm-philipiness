@@ -142,10 +142,12 @@ import {
   claudePayQuery,
   claudePaySiteSwitch,
   getClaudePayConfig,
+  isClaudePayCallbackSourceAllowed,
   isClaudePayConfigured,
   isClaudePayProductionRuntime,
   mapClaudePayStatus,
   matchesClaudePayTransaction,
+  parseClaudePayCallbackIpAllowlist,
   validateClaudePayRedirectUrl,
   verifyClaudePaySignature,
   type ClaudePayResponse,
@@ -471,6 +473,25 @@ function normalizeClaudePayPhilippinesPhone(value: unknown, countryPrefix: strin
     throw new Error("Enter a valid Philippine GCash or PayMaya mobile number.");
   }
   return digits;
+}
+
+function requireClaudePayCallbackSourceIp(req: Request, res: Response, next: NextFunction) {
+  if (!isClaudePayProductionRuntime()) return res.status(503).send("FAIL");
+  const configuredAllowlist = process.env.CLAUDE_PAY_CALLBACK_IPS;
+  if (!configuredAllowlist?.trim()) {
+    console.error("[claudepay webhook] callback source allowlist is not configured");
+    return res.status(503).send("FAIL");
+  }
+  if (!parseClaudePayCallbackIpAllowlist(configuredAllowlist)) {
+    console.error("[claudepay webhook] callback source allowlist is invalid");
+    return res.status(503).send("FAIL");
+  }
+  const sourceIp = req.ip || req.socket.remoteAddress;
+  if (!isClaudePayCallbackSourceAllowed(sourceIp, configuredAllowlist)) {
+    console.warn("[claudepay webhook] rejected callback from a non-allowlisted address");
+    return res.status(403).send("FAIL");
+  }
+  return next();
 }
 
 function parseClaudePayWebhookBody(req: Request, res: Response, next: NextFunction) {
@@ -2937,7 +2958,7 @@ export async function registerRoutes(
     }
   });
 
-  app.post("/api/webhooks/claudepay", parseClaudePayWebhookBody, async (req, res) => {
+  app.post("/api/webhooks/claudepay", requireClaudePayCallbackSourceIp, parseClaudePayWebhookBody, async (req, res) => {
     try {
       if (!isClaudePayProductionRuntime()) return res.status(503).send("FAIL");
       if (!isClaudePayConfigured()) return res.status(503).send("FAIL");

@@ -1,13 +1,28 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  isClaudePayCallbackSourceAllowed,
   isValidClaudePayProductionBaseUrl,
   mapClaudePayStatus,
   matchesClaudePayTransaction,
+  parseClaudePayCallbackIpAllowlist,
   signClaudePayFields,
   validateClaudePayRedirectUrl,
   verifyClaudePaySignature,
 } from "./claudepay";
+
+test("Claude Pay callbacks accept only configured source IPv4 addresses", () => {
+  assert.deepEqual(parseClaudePayCallbackIpAllowlist("52.77.112.163"), ["52.77.112.163"]);
+  assert.deepEqual(
+    parseClaudePayCallbackIpAllowlist("52.77.112.163, 192.0.2.10"),
+    ["52.77.112.163", "192.0.2.10"],
+  );
+  assert.equal(isClaudePayCallbackSourceAllowed("52.77.112.163", "52.77.112.163"), true);
+  assert.equal(isClaudePayCallbackSourceAllowed("::ffff:52.77.112.163", "52.77.112.163"), true);
+  assert.equal(isClaudePayCallbackSourceAllowed("192.0.2.10", "52.77.112.163"), false);
+  assert.equal(isClaudePayCallbackSourceAllowed("52.77.112.163", ""), false);
+  assert.equal(parseClaudePayCallbackIpAllowlist("52.77.112.163,broken"), undefined);
+});
 
 test("Claude Pay signatures sort fields, omit empty values, and exclude sign", () => {
   const fields = {
