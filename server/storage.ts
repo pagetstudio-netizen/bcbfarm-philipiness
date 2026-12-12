@@ -583,7 +583,7 @@ export class DatabaseStorage implements IStorage {
         userId,
         type: "daily_checkin",
         amount: String(bonusAmount),
-        description: "Bonus de présence quotidien",
+        description: "Daily check-in bonus",
       });
 
       return {
@@ -657,7 +657,7 @@ export class DatabaseStorage implements IStorage {
       amount !== null &&
       !FORTUNE_WHEEL_DRAW_PRIZES.includes(amount as (typeof FORTUNE_WHEEL_DRAW_PRIZES)[number])
     ) {
-      throw new Error("Montant du gain invalide.");
+      throw new Error("Invalid wheel prize amount.");
     }
 
     return db.transaction(async (tx) => {
@@ -692,7 +692,7 @@ export class DatabaseStorage implements IStorage {
           userId,
           type: "wheel_prize",
           amount: amount.toString(),
-          description: "Roue de la fortune",
+          description: "Wheel prize",
         });
       }
 
@@ -1381,7 +1381,7 @@ export class DatabaseStorage implements IStorage {
               userId: user.id,
               type: "earning",
               amount: payoutAmount.toFixed(2),
-              description: `Gains à l’échéance — ${productName}`,
+              description: `Product earnings at maturity — ${productName}`,
             });
           });
         } else {
@@ -1581,7 +1581,7 @@ export class DatabaseStorage implements IStorage {
         userId: deposit.userId,
         type: "deposit",
         amount: deposit.amount.toString(),
-        description: `${options.descriptionLabel || "Dépôt RobotPay"} #${deposit.id}`,
+        description: `${options.descriptionLabel || "Deposit"} #${deposit.id}`,
       });
 
       return deposit;
@@ -1880,7 +1880,7 @@ export class DatabaseStorage implements IStorage {
         userId: proof.userId,
         type: "withdrawal_proof_reward",
         amount: rewardAmount!.toString(),
-        description: "Récompense pour le partage d’une preuve de retrait",
+        description: "Reward for sharing withdrawal proof",
       });
       return { proof: reviewedProof, balance: user.balance };
     });
@@ -2534,7 +2534,7 @@ export class DatabaseStorage implements IStorage {
         userId,
         type: "task_reward",
         amount: taskStatus.reward.toString(),
-        description: `Récompense d'invitation — ${taskStatus.requiredInvites} membres de niveau 1`,
+            description: `Invitation reward — ${taskStatus.requiredInvites} level 1 members`,
       });
     });
   }
@@ -3008,7 +3008,7 @@ export class DatabaseStorage implements IStorage {
             userId: staking.userId,
             type: "staking_release",
             amount: staking.returnAmount.toString(),
-            description: `Déblocage staking #${staking.id}`,
+            description: `Staking unlock #${staking.id}`,
           });
         });
       } catch (e) {

@@ -10,7 +10,7 @@
 - [Dashboard language and catalog](dashboard-language-and-catalog.md) — Keep the customer experience in English, use PHP directly, and preserve the database-managed product catalog.
 - [BCB company profile](company-profile-and-contract.md) — Keep `/about` focused on supplied BCB Farm facts and images; show the configured withdrawal minimum without contract or Chad-project claims.
 - [Philippines availability](chad-availability-copy.md) — Keep Philippines as the sole active customer country and do not invent payment operators or recipient accounts.
-- [Welcome popup icon](whatsapp-brand-icon.md) — Use Telegram branding in the home popup while preserving its configured label and destination; keep the service card's WhatsApp icon.
+- [Telegram channel branding](whatsapp-brand-icon.md) — Match service-page channel names, icons, and link checks to Admin settings; keep the popup's configured label and URL.
 - [Support chat routing](external-chat-widget.md) — Keep the app’s customer-support widget and route; remove third-party chat embeds and use the administrator’s support link on the service page.
 - [Home transaction showcase](home-transaction-showcase.md) — Keep the scrolling homepage sample fictional, English, PHP-denominated, and isolated from live account data.
 - [Scotgold product artwork](robot-product-art.md) — Use the authorized Scotgold logo and gold imagery for the brand and customer-facing product offers.
@@ -28,7 +28,7 @@
 - [Responsive clip paths](responsive-clip-paths.md) — CSS `path()` in Chromium rejects percentage coordinates; use an object-bounding-box SVG clip for responsive curves.
 - [Screenshot artwork extraction](screenshot-artwork-extraction.md) — Crop distinctive artwork from original captures, isolate its silhouette, and animate surrounding layers separately.
 - [Fortune wheel artwork](fortune-wheel-artwork.md) — Use the real wheel artwork from the user’s reference instead of CSS-drawn coin or GO graphics.
-- [Fortune wheel turns](fortune-wheel-spins.md) — Convert only wheel prizes at 10 PHP per former franc; keep the rest of the app and existing credits unchanged.
+- [Fortune wheel turns](fortune-wheel-spins.md) — Convert game prizes at 10 PHP per franc only; keep other balances and historical credits unchanged.
 - [Daily check-in bonus](daily-checkin-bonus.md) — The presence button awards the database-configured amount once per day; keep it separate from wheel turns and product earnings.
 - [Withdrawal account editing](withdrawal-account-editing.md) — Each user has one editable primary withdrawal account; keep operators sourced from Admin-configured countries.
 - [Activity product launch clocks](activity-product-launch-clocks.md) — TG, BF, and CI share local time; BJ, CM, and NE launch one hour ahead.

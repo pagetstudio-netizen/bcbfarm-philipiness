@@ -1,24 +1,24 @@
 export const FORTUNE_WHEEL_FRANC_TO_PHP_RATE = 10;
 
-const FORTUNE_WHEEL_BASE_FRANC_PRIZES = [
+export const FORTUNE_WHEEL_FRANC_PRIZES = [
+  0.5,
+  1,
+  2,
+  5,
+  10,
+  20,
+  50,
   100,
-  200,
-  300,
   500,
-  1500,
-  5000,
-  7000,
-  30000,
-  35000,
 ] as const;
 
-const francToPhp = (amount: number) => amount * FORTUNE_WHEEL_FRANC_TO_PHP_RATE;
+export const FORTUNE_WHEEL_PRIZES = FORTUNE_WHEEL_FRANC_PRIZES.map(
+  (amount) => amount * FORTUNE_WHEEL_FRANC_TO_PHP_RATE,
+);
 
-export const FORTUNE_WHEEL_PRIZES = FORTUNE_WHEEL_BASE_FRANC_PRIZES.map(francToPhp);
-
-export const FORTUNE_WHEEL_DRAW_PRIZES = FORTUNE_WHEEL_BASE_FRANC_PRIZES
+export const FORTUNE_WHEEL_DRAW_PRIZES = FORTUNE_WHEEL_PRIZES
   .slice(0, 4)
-  .map(francToPhp);
+  .map((amount) => amount);
 
 const FORTUNE_WHEEL_DRAW_WEIGHTS = [45, 30, 20, 5] as const;
 export const FORTUNE_WHEEL_LOSS_CHANCE_PERCENT = 20;
@@ -33,14 +33,14 @@ export function selectFortuneWheelOutcome(
   lossBoundaryRoll: number,
 ): FortuneWheelOutcome {
   if (!Number.isInteger(lossRoll) || lossRoll < 0 || lossRoll >= 100) {
-    throw new RangeError("Tirage de roue invalide.");
+    throw new RangeError("Invalid wheel draw.");
   }
   if (
     !Number.isInteger(lossBoundaryRoll) ||
     lossBoundaryRoll < 0 ||
     lossBoundaryRoll >= FORTUNE_WHEEL_PRIZES.length
   ) {
-    throw new RangeError("Séparation de roue invalide.");
+    throw new RangeError("Invalid wheel divider.");
   }
   if (lossRoll < FORTUNE_WHEEL_LOSS_CHANCE_PERCENT) {
     return { won: false, lossBoundaryIndex: lossBoundaryRoll };
@@ -54,7 +54,7 @@ export function selectFortuneWheelOutcome(
 export function selectFortuneWheelPrizeIndex(randomRoll: number): number {
   const totalWeight = FORTUNE_WHEEL_DRAW_WEIGHTS.reduce((total, weight) => total + weight, 0);
   if (!Number.isInteger(randomRoll) || randomRoll < 0 || randomRoll >= totalWeight) {
-    throw new RangeError("Tirage de roue invalide.");
+    throw new RangeError("Invalid wheel draw.");
   }
 
   let weightLimit = 0;
@@ -63,7 +63,7 @@ export function selectFortuneWheelPrizeIndex(randomRoll: number): number {
     if (randomRoll < weightLimit) return index;
   }
 
-  throw new RangeError("Tirage de roue invalide.");
+  throw new RangeError("Invalid wheel draw.");
 }
 
 export function getFortuneWheelRotationDegrees(
@@ -75,7 +75,7 @@ export function getFortuneWheelRotationDegrees(
     prizeIndex < 0 ||
     prizeIndex >= FORTUNE_WHEEL_PRIZES.length
   ) {
-    throw new RangeError("Indice de gain de roue invalide.");
+    throw new RangeError("Invalid wheel prize index.");
   }
 
   const turns = Math.max(1, Math.floor(fullTurns));
@@ -94,7 +94,7 @@ export function getFortuneWheelLossRotationDegrees(
     boundaryIndex < 0 ||
     boundaryIndex >= FORTUNE_WHEEL_PRIZES.length
   ) {
-    throw new RangeError("Indice de séparation de roue invalide.");
+    throw new RangeError("Invalid wheel divider index.");
   }
 
   const turns = Math.max(1, Math.floor(fullTurns));

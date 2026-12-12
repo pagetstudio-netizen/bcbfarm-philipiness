@@ -234,7 +234,7 @@ async function reconcilePpayProsPayout(
   transferId?: string,
 ): Promise<Withdrawal | undefined> {
   if (withdrawal.omnipayReference !== merchantOrderNo) {
-    throw new Error("Référence PPayPros différente de celle du retrait.");
+    throw new Error("PPayPros reference does not match the withdrawal.");
   }
   if (withdrawal.status === "approved" || withdrawal.status === "rejected") return withdrawal;
 
@@ -246,7 +246,7 @@ async function reconcilePpayProsPayout(
     });
   }
   if (state !== 2 && state !== 3 && state !== 4) {
-    throw new Error("État de virement PPayPros inconnu.");
+    throw new Error("Unknown PPayPros transfer status.");
   }
 
   const terminalStatus = state === 2 ? "approved" : "rejected";
@@ -269,7 +269,7 @@ function checkBruteForce(req: Request, res: Response): boolean {
   const record = loginAttempts.get(key);
   if (record && record.blockedUntil > now) {
     const minutesLeft = Math.ceil((record.blockedUntil - now) / 60000);
-    res.status(429).json({ message: `Trop de tentatives. Réessayez dans ${minutesLeft} minute(s).` });
+    res.status(429).json({ message: `Too many attempts. Try again in ${minutesLeft} minute(s).` });
     return true;
   }
   return false;
@@ -285,7 +285,7 @@ function recordFailedAttempt(req: Request) {
     record.count = 0;
     void sendTelegramSecurityAlert(
       key,
-      "Trop de tentatives. Réessayez dans 15 minute(s).",
+      "Too many attempts. Try again in 15 minute(s).",
     ).catch((error) => console.error("[telegram] security notification failed:", error.message));
   }
   loginAttempts.set(key, record);
@@ -382,7 +382,7 @@ function getRouteParam(value: string | string[]): string {
 
 async function creditApprovedDeposit(
   depositId: number,
-  descriptionLabel = "Dépôt RobotPay",
+  descriptionLabel = "Deposit",
   processedBy?: number,
   allowRejected = false,
 ) {
@@ -397,11 +397,11 @@ async function creditApprovedDeposit(
   if (!user) return deposit;
   void sendTelegramMessage(
     [
-      "✅ <b>Dépôt validé</b>",
-      `Utilisateur : ${formatTelegramValue(user.fullName)}`,
+      "✅ <b>Deposit approved</b>",
+      `User: ${formatTelegramValue(user.fullName)}`,
       `Amount: <b>PHP ${formatTelegramValue(deposit.amount)}</b>`,
-      `Référence : ${formatTelegramValue(deposit.id)}`,
-      `Pays : ${formatTelegramValue(user.country)}`,
+      `Reference: ${formatTelegramValue(deposit.id)}`,
+      `Country: ${formatTelegramValue(user.country)}`,
     ].join("\n"),
   ).catch((error) => console.error("[telegram] deposit notification failed:", error.message));
   return deposit;
@@ -443,12 +443,12 @@ async function validateClapayTransaction(
 
 async function reconcileClapayDeposit(deposit: Deposit, response: Record<string, any>) {
   if (!deposit.clapayTransactionId || !(await validateClapayTransaction(deposit, response, "MERCHANT"))) {
-    throw new Error("Les données vérifiées par Clapay ne correspondent pas à ce dépôt.");
+    throw new Error("The data verified by Clapay does not match this deposit.");
   }
   const data = unwrapClapayResponse(response);
   const status = mapClapayStatus(data.status);
   if (status === "approved") {
-    await creditApprovedDeposit(deposit.id, "Dépôt Mobile Money");
+    await creditApprovedDeposit(deposit.id, "Deposit");
     await storage.clearClapayStatusCheckCount(deposit.id).catch(() => undefined);
     return await storage.getDeposit(deposit.id);
   }
@@ -467,7 +467,7 @@ const CLAPAY_MAX_USER_STATUS_CHECKS = 5;
 
 async function reconcileClapayWithdrawal(withdrawal: Withdrawal, response: Record<string, any>) {
   if (!withdrawal.clapayTransactionId || !(await validateClapayTransaction(withdrawal, response, "CASHIN"))) {
-    throw new Error("Les données vérifiées par Clapay ne correspondent pas à ce retrait.");
+    throw new Error("The data verified by Clapay does not match this withdrawal.");
   }
   const data = unwrapClapayResponse(response);
   const status = mapClapayStatus(data.status);
@@ -491,16 +491,16 @@ async function reconcileDrimPayDeposit(
 ) {
   const data = unwrapDrimPayResponse(response);
   if (data.amount !== undefined && Number(data.amount) !== deposit.amount) {
-    throw new Error("Le montant confirmé par DrimPay ne correspond pas au dépôt.");
+    throw new Error("The amount confirmed by DrimPay does not match the deposit.");
   }
   if (data.country_code && String(data.country_code).toUpperCase() !== deposit.country.toUpperCase()) {
-    throw new Error("Le pays confirmé par DrimPay ne correspond pas au dépôt.");
+    throw new Error("The country confirmed by DrimPay does not match the deposit.");
   }
   if (data.order_id && deposit.drimpayOrderId && String(data.order_id) !== deposit.drimpayOrderId) {
-    throw new Error("La référence de commande DrimPay ne correspond pas au dépôt.");
+    throw new Error("The DrimPay order reference does not match the deposit.");
   }
   if (data.reference && deposit.drimpayReference && String(data.reference) !== deposit.drimpayReference) {
-    throw new Error("La référence DrimPay ne correspond pas au dépôt.");
+    throw new Error("The DrimPay reference does not match the deposit.");
   }
 
   const status = mapDrimPayStatus(data.status);
@@ -572,24 +572,24 @@ async function reconcileDrimPayPayout(
 ) {
   const data = unwrapDrimPayResponse(response);
   if (data.amount !== undefined && Number(data.amount) !== withdrawal.netAmount) {
-    throw new Error("Le montant confirmé par DrimPay ne correspond pas au retrait.");
+    throw new Error("The amount confirmed by DrimPay does not match the withdrawal.");
   }
   if (data.country_code && String(data.country_code).toUpperCase() !== withdrawal.country.toUpperCase()) {
-    throw new Error("Le pays confirmé par DrimPay ne correspond pas au retrait.");
+    throw new Error("The country confirmed by DrimPay does not match the withdrawal.");
   }
   if (
     data.external_ref &&
     withdrawal.drimpayExternalRef &&
     String(data.external_ref) !== withdrawal.drimpayExternalRef
   ) {
-    throw new Error("La référence externe DrimPay ne correspond pas au retrait.");
+    throw new Error("The external DrimPay reference does not match the withdrawal.");
   }
   if (
     data.reference &&
     withdrawal.drimpayReference &&
     String(data.reference) !== withdrawal.drimpayReference
   ) {
-    throw new Error("La référence DrimPay ne correspond pas au retrait.");
+    throw new Error("The DrimPay reference does not match the withdrawal.");
   }
 
   const status = mapDrimPayStatus(data.status);
@@ -618,7 +618,7 @@ const sessionSecret = process.env.SESSION_SECRET;
 const sessionPolicy = getSessionPolicy(process.env.NODE_ENV === "production");
 
 if (!sessionDatabaseUrl) {
-  throw new Error("SUPABASE_DATABASE_URL or DATABASE_URL is not configured for session storage.");
+  throw new Error("SUPABASE_DATABASE_URL is not configured for session storage.");
 }
 if (!sessionSecret) {
   throw new Error("SESSION_SECRET must be configured.");
@@ -927,7 +927,7 @@ export async function registerRoutes(
       const errorMessage = responseBody.message
         ?? responseBody.error
         ?? (terminalFailure
-          ? `Le fournisseur a refusé le paiement (statut : ${String(responseBody.status)})`
+          ? `The provider rejected the payment (status: ${String(responseBody.status)})`
           : `HTTP ${res.statusCode}`);
       void sendTelegramPaymentError({
         path,
@@ -1269,7 +1269,7 @@ export async function registerRoutes(
   app.get("/api/products", requireAuth, async (req, res) => {
     try {
       const user = await storage.getUser(req.session.userId!);
-      if (!user) return res.status(401).json({ message: "Non authentifié" });
+      if (!user) return res.status(401).json({ message: "Not authenticated." });
 
       const products = (await storage.getProducts())
         .filter(product => isProductAvailableForCountry(product, user.country));
@@ -1329,16 +1329,16 @@ export async function registerRoutes(
       const product = await storage.getProduct(productId);
       
       if (!product) {
-        return res.status(404).json({ message: "Produit non trouvé" });
+        return res.status(404).json({ message: "Product not found." });
       }
       if (!product.isActive) {
         return res.status(409).json({ message: "Ce produit n’est plus disponible." });
       }
 
       const user = await storage.getUser(req.session.userId!);
-      if (!user) return res.status(401).json({ message: "Non authentifié" });
+      if (!user) return res.status(401).json({ message: "Not authenticated." });
       if (!isProductAvailableForCountry(product, user.country)) {
-        return res.status(409).json({ message: "Ce produit d’activité n’est pas encore disponible." });
+        return res.status(409).json({ message: "This activity product is not available yet." });
       }
       
       if (product.isFree) {
@@ -1366,17 +1366,17 @@ export async function registerRoutes(
 
       const user = await storage.getUser(req.session.userId!);
       if (!user) {
-        return res.status(401).json({ message: "Non authentifié" });
+        return res.status(401).json({ message: "Not authenticated." });
       }
       if (!isProductAvailableForCountry(product, user.country)) {
-        return res.status(409).json({ message: "Ce produit d’activité n’est pas encore disponible." });
+        return res.status(409).json({ message: "This activity product is not available yet." });
       }
 
       const today = new Date();
       today.setHours(0, 0, 0, 0);
       
       if (user.lastFreeProductClaim && new Date(user.lastFreeProductClaim) >= today) {
-        return res.status(400).json({ message: "Déjà réclamé aujourd'hui" });
+        return res.status(400).json({ message: "Already claimed today." });
       }
 
       await storage.adjustBalance(user.id, "deposit", product.dailyEarnings);
@@ -1430,7 +1430,7 @@ export async function registerRoutes(
       success: true,
       collected: 0,
       productsCollected: 0,
-      message: "Les gains des produits sont versés uniquement à l’échéance.",
+      message: "Product earnings are credited only at maturity.",
     });
   });
 
@@ -1533,7 +1533,7 @@ export async function registerRoutes(
     try {
       const { name, description, price, returnAmount, lockDays, launchDate, imageUrl, isActive } = req.body;
       if (!name || !price || !returnAmount || !lockDays) {
-        return res.status(400).json({ message: "Champs requis : nom, prix, retour, durée" });
+        return res.status(400).json({ message: "Required fields: name, price, return, and duration." });
       }
       const sp = await storage.createStakingProduct({
         name, description: description || null,
@@ -1634,7 +1634,7 @@ export async function registerRoutes(
       const normalizedLink = typeof paymentLink === "string" ? paymentLink.trim() : "";
       const normalizedUssdCode = normalizePaymentUssdCode(ussdCode);
       if (!ownerName || !operatorName || !country || (!phone && !normalizedLink)) {
-        return res.status(400).json({ message: "Renseignez un numéro ou un lien de paiement" });
+        return res.status(400).json({ message: "Enter a payment number or link." });
       }
       let normalizedPhone: string | null = null;
       if (!normalizedLink) {
@@ -1738,10 +1738,10 @@ export async function registerRoutes(
          paymentChannelId: paymentChannelId === undefined ? undefined : Number(paymentChannelId),
        });
        if (!parsedDeposit.success) {
-         return res.status(400).json({ message: parsedDeposit.error.issues[0]?.message || "Données invalides" });
+         return res.status(400).json({ message: parsedDeposit.error.issues[0]?.message || "Invalid data." });
        }
         if (reference !== undefined && reference !== null && typeof reference !== "string") {
-          return res.status(400).json({ message: "Référence de paiement invalide" });
+          return res.status(400).json({ message: "Invalid payment reference." });
         }
         if (paymentMessage !== undefined && paymentMessage !== null && typeof paymentMessage !== "string") {
           return res.status(400).json({ message: "Message de paiement invalide" });
@@ -1750,7 +1750,7 @@ export async function registerRoutes(
         const normalizedPaymentMessage = typeof paymentMessage === "string" ? paymentMessage.trim() : "";
         const hasManualPaymentNumber = paymentNumberId !== undefined && paymentNumberId !== null;
         if (normalizedReference.length > 120 || normalizedPaymentMessage.length > 2000) {
-          return res.status(400).json({ message: "La référence est limitée à 120 caractères et le message à 2 000 caractères." });
+          return res.status(400).json({ message: "The reference is limited to 120 characters and the message to 2,000 characters." });
         }
        if (!hasManualPaymentNumber && screenshot !== undefined && screenshot !== null) {
          if (
@@ -1768,7 +1768,7 @@ export async function registerRoutes(
        if (hasManualPaymentNumber) {
          const parsedPaymentNumberId = Number(paymentNumberId);
          if (!Number.isInteger(parsedPaymentNumberId) || parsedPaymentNumberId <= 0) {
-           return res.status(400).json({ message: "Numéro de paiement invalide" });
+           return res.status(400).json({ message: "Invalid payment number." });
          }
          selectedPaymentNumber = await storage.getPaymentNumber(parsedPaymentNumberId);
          if (
@@ -1776,7 +1776,7 @@ export async function registerRoutes(
            !selectedPaymentNumber.isActive ||
            selectedPaymentNumber.country.toUpperCase() !== normalizedDeposit.country.toUpperCase()
          ) {
-           return res.status(400).json({ message: "Ce numéro de paiement n'est plus disponible pour ce pays" });
+           return res.status(400).json({ message: "This payment number is no longer available for this country." });
          }
           const proofValidation = validateManualDepositProof(
             paymentSource,
@@ -1800,7 +1800,7 @@ export async function registerRoutes(
       if (useWestpay && westpayEnabledDeposit) {
         try {
           if (!process.env.WESTPAY_MERCHANT_SLUG) {
-            return res.status(400).json({ message: "WestPay non configuré : la variable WESTPAY_MERCHANT_SLUG doit être définie sur le serveur", westpay: true });
+            return res.status(400).json({ message: "WestPay is not configured: set WESTPAY_MERCHANT_SLUG on the server.", westpay: true });
           }
           const baseUrl = `${req.protocol}://${req.get("host")}`;
           // Create deposit to get an ID, then build the redirect URL
@@ -1834,10 +1834,10 @@ export async function registerRoutes(
           return res.status(400).json({ message: "PPayPros n'est pas pris en charge pour ce pays.", ppaypros: true });
         }
         if (!isPpayProsPayinEnabledForCountry(ppayProsCountry, settings)) {
-          return res.status(403).json({ message: "Le dépôt PPayPros est désactivé pour ce pays.", ppaypros: true });
+          return res.status(403).json({ message: "PPayPros deposits are disabled for this country.", ppaypros: true });
         }
         if (user.country.trim().toUpperCase() !== ppayProsCountry) {
-          return res.status(400).json({ message: "Le pays sélectionné doit correspondre au pays du compte.", ppaypros: true });
+          return res.status(400).json({ message: "The selected country must match the account country.", ppaypros: true });
         }
         let ppayProsDepositId: number | null = null;
         try {
@@ -1873,7 +1873,7 @@ export async function registerRoutes(
           if (payment.payDataType !== "payUrl" || !payData) {
             await storage.claimDepositRejection(deposit.id);
             return res.status(502).json({
-              message: "PPayPros n'a pas renvoyé de lien de paiement pour ce dépôt.",
+              message: "PPayPros did not return a payment link for this deposit.",
               ppaypros: true,
             });
           }
@@ -1882,11 +1882,11 @@ export async function registerRoutes(
             checkoutUrl = new URL(payData);
           } catch {
             await storage.claimDepositRejection(deposit.id);
-            return res.status(502).json({ message: "PPayPros a renvoyé un lien de paiement invalide.", ppaypros: true });
+            return res.status(502).json({ message: "PPayPros returned an invalid payment link.", ppaypros: true });
           }
           if (checkoutUrl.protocol !== "https:") {
             await storage.claimDepositRejection(deposit.id);
-            return res.status(502).json({ message: "PPayPros a renvoyé un lien non sécurisé.", ppaypros: true });
+            return res.status(502).json({ message: "PPayPros returned an insecure link.", ppaypros: true });
           }
           await storage.updateDeposit(deposit.id, {
             omnipayId: payment.payOrderId ? String(payment.payOrderId) : null,
@@ -1917,11 +1917,11 @@ export async function registerRoutes(
       if (useInpay && inpayEnabledDeposit) {
         const normalizedCountry = normalizedDeposit.country.trim().toUpperCase();
         if (!isInpayCountryEnabled(normalizedCountry, settings)) {
-          return res.status(400).json({ message: "InPay n'est pas activé pour ce pays", inpay: true });
+          return res.status(400).json({ message: "InPay is not enabled for this country.", inpay: true });
         }
         if (!isInpayConfigured(normalizedCountry, settings)) {
           return res.status(400).json({
-            message: `InPay n'est pas configuré pour ${normalizedCountry} : URL API, merchant ID ou clé API manquant`,
+            message: `InPay is not configured for ${normalizedCountry}: API URL, merchant ID, or API key is missing.`,
             inpay: true,
           });
         }
@@ -1931,7 +1931,7 @@ export async function registerRoutes(
         const parsedInpayPhone = phoneNumberSchema.safeParse(inpayPhoneValue);
         if (!parsedInpayPhone.success) {
           return res.status(400).json({
-            message: "Le numéro du compte est invalide",
+            message: "The account number is invalid.",
             inpay: true,
           });
         }
@@ -2042,7 +2042,7 @@ export async function registerRoutes(
   app.post("/api/deposits/:id/resubmit-proof", requireAuth, async (req, res) => {
     const depositId = Number(getRouteParam(req.params.id));
     if (!Number.isSafeInteger(depositId) || depositId < 1) {
-      return res.status(400).json({ message: "Dépôt invalide." });
+      return res.status(400).json({ message: "Invalid deposit." });
     }
 
     const validation = validateDepositResubmission(req.body);
@@ -2056,17 +2056,17 @@ export async function registerRoutes(
         validation.data.screenshot,
       );
       if (result.status === "not_found") {
-        return res.status(404).json({ message: "Dépôt introuvable." });
+        return res.status(404).json({ message: "Deposit not found." });
       }
       if (result.status === "not_eligible") {
-        return res.status(409).json({ message: "Ce dépôt ne peut pas être renvoyé." });
+        return res.status(409).json({ message: "This deposit cannot be resubmitted." });
       }
       if (result.status === "already_submitted") {
-        return res.status(409).json({ message: "Un justificatif a déjà été envoyé pour ce dépôt." });
+        return res.status(409).json({ message: "Proof has already been submitted for this deposit." });
       }
 
       const user = await storage.getUser(req.session.userId!);
-      if (!user) return res.status(401).json({ message: "Non authentifié." });
+      if (!user) return res.status(401).json({ message: "Not authenticated." });
 
       let telegramNotificationSent = false;
       if (!isTelegramConfigured()) {
@@ -2143,11 +2143,11 @@ export async function registerRoutes(
     try {
       const country = getRouteParam(req.params.country).trim().toUpperCase();
       if (!isDrimPayConfigured() || !isDrimPayWebhookConfigured()) {
-        return res.status(503).json({ message: "DrimPay n'est pas configuré sur le serveur" });
+        return res.status(503).json({ message: "DrimPay is not configured on the server." });
       }
       const settings = await storage.getSettings();
       if (!isDrimPayCountryEnabled(settings, "Payin", country)) {
-        return res.status(403).json({ message: "DrimPay n'est pas activé pour ce pays" });
+        return res.status(403).json({ message: "DrimPay is not enabled for this country." });
       }
       const countryRecord = (await storage.getActiveCountries()).find(
         (item) => item.code.toUpperCase() === country,
@@ -2160,7 +2160,7 @@ export async function registerRoutes(
       ).map((operator) => ({ ...operator, provider: "drimpay" as const }));
       res.json({ country, operators });
     } catch (error: any) {
-      res.status(500).json({ message: error.message || "Impossible de charger les opérateurs DrimPay" });
+      res.status(500).json({ message: error.message || "Could not load DrimPay operators." });
     }
   });
 
@@ -2168,15 +2168,15 @@ export async function registerRoutes(
     let depositId: number | undefined;
     try {
       const user = await storage.getUser(req.session.userId!);
-      if (!user) return res.status(401).json({ message: "Non authentifié" });
+      if (!user) return res.status(401).json({ message: "Not authenticated." });
       if (!isDrimPayConfigured() || !isDrimPayWebhookConfigured()) {
-        return res.status(503).json({ message: "DrimPay n'est pas configuré sur le serveur" });
+        return res.status(503).json({ message: "DrimPay is not configured on the server." });
       }
 
       const settings = await storage.getSettings();
       const country = String(req.body?.country || "").trim().toUpperCase();
       if (!isDrimPayCountryEnabled(settings, "Payin", country)) {
-        return res.status(403).json({ message: "Les dépôts DrimPay ne sont pas activés pour ce pays" });
+        return res.status(403).json({ message: "DrimPay deposits are not enabled for this country." });
       }
 
       const countryRecord = (await storage.getActiveCountries()).find(
@@ -2188,7 +2188,7 @@ export async function registerRoutes(
       const requestedOperator = String(req.body?.operator || req.body?.operatorName || "").trim();
       const operatorSlug = getDrimPayOperatorSlug(country, requestedOperator);
       const operator = operators.find((item) => item.id === operatorSlug);
-      if (!operator) return res.status(400).json({ message: "Opérateur non disponible pour DrimPay dans ce pays" });
+      if (!operator) return res.status(400).json({ message: "This operator is not available through DrimPay in this country." });
 
       const amount = Number(req.body?.amount);
       const minDeposit = Number.parseInt(settings.minDeposit || "300", 10);
@@ -2230,7 +2230,7 @@ export async function registerRoutes(
       }));
       const reference = typeof initiated.reference === "string" ? initiated.reference.trim() : "";
       if (!reference) {
-        throw new Error("DrimPay n'a pas retourné de référence de transaction.");
+        throw new Error("DrimPay did not return a transaction reference.");
       }
       await storage.updateDeposit(deposit.id, { drimpayReference: reference });
       const updated = await reconcileDrimPayDeposit(
@@ -2263,13 +2263,13 @@ export async function registerRoutes(
     try {
       const deposit = await storage.getDeposit(Number.parseInt(getRouteParam(req.params.id), 10));
       if (!deposit || !deposit.drimpayOrderId) {
-        return res.status(404).json({ message: "Dépôt DrimPay introuvable" });
+        return res.status(404).json({ message: "DrimPay deposit not found." });
       }
-      if (deposit.userId !== req.session.userId) return res.status(403).json({ message: "Accès refusé" });
+      if (deposit.userId !== req.session.userId) return res.status(403).json({ message: "Access denied." });
       return res.json({ status: deposit.status });
     } catch (error: any) {
       console.error("[drimpay] payin status error:", error?.message || error);
-      return res.status(502).json({ message: error.message || "Impossible de vérifier le dépôt DrimPay" });
+      return res.status(502).json({ message: error.message || "Could not verify the DrimPay deposit." });
     }
   });
 
@@ -2277,11 +2277,11 @@ export async function registerRoutes(
     try {
       const country = getRouteParam(req.params.country).trim().toUpperCase();
       if (!isClapayConfigured() || !isClapayWebhookConfigured()) {
-        return res.status(503).json({ message: "Clapay n'est pas entièrement configuré sur le serveur." });
+        return res.status(503).json({ message: "Clapay is not fully configured on the server." });
       }
       const settings = await storage.getSettings();
       if (!isClapayCountryEnabled(settings, "Payin", country)) {
-        return res.status(403).json({ message: "Les paiements Clapay ne sont pas activés pour ce pays." });
+        return res.status(403).json({ message: "Clapay payments are not enabled for this country." });
       }
       const countryRecord = (await storage.getActiveCountries()).find(
         (item) => item.code.trim().toUpperCase() === country,
@@ -2297,7 +2297,7 @@ export async function registerRoutes(
       res.json({ country, operators: operators.map((operator) => ({ ...operator, provider: "clapay" })) });
     } catch (error: any) {
       console.error("[clapay] operator catalog error:", error?.message || error);
-      res.status(502).json({ message: error.message || "Impossible de charger les opérateurs Clapay." });
+      res.status(502).json({ message: error.message || "Could not load Clapay operators." });
     }
   });
 
@@ -2305,14 +2305,14 @@ export async function registerRoutes(
     let depositId: number | undefined;
     try {
       const user = await storage.getUser(req.session.userId!);
-      if (!user) return res.status(401).json({ message: "Non authentifié." });
+      if (!user) return res.status(401).json({ message: "Not authenticated." });
       if (!isClapayConfigured() || !isClapayWebhookConfigured()) {
-        return res.status(503).json({ message: "Clapay n'est pas entièrement configuré sur le serveur." });
+        return res.status(503).json({ message: "Clapay is not fully configured on the server." });
       }
       const settings = await storage.getSettings();
       const country = String(req.body?.country || "").trim().toUpperCase();
       if (!isClapayCountryEnabled(settings, "Payin", country)) {
-        return res.status(403).json({ message: "Les dépôts Clapay ne sont pas activés pour ce pays." });
+        return res.status(403).json({ message: "Clapay deposits are not enabled for this country." });
       }
       const countryRecord = (await storage.getActiveCountries()).find(
         (item) => item.code.trim().toUpperCase() === country,
@@ -2324,7 +2324,7 @@ export async function registerRoutes(
       const configuredOperators = parseDrimPayOperators(countryRecord.operators);
       const allowedOperators = filterConfiguredClapayOperators(configuredOperators, providerOperators, "MERCHANT");
       const operator = allowedOperators.find((item) => item.id === operatorId);
-      if (!operator) return res.status(400).json({ message: "Opérateur non autorisé pour ce pays." });
+      if (!operator) return res.status(400).json({ message: "This operator is not authorized for this country." });
 
       const amount = Number(req.body?.amount);
       const minDeposit = Number.parseInt(settings.minDeposit || "300", 10);
@@ -2386,7 +2386,7 @@ export async function registerRoutes(
       if (result.transaction_id && String(result.transaction_id) !== transactionId) {
         await storage.updateDeposit(deposit.id, { clapaySignature: signature });
         return res.status(502).json({
-          message: "Clapay a renvoyé une référence de transaction inattendue. Ne relancez pas le paiement.",
+          message: "Clapay returned an unexpected transaction reference. Do not retry the payment.",
           depositId: deposit.id,
           statusCheckRequired: true,
         });
@@ -2407,10 +2407,10 @@ export async function registerRoutes(
         paymentLinkUnavailable: Boolean((result.payment_url || result.payment_url_operator) && !paymentUrl),
         paymentOtp,
         message: paymentOtp
-          ? "Saisissez le code d'achat affiché dans l'application MyNita pour terminer le paiement."
+          ? "Enter the purchase code shown in the MyNita app to complete the payment."
           : paymentUrl
-            ? "Ouvrez la page sécurisée Clapay pour confirmer votre paiement."
-            : "Le paiement a été créé. Votre statut sera vérifié automatiquement.",
+            ? "Open the secure Clapay page to confirm your payment."
+            : "Payment created. Your status will be checked automatically.",
       });
     } catch (error: any) {
       if (depositId && error?.providerRejected) {
@@ -2418,7 +2418,7 @@ export async function registerRoutes(
       }
       console.error("[clapay] payin error:", error?.message || error);
       return res.status(error?.providerRejected ? 400 : 502).json({
-        message: error.message || "Impossible d'initialiser le dépôt Clapay.",
+        message: error.message || "Could not start the Clapay deposit.",
         ...(depositId && !error?.providerRejected ? { depositId, statusCheckRequired: true } : {}),
       });
     }
@@ -2428,9 +2428,9 @@ export async function registerRoutes(
     try {
       const deposit = await storage.getDeposit(Number.parseInt(getRouteParam(req.params.id), 10));
       if (!deposit || !deposit.clapayTransactionId) {
-        return res.status(404).json({ message: "Dépôt Clapay introuvable." });
+        return res.status(404).json({ message: "Clapay deposit not found." });
       }
-      if (deposit.userId !== req.session.userId) return res.status(403).json({ message: "Accès refusé." });
+      if (deposit.userId !== req.session.userId) return res.status(403).json({ message: "Access denied." });
       if (!deposit.clapaySignature || ["approved", "rejected"].includes(deposit.status)) {
         return res.json({ status: deposit.status });
       }
@@ -2456,14 +2456,14 @@ export async function registerRoutes(
       }
     } catch (error: any) {
       console.error("[clapay] user status error:", error?.message || error);
-      res.status(500).json({ message: "Impossible de vérifier ce dépôt." });
+      res.status(500).json({ message: "Could not verify this deposit." });
     }
   });
 
   app.post("/api/webhooks/clapay", async (req, res) => {
     try {
       if (!isClapayWebhookConfigured()) {
-        return res.status(503).json({ message: "Secrets webhook Clapay non configurés." });
+        return res.status(503).json({ message: "Clapay webhook secrets are not configured." });
       }
       const { secret, uniqueKey } = getClapayWebhookSecrets();
       const payload = req.body && typeof req.body === "object" && !Array.isArray(req.body)
@@ -2487,7 +2487,7 @@ export async function registerRoutes(
       if (!withdrawal && callbackSignature) withdrawal = await storage.getWithdrawalByClapaySignature(callbackSignature);
       if (!deposit && !withdrawal) return res.json({ received: true });
       if (deposit && withdrawal) {
-        return res.status(409).json({ message: "Référence Clapay ambiguë." });
+        return res.status(409).json({ message: "Clapay reference is ambiguous." });
       }
 
       const storedSignature = deposit?.clapaySignature || withdrawal?.clapaySignature;
@@ -2504,7 +2504,7 @@ export async function registerRoutes(
       return res.json({ received: true });
     } catch (error: any) {
       console.error("[clapay webhook] processing error:", error?.message || error);
-      return res.status(502).json({ message: "La notification Clapay n'a pas pu être vérifiée." });
+      return res.status(502).json({ message: "The Clapay notification could not be verified." });
     }
   });
 
@@ -2512,7 +2512,7 @@ export async function registerRoutes(
   app.get("/api/ashtechpay/countries", requireAuth, async (_req, res) => {
     try {
       if (!isAshtechConfigured()) {
-        return res.status(503).json({ message: "AshtechPay non configuré" });
+        return res.status(503).json({ message: "AshtechPay is not configured." });
       }
       res.json(await ashtechGetCountries());
     } catch (error: any) {
@@ -2525,11 +2525,11 @@ export async function registerRoutes(
     try {
       const { amount, country, operator, phone, otp, depositId, reference: requestedReference } = req.body;
       const user = await storage.getUser(req.session.userId!);
-      if (!user) return res.status(401).json({ message: "Non authentifié" });
+      if (!user) return res.status(401).json({ message: "Not authenticated." });
 
       const settings = await storage.getSettings();
       if (settings.ashtechEnabled !== "true") {
-        return res.status(400).json({ message: "AshtechPay non activé" });
+        return res.status(400).json({ message: "AshtechPay is not enabled." });
       }
       const numericAmount = Number(amount);
       const minDeposit = parseInt(settings.minDeposit || "300");
@@ -2538,19 +2538,19 @@ export async function registerRoutes(
       }
       const existingDeposit = depositId ? await storage.getDeposit(Number(depositId)) : undefined;
       if (existingDeposit && existingDeposit.userId !== user.id) {
-        return res.status(403).json({ message: "Accès refusé" });
+        return res.status(403).json({ message: "Access denied." });
       }
       if (existingDeposit?.status === "approved") {
-        return res.status(409).json({ message: "Ce dépôt est déjà confirmé" });
+        return res.status(409).json({ message: "This deposit has already been confirmed." });
       }
       if (existingDeposit?.status === "rejected") {
-        return res.status(409).json({ message: "Ce dépôt a déjà été refusé" });
+        return res.status(409).json({ message: "This deposit has already been rejected." });
       }
       if (numericAmount < minDeposit) {
         return res.status(400).json({ message: `Minimum deposit: PHP ${minDeposit.toLocaleString("en-PH")}` });
       }
       if (!country || !operator || !phone) {
-        return res.status(400).json({ message: "Pays, opérateur et numéro requis" });
+        return res.status(400).json({ message: "Country, operator, and number are required." });
       }
 
       const ashtechCountries = await ashtechGetCountries();
@@ -2570,7 +2570,7 @@ export async function registerRoutes(
         return operatorValue.trim().toLowerCase() === requestedOperator.toLowerCase();
       });
       if (!operatorIsActive) {
-        return res.status(400).json({ message: "Opérateur non disponible pour ce pays" });
+        return res.status(400).json({ message: "This operator is not available for this country." });
       }
 
       const generatedReference = `paget-studio-${Date.now()}-${user.id}`;
@@ -2648,17 +2648,17 @@ export async function registerRoutes(
            depositId: requestDepositId,
         } = req.body;
         const otpUser = await storage.getUser(req.session.userId!);
-        if (!otpUser) return res.status(401).json({ message: "Non authentifié" });
+        if (!otpUser) return res.status(401).json({ message: "Not authenticated." });
         const otpAmount = Number(requestedAmount);
         const otpExistingDeposit = requestDepositId
           ? await storage.getDeposit(Number(requestDepositId))
           : undefined;
         if (otpExistingDeposit && otpExistingDeposit.userId !== otpUser.id) {
-          return res.status(403).json({ message: "Accès refusé" });
+          return res.status(403).json({ message: "Access denied." });
         }
         const otpReference = String(error.data.reference || "").trim();
         if (!otpReference) {
-          return res.status(400).json({ message: error.message || "Référence OTP AshtechPay manquante" });
+          return res.status(400).json({ message: error.message || "AshtechPay OTP reference is missing." });
         }
 
         const otpUssdCode = error.data.ussd_code
@@ -2695,8 +2695,8 @@ export async function registerRoutes(
   app.get("/api/deposits/:id/ashtechpay-status", requireAuth, async (req, res) => {
     try {
       const deposit = await storage.getDeposit(parseInt(getRouteParam(req.params.id)));
-      if (!deposit) return res.status(404).json({ message: "Dépôt non trouvé" });
-      if (deposit.userId !== req.session.userId) return res.status(403).json({ message: "Accès refusé" });
+      if (!deposit) return res.status(404).json({ message: "Deposit not found." });
+      if (deposit.userId !== req.session.userId) return res.status(403).json({ message: "Access denied." });
       if (deposit.status === "approved" || deposit.status === "rejected") {
         return res.json({ status: deposit.status });
       }
@@ -2706,7 +2706,7 @@ export async function registerRoutes(
       const newStatus = mapAshtechStatus(result.status);
       if (newStatus !== "pending" && newStatus !== deposit.status) {
         if (newStatus === "approved") {
-          await creditApprovedDeposit(deposit.id, "Dépôt AshtechPay");
+          await creditApprovedDeposit(deposit.id, "Deposit");
         } else {
           await storage.claimDepositRejection(deposit.id);
         }
@@ -2715,7 +2715,7 @@ export async function registerRoutes(
       res.json({ status: finalDeposit?.status || newStatus, rawStatus: result.status });
     } catch (error: any) {
       console.error("[ashtechpay] status error:", error);
-      res.status(502).json({ message: error.message || "Erreur de vérification AshtechPay" });
+      res.status(502).json({ message: error.message || "AshtechPay verification failed." });
     }
   });
 
@@ -2740,11 +2740,11 @@ export async function registerRoutes(
     try {
       const { amount, country, operatorId, operatorName, payerPhone } = req.body;
       const user = await storage.getUser(req.session.userId!);
-      if (!user) return res.status(401).json({ message: "Non authentifié" });
+      if (!user) return res.status(401).json({ message: "Not authenticated." });
 
       const settings = await storage.getSettings();
       if (settings.sendavapayEnabled !== "true") {
-        return res.status(400).json({ message: "SendavaPay non activé" });
+        return res.status(400).json({ message: "SendavaPay is not enabled." });
       }
       const minDeposit = parseInt(settings.minDeposit || "300");
       const numericAmount = Number(amount);
@@ -2755,7 +2755,7 @@ export async function registerRoutes(
         return res.status(400).json({ message: `Minimum deposit: PHP ${minDeposit.toLocaleString("en-PH")}` });
       }
       if (!payerPhone || !payerPhone.trim()) {
-        return res.status(400).json({ message: "Le numéro Mobile Money est requis" });
+        return res.status(400).json({ message: "A Mobile Money number is required." });
       }
 
       const svCountry = toSendavapayCountry(country);
@@ -2770,7 +2770,7 @@ export async function registerRoutes(
       const result = await sendavapayCreate({
          amount: numericAmount,
         currency,
-        description: `Dépôt #${externalRef}`,
+        description: `Deposit #${externalRef}`,
         customerName: user.fullName,
         customerPhone,
         customerEmail: `user${user.id}@sybotx.app`,
@@ -2814,7 +2814,7 @@ export async function registerRoutes(
     try {
       const { paymentToken, payerCountry, operatorId, depositId, payerPhone } = req.body;
       const user = await storage.getUser(req.session.userId!);
-      if (!user) return res.status(401).json({ message: "Non authentifié" });
+      if (!user) return res.status(401).json({ message: "Not authenticated." });
       const numericDepositId = Number(depositId);
       if (
         !Number.isSafeInteger(numericDepositId) ||
@@ -2822,20 +2822,20 @@ export async function registerRoutes(
         typeof paymentToken !== "string" ||
         !paymentToken
       ) {
-        return res.status(400).json({ message: "Dépôt ou jeton de paiement invalide." });
+        return res.status(400).json({ message: "Invalid deposit or payment token." });
       }
       const deposit = await storage.getDeposit(numericDepositId);
       if (!deposit || deposit.userId !== user.id) {
-        return res.status(404).json({ message: "Dépôt introuvable." });
+        return res.status(404).json({ message: "Deposit not found." });
       }
       if (deposit.sendavapayToken !== paymentToken) {
-        return res.status(403).json({ message: "Ce jeton ne correspond pas au dépôt." });
+        return res.status(403).json({ message: "This token does not match the deposit." });
       }
       if (deposit.status === "approved" || deposit.status === "rejected") {
-        return res.status(409).json({ message: "Ce dépôt a déjà été traité." });
+        return res.status(409).json({ message: "This deposit has already been processed." });
       }
       if (!payerPhone || !payerPhone.trim()) {
-        return res.status(400).json({ message: "Le numéro Mobile Money est requis" });
+        return res.status(400).json({ message: "A Mobile Money number is required." });
       }
 
       const svCountry = toSendavapayCountry(payerCountry);
@@ -2880,10 +2880,10 @@ export async function registerRoutes(
         typeof otp !== "string" ||
         !otp
       ) {
-        return res.status(400).json({ message: "Dépôt, jeton OTP et code requis." });
+        return res.status(400).json({ message: "Deposit, OTP token, and code are required." });
       }
       if (req.session.sendavapayOtpFlows?.[String(numericDepositId)] !== otpToken) {
-        return res.status(403).json({ message: "Ce jeton OTP n’est pas associé à votre session." });
+        return res.status(403).json({ message: "This OTP token is not associated with your session." });
       }
       const deposit = await storage.getDeposit(numericDepositId);
       if (
@@ -2892,7 +2892,7 @@ export async function registerRoutes(
         deposit.status === "approved" ||
         deposit.status === "rejected"
       ) {
-        return res.status(404).json({ message: "Dépôt introuvable ou déjà traité." });
+        return res.status(404).json({ message: "Deposit not found or already processed." });
       }
       const result = await sendavapaySubmitOtp({ otpToken, otp });
       if (result.success) {
@@ -2918,17 +2918,17 @@ export async function registerRoutes(
         typeof paymentToken !== "string" ||
         !paymentToken
       ) {
-        return res.status(400).json({ message: "Dépôt et jeton de paiement requis." });
+        return res.status(400).json({ message: "Deposit and payment token are required." });
       }
       const deposit = await storage.getDeposit(numericDepositId);
       if (!deposit || deposit.userId !== req.session.userId) {
-        return res.status(404).json({ message: "Dépôt introuvable." });
+        return res.status(404).json({ message: "Deposit not found." });
       }
       if (deposit.sendavapayToken !== paymentToken) {
-        return res.status(403).json({ message: "Ce jeton ne correspond pas au dépôt." });
+        return res.status(403).json({ message: "This token does not match the deposit." });
       }
       if (deposit.status === "approved" || (deposit.status === "rejected" && deposit.processedBy !== null)) {
-        return res.status(409).json({ message: "Ce dépôt ne peut pas être relancé." });
+        return res.status(409).json({ message: "This deposit cannot be restarted." });
       }
       const result = await sendavapayRetry(paymentToken);
       if (result.success) {
@@ -2938,7 +2938,7 @@ export async function registerRoutes(
           paymentToken,
         );
         if (!reopened) {
-          return res.status(409).json({ message: "Le dépôt a déjà été traité." });
+          return res.status(409).json({ message: "This deposit has already been processed." });
         }
       }
       res.json(result);
@@ -2953,8 +2953,8 @@ export async function registerRoutes(
     try {
       const depositId = parseInt(getRouteParam(req.params.id));
       const deposit = await storage.getDeposit(depositId);
-      if (!deposit) return res.status(404).json({ message: "Dépôt non trouvé" });
-      if (deposit.userId !== req.session.userId) return res.status(403).json({ message: "Accès refusé" });
+      if (!deposit) return res.status(404).json({ message: "Deposit not found." });
+      if (deposit.userId !== req.session.userId) return res.status(403).json({ message: "Access denied." });
 
       if (deposit.status === "approved" || deposit.status === "rejected") {
         return res.json({ status: deposit.status });
@@ -2994,7 +2994,7 @@ export async function registerRoutes(
   app.post("/api/webhooks/drimpay", async (req, res) => {
     try {
       if (!isDrimPayWebhookConfigured()) {
-        return res.status(503).json({ message: "Webhook DrimPay non configuré" });
+        return res.status(503).json({ message: "DrimPay webhook is not configured." });
       }
       const rawBody = (req as any).rawBody as Buffer | undefined;
       const signature = String(req.headers["x-drimpay-signature"] || "");
@@ -3013,14 +3013,14 @@ export async function registerRoutes(
       ).trim().toLowerCase();
       const callbackStatus = String(payload.status || event.split(".")[1] || "").trim().toLowerCase();
       if (!event.startsWith("payin.") && !event.startsWith("payout.")) {
-        return res.status(400).json({ message: "Événement DrimPay inconnu" });
+        return res.status(400).json({ message: "Unknown DrimPay event." });
       }
 
       if (event.startsWith("payout.")) {
         const providerReference = String(payload.reference || "").trim();
         const externalReference = String(payload.external_ref || payload.order_id || "").trim();
         if (!providerReference && !externalReference) {
-          return res.status(400).json({ message: "Référence de retrait DrimPay manquante" });
+          return res.status(400).json({ message: "DrimPay withdrawal reference is missing." });
         }
         const withdrawal = (
           providerReference
@@ -3035,7 +3035,7 @@ export async function registerRoutes(
       const providerReference = String(payload.reference || "").trim();
       const orderId = String(payload.order_id || payload.external_ref || "").trim();
       if (!providerReference && !orderId) {
-        return res.status(400).json({ message: "Référence de dépôt DrimPay manquante" });
+        return res.status(400).json({ message: "DrimPay deposit reference is missing." });
       }
       const deposit = (
         providerReference
@@ -3059,7 +3059,7 @@ export async function registerRoutes(
   app.post("/api/webhooks/ashtechpay", async (req, res) => {
     try {
       if (!isAshtechConfigured()) {
-        return res.status(503).json({ message: "AshtechPay non configuré" });
+        return res.status(503).json({ message: "AshtechPay is not configured." });
       }
 
       const settings = await storage.getSettings();
@@ -3069,8 +3069,8 @@ export async function registerRoutes(
         settings.ashtechWebhookSecret ||
         "";
       if (!webhookSecret) {
-        console.error("[ashtechpay webhook] Webhook secret non configuré");
-        return res.status(503).json({ message: "Webhook AshtechPay non configuré" });
+        console.error("[ashtechpay webhook] Webhook secret is not configured.");
+        return res.status(503).json({ message: "AshtechPay webhook is not configured." });
       }
 
       const rawBody = (req as any).rawBody as Buffer | undefined;
@@ -3085,7 +3085,7 @@ export async function registerRoutes(
         !timestampIsFresh ||
         !verifyAshtechWebhookSignature(rawBody, timestamp, signature, webhookSecret)
       ) {
-        console.warn("[ashtechpay webhook] Signature invalide ou horodatage expiré");
+        console.warn("[ashtechpay webhook] Invalid signature or expired timestamp.");
         return res.status(401).json({ message: "Signature invalide" });
       }
 
@@ -3118,7 +3118,7 @@ export async function registerRoutes(
       const verified = await ashtechGetTransaction(deposit.ashtechTransactionId);
       const verifiedStatus = mapAshtechStatus(verified.status);
       if (verifiedStatus === "approved") {
-        await creditApprovedDeposit(deposit.id, "Dépôt AshtechPay");
+          await creditApprovedDeposit(deposit.id, "Deposit");
       } else if (verifiedStatus === "rejected") {
         await storage.claimDepositRejection(deposit.id);
       }
@@ -3139,7 +3139,7 @@ export async function registerRoutes(
         const secret = process.env.SENDAVAPAY_WEBHOOK_SECRET || settings.sendavapayWebhookSecret || "";
         if (!secret) {
           console.error("[sendavapay webhook] Webhook secret not configured");
-          return res.status(503).json({ message: "Webhook secret non configuré" });
+          return res.status(503).json({ message: "Webhook secret is not configured." });
         }
         const sig = req.headers["x-sendavapay-signature"] as string || "";
         // req.rawBody is captured by the global express.json verify callback
@@ -3166,7 +3166,7 @@ export async function registerRoutes(
         }
 
         if (event === "payment.completed" || status === "completed") {
-          await creditApprovedDeposit(deposit.id, "Dépôt SendavaPay");
+          await creditApprovedDeposit(deposit.id, "Deposit");
         } else if (event === "payment.failed" || event === "payment.expired" || status === "failed" || status === "cancelled") {
           await storage.claimDepositRejection(deposit.id);
         }
@@ -3209,7 +3209,7 @@ export async function registerRoutes(
         const secret = process.env.WESTPAY_WEBHOOK_SECRET || settings.westpayWebhookSecret || "";
         if (!secret) {
           console.error("[westpay webhook] Webhook secret not configured");
-          return res.status(503).json({ message: "Webhook secret non configuré" });
+          return res.status(503).json({ message: "Webhook secret is not configured." });
         }
         const sig = (req.headers["x-robotpay-signature"] as string) || "";
         // req.rawBody is captured by the global express.json verify callback
@@ -3225,14 +3225,14 @@ export async function registerRoutes(
         if (!transactionReference) return res.json({ received: true });
         const deposit = await storage.getDepositByWestpayReference(transactionReference);
         if (!deposit) {
-          console.warn(`[westpay webhook] Aucun dépôt pour référence: ${transactionReference}`);
+          console.warn(`[westpay webhook] No deposit found for reference: ${transactionReference}`);
           return res.json({ received: true });
         }
         if (deposit.status === "approved" || deposit.status === "rejected") {
           return res.json({ received: true });
         }
         if (event === "payment.confirmed" || status === "confirmed") {
-          await creditApprovedDeposit(deposit.id, "Dépôt WestPay");
+          await creditApprovedDeposit(deposit.id, "Deposit");
         } else if (
           event === "payment.failed" ||
           event === "payment.expired" ||
@@ -3295,7 +3295,7 @@ export async function registerRoutes(
 
       const state = Number(payload.state);
       if (state === 2) {
-        await creditApprovedDeposit(deposit.id, "Dépôt PPayPros");
+        await creditApprovedDeposit(deposit.id, "Deposit");
       } else if (state === 3) {
         await storage.claimDepositRejection(deposit.id);
       }
@@ -3388,7 +3388,7 @@ export async function registerRoutes(
 
       const status = mapInpayPayinStatus(payload.status || payload.trade_status || payload.result);
       if (status === "approved") {
-        await creditApprovedDeposit(deposit.id, "Dépôt InPay");
+        await creditApprovedDeposit(deposit.id, "Deposit");
       } else if (status === "rejected") {
         await storage.claimDepositRejection(deposit.id);
       }
@@ -3401,7 +3401,7 @@ export async function registerRoutes(
 
   // Withdrawals
   app.post("/api/withdrawal-fee/prepare", requireAuth, (_req, res) => {
-    res.status(410).json({ message: "Le prépaiement des retraits n'est plus disponible." });
+    res.status(410).json({ message: "Withdrawal prepayment is no longer available." });
   });
 
   app.post("/api/withdrawals", requireAuth, async (req, res) => {
@@ -3579,7 +3579,7 @@ export async function registerRoutes(
     try {
       const parsedWallet = walletSchema.safeParse(req.body);
       if (!parsedWallet.success) {
-        return res.status(400).json({ message: parsedWallet.error.issues[0]?.message || "Données invalides" });
+        return res.status(400).json({ message: parsedWallet.error.issues[0]?.message || "Invalid data." });
       }
       const wallet = await storage.createWallet({
         userId: req.session.userId!,
@@ -3660,17 +3660,17 @@ export async function registerRoutes(
   app.patch("/api/admin/tasks/:id", requireAdmin, async (req, res) => {
     const taskId = Number.parseInt(getRouteParam(req.params.id), 10);
     if (!Number.isSafeInteger(taskId) || taskId < 1) {
-      return res.status(400).json({ message: "Identifiant de tâche invalide." });
+      return res.status(400).json({ message: "Invalid task ID." });
     }
 
     const parsed = invitationTaskUpdateSchema.safeParse(req.body);
     if (!parsed.success) {
-      return res.status(400).json({ message: "Vérifiez le texte, le nombre d’invitations et la récompense." });
+      return res.status(400).json({ message: "Check the task text, invitation count, and reward." });
     }
 
     try {
       const task = await storage.updateInvitationTask(taskId, parsed.data);
-      if (!task) return res.status(404).json({ message: "Tâche active introuvable." });
+      if (!task) return res.status(404).json({ message: "Active task not found." });
       await storage.logAdminAction(
         req.session.userId!,
         "update_invitation_task",
@@ -3680,29 +3680,29 @@ export async function registerRoutes(
       return res.json(task);
     } catch (error: any) {
       console.error("[tasks] admin update failed:", error?.message || error);
-      return res.status(500).json({ message: "Impossible d’enregistrer cette tâche." });
+      return res.status(500).json({ message: "Could not save this task." });
     }
   });
 
   app.delete("/api/admin/tasks/:id", requireAdmin, async (req, res) => {
     const taskId = Number.parseInt(getRouteParam(req.params.id), 10);
     if (!Number.isSafeInteger(taskId) || taskId < 1) {
-      return res.status(400).json({ message: "Identifiant de tâche invalide." });
+      return res.status(400).json({ message: "Invalid task ID." });
     }
 
     try {
       const task = await storage.archiveInvitationTask(taskId);
-      if (!task) return res.status(404).json({ message: "Tâche active introuvable." });
+      if (!task) return res.status(404).json({ message: "Active task not found." });
       await storage.logAdminAction(
         req.session.userId!,
         "archive_invitation_task",
         null,
-        `Tâche ${task.id} masquée de la liste active; l’historique des récompenses est conservé.`,
+        `Task ${task.id} hidden from the active list; reward history is preserved.`,
       );
       return res.json({ success: true });
     } catch (error: any) {
       console.error("[tasks] admin archive failed:", error?.message || error);
-      return res.status(500).json({ message: "Impossible de supprimer cette tâche." });
+      return res.status(500).json({ message: "Could not remove this task." });
     }
   });
 
@@ -3712,7 +3712,7 @@ export async function registerRoutes(
         storage.getUser(req.session.userId!),
         storage.getSettings(),
       ]);
-      if (!user) return res.status(404).json({ message: "Utilisateur non trouvé." });
+      if (!user) return res.status(404).json({ message: "User not found." });
 
       return res.json({
         amount: getDailyCheckinBonus(settings.dailyCheckinBonus),
@@ -3727,16 +3727,16 @@ export async function registerRoutes(
     try {
       const result = await storage.claimDailyCheckinBonus(req.session.userId!);
       if (!result.userFound) {
-        return res.status(404).json({ message: "Utilisateur non trouvé." });
+        return res.status(404).json({ message: "User not found." });
       }
       if (!result.claimed) {
         return res.status(409).json({
           alreadyClaimed: true,
-          message: "Vous avez déjà récupéré votre bonus pour aujourd'hui. Revenez demain.",
+          message: "You have already claimed today's bonus. Come back tomorrow.",
         });
       }
       if (result.amount === undefined) {
-        throw new Error("Le montant du bonus quotidien n’a pas été retourné.");
+        throw new Error("The daily bonus amount was not returned.");
       }
 
       return res.json({
@@ -3753,7 +3753,7 @@ export async function registerRoutes(
     try {
       const status = await storage.getFortuneWheelStatus(req.session.userId!);
       if (!status.userFound) {
-        return res.status(404).json({ message: "Utilisateur non trouvé." });
+        return res.status(404).json({ message: "User not found." });
       }
       return res.json({ availableSpins: status.availableSpins });
     } catch (error: any) {
@@ -3773,7 +3773,7 @@ export async function registerRoutes(
       const spin = await storage.spinFortuneWheel(req.session.userId!, amount);
 
       if (!spin.userFound) {
-        return res.status(404).json({ message: "Utilisateur non trouvé." });
+        return res.status(404).json({ message: "User not found." });
       }
       if (!spin.claimed) {
         return res.status(400).json({
@@ -3791,7 +3791,7 @@ export async function registerRoutes(
           prizeIndex: null,
           lossBoundaryIndex: outcome.lossBoundaryIndex,
           availableSpins: spin.availableSpins,
-          message: "Désolé, vous n'avez rien gagné cette fois-ci.",
+          message: "Sorry, you did not win a prize this time.",
         });
       }
 
@@ -3935,13 +3935,13 @@ export async function registerRoutes(
     try {
       const deposit = await storage.getDeposit(Number.parseInt(getRouteParam(req.params.id), 10));
       if (!deposit || !deposit.drimpayOrderId) {
-        return res.status(404).json({ message: "Dépôt DrimPay introuvable" });
+        return res.status(404).json({ message: "DrimPay deposit not found." });
       }
       if (deposit.status === "approved") {
         return res.json({ status: deposit.status });
       }
       if (!deposit.drimpayReference || !isDrimPayConfigured()) {
-        return res.status(400).json({ message: "Référence ou configuration DrimPay manquante" });
+        return res.status(400).json({ message: "DrimPay reference or configuration is missing." });
       }
       const providerStatus = await drimPayGetPayin(deposit.drimpayReference);
       const normalizedProviderStatus = mapDrimPayStatus(unwrapDrimPayResponse(providerStatus).status);
@@ -3949,7 +3949,7 @@ export async function registerRoutes(
       return res.json({ status: updated.status, providerStatus: normalizedProviderStatus });
     } catch (error: any) {
       console.error("[drimpay] admin payin status error:", error?.message || error);
-      return res.status(502).json({ message: error.message || "Impossible de vérifier le dépôt DrimPay" });
+      return res.status(502).json({ message: error.message || "Could not verify the DrimPay deposit." });
     }
   });
 
@@ -3957,11 +3957,11 @@ export async function registerRoutes(
     const depositId = Number.parseInt(getRouteParam(req.params.id), 10);
     try {
       if (!isClapayConfigured()) {
-        return res.status(503).json({ message: "Clapay n'est pas configuré sur le serveur." });
+        return res.status(503).json({ message: "Clapay is not configured on the server." });
       }
       const deposit = await storage.getDeposit(depositId);
       if (!deposit || !deposit.clapayTransactionId) {
-        return res.status(404).json({ message: "Dépôt Clapay introuvable." });
+        return res.status(404).json({ message: "Clapay deposit not found." });
       }
       if (!deposit.clapaySignature) {
         return res.status(409).json({ message: "Clapay n'a pas encore fourni la signature de suivi." });
@@ -3975,7 +3975,7 @@ export async function registerRoutes(
         req.session.userId!,
         "check_clapay_deposit_status",
         deposit.userId,
-        `Vérification du dépôt Clapay ${deposit.id}`,
+        `Clapay deposit ${deposit.id} status checked.`,
       );
       return res.json({
         status: updated?.status || deposit.status,
@@ -3983,7 +3983,7 @@ export async function registerRoutes(
       });
     } catch (error: any) {
       console.error("[clapay] admin deposit status error:", error?.message || error);
-      return res.status(502).json({ message: error.message || "Impossible de vérifier le dépôt Clapay." });
+      return res.status(502).json({ message: error.message || "Could not verify the Clapay deposit." });
     }
   });
 
@@ -3991,11 +3991,11 @@ export async function registerRoutes(
     try {
       const deposit = await creditApprovedDeposit(
         parseInt(getRouteParam(req.params.id)),
-        "Dépôt validé par l’administration",
+        "Deposit approved by an administrator",
         req.session.userId!,
         true,
       );
-      if (!deposit) return res.status(409).json({ message: "Ce dépôt a déjà été traité." });
+      if (!deposit) return res.status(409).json({ message: "This deposit has already been processed." });
       if (deposit.drimpayOrderId) {
         await storage.clearDrimPayStatusCheckCount(deposit.id).catch(() => undefined);
       }
@@ -4020,7 +4020,7 @@ export async function registerRoutes(
         processedBy: req.session.userId!,
         clearScreenshot: true,
       });
-      if (!deposit) return res.status(409).json({ message: "Ce dépôt a déjà été traité." });
+      if (!deposit) return res.status(409).json({ message: "This deposit has already been processed." });
       if (deposit.drimpayOrderId) {
         await storage.clearDrimPayStatusCheckCount(deposit.id).catch(() => undefined);
       }
@@ -4034,7 +4034,7 @@ export async function registerRoutes(
         req.session.userId!,
         "reject_deposit",
         deposit.userId,
-        `Dépôt ${deposit.id} rejeté; compte de paiement ${deposit.accountNumber || "non renseigné"}; opérateur ${deposit.paymentMethod || deposit.channelName || "non renseigné"}.`,
+        `Deposit ${deposit.id} rejected; payment account ${deposit.accountNumber || "not provided"}; operator ${deposit.paymentMethod || deposit.channelName || "not provided"}.`,
       );
       res.json(sanitizeDepositForClient(deposit));
     } catch (error: any) {
@@ -4073,7 +4073,7 @@ export async function registerRoutes(
       );
       if (!pinLimit.allowed) {
         res.setHeader("Retry-After", String(pinLimit.retryAfterSeconds));
-        return res.status(429).json({ message: "Trop de tentatives. Réessayez plus tard." });
+        return res.status(429).json({ message: "Too many attempts. Try again later." });
       }
       
       const submittedPin = typeof pin === "string" ? pin : "";
@@ -4113,7 +4113,7 @@ export async function registerRoutes(
         req.session.userId!,
         false,
       );
-      if (!withdrawal) return res.status(409).json({ message: "Ce retrait a déjà été traité." });
+      if (!withdrawal) return res.status(409).json({ message: "This withdrawal has already been processed." });
 
       await storage.logAdminAction(
         req.session.userId!,
@@ -4135,13 +4135,13 @@ export async function registerRoutes(
         req.session.userId!,
         false,
       );
-      if (!withdrawal) return res.status(409).json({ message: "Ce retrait a déjà été traité." });
+      if (!withdrawal) return res.status(409).json({ message: "This withdrawal has already been processed." });
 
       await storage.logAdminAction(
         req.session.userId!,
         "reject_withdrawal",
         withdrawal.userId,
-        `Retrait ${withdrawal.id} rejeté et remboursé; compte destinataire ${withdrawal.accountNumber}; titulaire ${withdrawal.accountName}; pays ${withdrawal.country}; opérateur ${withdrawal.paymentMethod}.`,
+        `Withdrawal ${withdrawal.id} rejected and refunded; recipient account ${withdrawal.accountNumber}; account holder ${withdrawal.accountName}; country ${withdrawal.country}; operator ${withdrawal.paymentMethod}.`,
       );
       res.json(sanitizeWithdrawalForClient(withdrawal));
     } catch (error: any) {
@@ -4154,15 +4154,15 @@ export async function registerRoutes(
       const withdrawalId = parseInt(getRouteParam(req.params.id));
       const allWithdrawals = await storage.getWithdrawals();
       const withdrawal = allWithdrawals.find((item) => item.id === withdrawalId);
-      if (!withdrawal) return res.status(404).json({ message: "Retrait non trouvé" });
+      if (!withdrawal) return res.status(404).json({ message: "Withdrawal not found." });
       if (withdrawal.status !== "pending") {
-        return res.status(409).json({ message: "Ce retrait a déjà été traité ou envoyé" });
+        return res.status(409).json({ message: "This withdrawal has already been processed or sent." });
       }
 
       const settings = await storage.getSettings();
       const country = withdrawal.country.trim().toUpperCase();
       if (!isInpayCountryEnabled(country, settings) || !isInpayConfigured(country, settings)) {
-        return res.status(400).json({ message: `InPay n'est pas configuré pour ${country}` });
+        return res.status(400).json({ message: `InPay is not configured for ${country}.` });
       }
       const account = getInpayAccount(country, settings);
       const bankCode = inpayResolveBankCode(country, withdrawal.paymentMethod);
@@ -4210,18 +4210,18 @@ export async function registerRoutes(
     let externalRef: string | undefined;
     try {
       const withdrawal = await storage.getWithdrawal(withdrawalId);
-      if (!withdrawal) return res.status(404).json({ message: "Retrait non trouvé" });
+      if (!withdrawal) return res.status(404).json({ message: "Withdrawal not found." });
       if (withdrawal.status !== "pending") {
-        return res.status(409).json({ message: "Ce retrait a déjà été traité ou envoyé." });
+        return res.status(409).json({ message: "This withdrawal has already been processed or sent." });
       }
       if (!isDrimPayConfigured() || !isDrimPayWebhookConfigured()) {
-        return res.status(503).json({ message: "DrimPay n'est pas configuré sur le serveur" });
+        return res.status(503).json({ message: "DrimPay is not configured on the server." });
       }
 
       const settings = await storage.getSettings();
       const country = withdrawal.country.trim().toUpperCase();
       if (!isDrimPayCountryEnabled(settings, "Payout", country)) {
-        return res.status(403).json({ message: `Les retraits DrimPay ne sont pas activés pour ${country}` });
+        return res.status(403).json({ message: `DrimPay withdrawals are not enabled for ${country}.` });
       }
       const countryRecord = (await storage.getActiveCountries()).find(
         (item) => item.code.toUpperCase() === country,
@@ -4235,7 +4235,7 @@ export async function registerRoutes(
       const operatorSlug = getDrimPayOperatorSlug(country, withdrawal.paymentMethod);
       const operator = operators.find((item) => item.id === operatorSlug);
       if (!operator) {
-        return res.status(400).json({ message: "Opérateur de retrait non disponible dans DrimPay" });
+        return res.status(400).json({ message: "This withdrawal operator is not available through DrimPay." });
       }
       const phone = normalizeDrimPayPhone(withdrawal.accountNumber, countryRecord.phonePrefix);
       const baseUrl = getPublicBaseUrl(req);
@@ -4245,7 +4245,7 @@ export async function registerRoutes(
 
       externalRef = `DRIMPAY-PAYOUT-${withdrawal.id}`;
       const claimed = await storage.claimDrimPayWithdrawal(withdrawal.id, externalRef);
-      if (!claimed) return res.status(409).json({ message: "Ce retrait est déjà en cours de traitement." });
+      if (!claimed) return res.status(409).json({ message: "This withdrawal is already being processed." });
 
       const initiated = unwrapDrimPayResponse(await drimPayInitiatePayout({
         amount: withdrawal.netAmount,
@@ -4258,7 +4258,7 @@ export async function registerRoutes(
         description: createDrimPayDescription("PAYOUT", withdrawal.id),
       }));
       if (initiated.external_ref && String(initiated.external_ref) !== externalRef) {
-        throw new Error("DrimPay a retourné une référence externe différente.");
+        throw new Error("DrimPay returned a different external reference.");
       }
       const providerReference = typeof initiated.reference === "string"
         ? initiated.reference.trim()
@@ -4267,7 +4267,7 @@ export async function registerRoutes(
         await storage.updateWithdrawal(withdrawal.id, { drimpayReference: providerReference });
       }
       const current = await storage.getWithdrawal(withdrawal.id);
-      if (!current) throw new Error("Retrait introuvable après l'envoi DrimPay.");
+      if (!current) throw new Error("Withdrawal not found after sending through DrimPay.");
       const updated = await reconcileDrimPayPayout(current, initiated);
       await storage.logAdminAction(
         req.session.userId!,
@@ -4297,12 +4297,12 @@ export async function registerRoutes(
   app.post("/api/admin/withdrawals/:id/drimpay/status", requireAdmin, async (req, res) => {
     try {
       const withdrawal = await storage.getWithdrawal(Number.parseInt(getRouteParam(req.params.id), 10));
-      if (!withdrawal) return res.status(404).json({ message: "Retrait non trouvé" });
+      if (!withdrawal) return res.status(404).json({ message: "Withdrawal not found." });
       if (!withdrawal.drimpayExternalRef && !withdrawal.drimpayReference) {
-        return res.status(400).json({ message: "Ce retrait ne possède pas de référence DrimPay." });
+        return res.status(400).json({ message: "This withdrawal has no DrimPay reference." });
       }
       if (!isDrimPayConfigured()) {
-        return res.status(503).json({ message: "DrimPay n'est pas configuré sur le serveur" });
+        return res.status(503).json({ message: "DrimPay is not configured on the server." });
       }
       if (withdrawal.status === "approved" || withdrawal.status === "rejected") {
         return res.json(sanitizeWithdrawalForClient(withdrawal));
@@ -4313,7 +4313,7 @@ export async function registerRoutes(
       return res.json(updated ? sanitizeWithdrawalForClient(updated) : updated);
     } catch (error: any) {
       console.error("[drimpay] payout status error:", error?.message || error);
-      return res.status(502).json({ message: error.message || "Impossible de vérifier le retrait DrimPay." });
+      return res.status(502).json({ message: error.message || "Could not verify the DrimPay withdrawal." });
     }
   });
 
@@ -4324,15 +4324,15 @@ export async function registerRoutes(
       const withdrawal = await storage.getWithdrawal(withdrawalId);
       if (!withdrawal) return res.status(404).json({ message: "Retrait introuvable." });
       if (withdrawal.status !== "pending") {
-        return res.status(409).json({ message: "Ce retrait a déjà été traité ou envoyé." });
+        return res.status(409).json({ message: "This withdrawal has already been processed or sent." });
       }
       if (!isClapayConfigured() || !isClapayWebhookConfigured()) {
-        return res.status(503).json({ message: "Clapay n'est pas entièrement configuré sur le serveur." });
+        return res.status(503).json({ message: "Clapay is not fully configured on the server." });
       }
       const settings = await storage.getSettings();
       const country = withdrawal.country.trim().toUpperCase();
       if (!isClapayCountryEnabled(settings, "Payout", country)) {
-        return res.status(403).json({ message: `Les retraits Clapay ne sont pas activés pour ${country}.` });
+        return res.status(403).json({ message: `Clapay withdrawals are not enabled for ${country}.` });
       }
       const countryRecord = (await storage.getActiveCountries()).find(
         (item) => item.code.trim().toUpperCase() === country,
@@ -4348,11 +4348,11 @@ export async function registerRoutes(
       const requestedOperator = normalizeName(withdrawal.paymentMethod);
       const operator = payoutOperators.find((item) => normalizeName(item.name) === requestedOperator);
       if (!operator) {
-        return res.status(400).json({ message: "Cet opérateur n'est pas autorisé pour les retraits Clapay." });
+        return res.status(400).json({ message: "This operator is not authorized for Clapay withdrawals." });
       }
       if (operator.requiresOtp) {
         return res.status(400).json({
-          message: "Clapay exige un code opérateur qui n'est pas disponible pour l'envoi automatique de ce retrait.",
+          message: "Clapay requires an operator code that is unavailable for automatic payout of this withdrawal.",
         });
       }
       const expectedPhoneLength = Number(
@@ -4367,7 +4367,7 @@ export async function registerRoutes(
       transactionId = `SCOTGOLD-PAYOUT-${withdrawal.id}`;
       const claimed = await storage.claimClapayWithdrawal(withdrawal.id, transactionId);
       if (!claimed) {
-        return res.status(409).json({ message: "Ce retrait est déjà en cours de traitement." });
+        return res.status(409).json({ message: "This withdrawal is already being processed." });
       }
       const nameParts = withdrawal.accountName.trim().split(/\s+/);
       const firstName = nameParts.shift() || "Client";
@@ -4398,14 +4398,14 @@ export async function registerRoutes(
       if (initiated.transaction_id && String(initiated.transaction_id) !== transactionId) {
         await storage.updateWithdrawal(withdrawal.id, { clapaySignature: signature });
         return res.status(502).json({
-          message: "Clapay a renvoyé une référence inattendue. Vérifiez le statut avant toute nouvelle action.",
+          message: "Clapay returned an unexpected reference. Check the status before taking further action.",
           statusCheckRequired: true,
         });
       }
       await storage.updateWithdrawal(withdrawal.id, { clapaySignature: signature });
 
       let updated = await storage.getWithdrawal(withdrawal.id);
-      if (!updated) throw new Error("Retrait introuvable après l'envoi à Clapay.");
+      if (!updated) throw new Error("Withdrawal not found after sending through Clapay.");
       try {
         const status = await clapayCheckStatus(signature);
         updated = await reconcileClapayWithdrawal(updated, status) || updated;
@@ -4435,7 +4435,7 @@ export async function registerRoutes(
     const withdrawalId = Number.parseInt(getRouteParam(req.params.id), 10);
     try {
       if (!isClapayConfigured()) {
-        return res.status(503).json({ message: "Clapay n'est pas configuré sur le serveur." });
+        return res.status(503).json({ message: "Clapay is not configured on the server." });
       }
       const withdrawal = await storage.getWithdrawal(withdrawalId);
       if (!withdrawal || !withdrawal.clapayTransactionId) {
@@ -4453,12 +4453,12 @@ export async function registerRoutes(
         req.session.userId!,
         "check_clapay_withdrawal_status",
         withdrawal.userId,
-        `Vérification du retrait Clapay ${withdrawal.id}`,
+        `Clapay withdrawal ${withdrawal.id} status checked.`,
       );
       return res.json(updated ? sanitizeWithdrawalForClient(updated) : updated);
     } catch (error: any) {
       console.error("[clapay] admin payout status error:", error?.message || error);
-      return res.status(502).json({ message: error.message || "Impossible de vérifier le retrait Clapay." });
+      return res.status(502).json({ message: error.message || "Could not verify the Clapay withdrawal." });
     }
   });
 
@@ -4466,22 +4466,22 @@ export async function registerRoutes(
     const withdrawalId = parseInt(getRouteParam(req.params.id), 10);
     try {
       const withdrawal = await storage.getWithdrawal(withdrawalId);
-      if (!withdrawal) return res.status(404).json({ message: "Retrait non trouvé" });
+      if (!withdrawal) return res.status(404).json({ message: "Withdrawal not found." });
       if (withdrawal.status !== "pending") {
-        return res.status(409).json({ message: "Ce retrait a déjà été traité ou envoyé." });
+        return res.status(409).json({ message: "This withdrawal has already been processed or sent." });
       }
       const settings = await storage.getSettings();
       if (settings.ppayprosPayoutEnabled !== "true") {
-        return res.status(403).json({ message: "Les retraits PPayPros sont désactivés dans les paramètres." });
+        return res.status(403).json({ message: "PPayPros withdrawals are disabled in settings." });
       }
       const payoutCountry = withdrawal.country.trim().toUpperCase();
       if (!isPpayProsPayoutEnabledForCountry(payoutCountry, settings)) {
         return res.status(400).json({
           message: payoutCountry === "TG"
-            ? "Le retrait PPayPros au Togo reste bloqué jusqu’à confirmation dans les paramètres."
+            ? "PPayPros withdrawals to Togo remain blocked until confirmed in settings."
             : payoutCountry === "CI"
-              ? "Le retrait PPayPros en Côte d’Ivoire reste bloqué jusqu’à confirmation dans les paramètres."
-              : "PPayPros est activé uniquement pour les retraits des pays confirmés.",
+              ? "PPayPros withdrawals to Côte d’Ivoire remain blocked until confirmed in settings."
+              : "PPayPros is enabled only for withdrawals in confirmed countries.",
         });
       }
 
@@ -4495,7 +4495,7 @@ export async function registerRoutes(
       const merchantOrderNo = createPpayProsMerchantOrderNo("payout", withdrawal.id);
       const claimed = await storage.claimPpayProsWithdrawal(withdrawal.id, merchantOrderNo);
       if (!claimed) {
-        return res.status(409).json({ message: "Ce retrait est déjà en cours de traitement." });
+        return res.status(409).json({ message: "This withdrawal is already being processed." });
       }
 
       try {
@@ -4511,7 +4511,7 @@ export async function registerRoutes(
           notifyUrl: `${getPublicBaseUrl(req)}/api/webhooks/ppaypros/payout`,
         });
         if (result.mchOrderNo && String(result.mchOrderNo) !== merchantOrderNo) {
-          throw new Error("PPayPros a renvoyé une référence de retrait différente.");
+          throw new Error("PPayPros returned a different withdrawal reference.");
         }
 
         const transferId = result.transferId ? String(result.transferId) : undefined;
@@ -4549,13 +4549,13 @@ export async function registerRoutes(
     const withdrawalId = parseInt(getRouteParam(req.params.id), 10);
     try {
       const withdrawal = await storage.getWithdrawal(withdrawalId);
-      if (!withdrawal) return res.status(404).json({ message: "Retrait non trouvé" });
+      if (!withdrawal) return res.status(404).json({ message: "Withdrawal not found." });
       const merchantOrderNo = createPpayProsMerchantOrderNo("payout", withdrawal.id);
       if (
         !["BJ", "TG", "CI"].includes(withdrawal.country.trim().toUpperCase()) ||
         withdrawal.omnipayReference !== merchantOrderNo
       ) {
-        return res.status(400).json({ message: "Ce retrait ne possède pas de référence PPayPros." });
+        return res.status(400).json({ message: "This withdrawal has no PPayPros reference." });
       }
       if (withdrawal.status === "approved" || withdrawal.status === "rejected") {
         return res.json(sanitizeWithdrawalForClient(withdrawal));
@@ -4567,13 +4567,13 @@ export async function registerRoutes(
         transferId: withdrawal.omnipayId,
       });
       if (result.mchOrderNo && String(result.mchOrderNo) !== merchantOrderNo) {
-        return res.status(502).json({ message: "PPayPros a renvoyé une autre référence de retrait." });
+        return res.status(502).json({ message: "PPayPros returned a different withdrawal reference." });
       }
       if (
         result.amount !== undefined &&
         Number(result.amount) !== toPpayProsAmount(withdrawal.netAmount)
       ) {
-        return res.status(502).json({ message: "Le montant retourné par PPayPros ne correspond pas au retrait." });
+        return res.status(502).json({ message: "The amount returned by PPayPros does not match the withdrawal." });
       }
       const updated = await reconcilePpayProsPayout(
         withdrawal,
@@ -4584,7 +4584,7 @@ export async function registerRoutes(
       return res.json(updated ? sanitizeWithdrawalForClient(updated) : updated);
     } catch (error: any) {
       console.error("[ppaypros] payout status error:", error.message);
-      return res.status(502).json({ message: error.message || "Impossible de vérifier le statut PPayPros." });
+      return res.status(502).json({ message: error.message || "Could not verify the PPayPros status." });
     }
   });
 
@@ -4696,7 +4696,7 @@ export async function registerRoutes(
         return res.status(400).json({ message: "Utilisateur invalide." });
       }
       if (!Number.isSafeInteger(count) || count < 1 || count > 1000) {
-        return res.status(400).json({ message: "Le nombre de tours doit être compris entre 1 et 1 000." });
+        return res.status(400).json({ message: "The number of spins must be between 1 and 1,000." });
       }
 
       const availableSpins = await storage.grantFortuneWheelSpins(userId, count);
@@ -4708,7 +4708,7 @@ export async function registerRoutes(
         req.session.userId!,
         "grant_fortune_wheel_spins",
         userId,
-        `${count} tour(s) gratuit(s) attribué(s). Nouveau total : ${availableSpins}.`,
+        `${count} free spin(s) granted. New total: ${availableSpins}.`,
       );
       return res.json({ success: true, availableSpins });
     } catch (error: any) {
@@ -4719,7 +4719,7 @@ export async function registerRoutes(
   app.delete("/api/admin/users/:id", requireAdmin, async (req, res) => {
     const actor = await storage.getUser(req.session.userId!);
     if (!actor?.isSuperAdmin) {
-      return res.status(403).json({ message: "Suppression réservée aux super administrateurs." });
+      return res.status(403).json({ message: "Deletion is reserved for super administrators." });
     }
     const userId = Number(getRouteParam(req.params.id));
     if (!Number.isSafeInteger(userId) || userId <= 0) {
@@ -4727,19 +4727,19 @@ export async function registerRoutes(
     }
     try {
       await storage.deleteUserPermanently(userId, actor.id, req.body?.confirmation);
-      return res.json({ message: "Compte et données personnelles supprimés définitivement." });
+      return res.json({ message: "Account and personal data permanently deleted." });
     } catch (error: any) {
       console.error("User deletion failed", { userId, error: error.message });
       const allowedMessages = [
-        "Suppression réservée aux super administrateurs.",
+        "Deletion is reserved for super administrators.",
         "Utilisateur introuvable.",
         "La suppression de votre compte ou d'un super administrateur est interdite.",
-        "Saisissez le numéro exact du compte pour confirmer la suppression.",
+        "Enter the exact account number to confirm deletion.",
         "Un retrait est en cours de traitement. Attendez son statut final avant de supprimer ce compte.",
       ];
       return res.status(allowedMessages.includes(error.message) ? 400 : 500).json({
         message: allowedMessages.includes(error.message)
-          ? error.message : "Suppression impossible. Aucune donnée n'a été supprimée.",
+          ? error.message : "Deletion failed. No data was deleted.",
       });
     }
   });
@@ -4785,9 +4785,9 @@ export async function registerRoutes(
             (password) => storage.updateUser(userId, { password }),
           );
           if (!saved) {
-            return res.status(400).json({ message: "Le mot de passe doit contenir entre 6 et 128 caractères." });
+            return res.status(400).json({ message: "Password must be between 6 and 128 characters." });
           }
-          await storage.logAdminAction(req.session.userId!, "reset_password", userId, `Mot de passe réinitialisé`);
+          await storage.logAdminAction(req.session.userId!, "reset_password", userId, "Password reset.");
           break;
         }
         case "toggle-ban":
@@ -4798,7 +4798,7 @@ export async function registerRoutes(
         case "toggle-withdrawal":
           const user2 = await storage.getUser(userId);
           await storage.updateUser(userId, { isWithdrawalBlocked: !user2?.isWithdrawalBlocked });
-          await storage.logAdminAction(req.session.userId!, "toggle_withdrawal", userId, `Retrait bloqué: ${!user2?.isWithdrawalBlocked}`);
+          await storage.logAdminAction(req.session.userId!, "toggle_withdrawal", userId, `Withdrawal blocked: ${!user2?.isWithdrawalBlocked}`);
           break;
         case "toggle-promoter":
           const user3 = await storage.getUser(userId);
@@ -4812,7 +4812,7 @@ export async function registerRoutes(
           break;
         case "toggle-admin":
           if (!adminUser?.isSuperAdmin) {
-            return res.status(403).json({ message: "Action réservée au super admin" });
+            return res.status(403).json({ message: "This action is reserved for super administrators." });
           }
           const user5 = await storage.getUser(userId);
           const newAdminStatus = !user5?.isAdmin;
@@ -4826,29 +4826,29 @@ export async function registerRoutes(
           break;
         case "update-admin-pin":
           if (!adminUser?.isSuperAdmin) {
-            return res.status(403).json({ message: "Action réservée au super admin" });
+            return res.status(403).json({ message: "This action is reserved for super administrators." });
           }
           await storage.updateUser(userId, { adminPin: value });
-          await storage.logAdminAction(req.session.userId!, "update_admin_pin", userId, `PIN admin mis à jour`);
+          await storage.logAdminAction(req.session.userId!, "update_admin_pin", userId, "Administrator PIN updated.");
           break;
         case "toggle-password-required":
           if (!adminUser?.isSuperAdmin) {
-            return res.status(403).json({ message: "Action réservée au super admin" });
+            return res.status(403).json({ message: "This action is reserved for super administrators." });
           }
           await storage.updateUser(userId, { isAdminPasswordRequired: value });
           await storage.logAdminAction(req.session.userId!, "toggle_password_required", userId, `Mot de passe admin requis: ${value}`);
           break;
         case "assign-product":
           await storage.purchaseProduct(userId, value, true);
-          await storage.logAdminAction(req.session.userId!, "assign_product", userId, `Produit ${value} attribué`);
+          await storage.logAdminAction(req.session.userId!, "assign_product", userId, `Product ${value} assigned.`);
           break;
         case "revoke-product":
           await storage.removeUserProduct(userId, value);
-          await storage.logAdminAction(req.session.userId!, "revoke_product", userId, `Produit ${value} révoqué`);
+          await storage.logAdminAction(req.session.userId!, "revoke_product", userId, `Product ${value} revoked.`);
           break;
         case "toggle-super-admin":
           if (!adminUser?.isSuperAdmin) {
-            return res.status(403).json({ message: "Action réservée au super admin" });
+            return res.status(403).json({ message: "This action is reserved for super administrators." });
           }
           const userSA = await storage.getUser(userId);
           const newSuperAdminStatus = !userSA?.isSuperAdmin;
@@ -4860,7 +4860,7 @@ export async function registerRoutes(
           break;
         case "toggle-banker":
           if (!adminUser?.isSuperAdmin && !adminUser?.isAdmin) {
-            return res.status(403).json({ message: "Action réservée aux admins" });
+            return res.status(403).json({ message: "This action is reserved for administrators." });
           }
           const userBanker = await storage.getUser(userId);
           const newBankerStatus = !userBanker?.isBanker;
@@ -4945,7 +4945,7 @@ export async function registerRoutes(
         isActive: true,
         sortOrder: 0,
       });
-      await storage.logAdminAction(req.session.userId!, "create_product", null, `Produit ${product.name} créé`);
+      await storage.logAdminAction(req.session.userId!, "create_product", null, `Product ${product.name} created.`);
       res.json(product);
     } catch (error: any) {
       res.status(400).json({ message: error.message });
@@ -4956,7 +4956,7 @@ export async function registerRoutes(
     try {
       const { launchDate, launchTime, products: submittedProducts } = req.body ?? {};
       if (!isValidLaunchSchedule(launchDate, launchTime)) {
-        return res.status(400).json({ message: "La date et l’heure de lancement sont obligatoires et doivent être valides." });
+        return res.status(400).json({ message: "A valid launch date and time are required." });
       }
       if (!Array.isArray(submittedProducts) || submittedProducts.length < 1 || submittedProducts.length > 50) {
         return res.status(400).json({ message: "Le lot doit contenir entre 1 et 50 produits." });
@@ -4979,7 +4979,7 @@ export async function registerRoutes(
           || typeof purchaseLimitPerUser !== "boolean"
           || (stockLimit !== null && (!Number.isSafeInteger(stockLimit) || stockLimit <= 0 || stockLimit > 2_147_483_647))
           || dailyEarnings * cycleDays > 2_147_483_647) {
-          return res.status(400).json({ message: "Chaque produit doit avoir un prix, un gain journalier et une durée valides. La limite de places doit être un entier positif." });
+          return res.status(400).json({ message: "Each product needs a valid price, daily earnings, and duration. The spot limit must be a positive integer." });
         }
 
         rows.push({
@@ -5005,7 +5005,7 @@ export async function registerRoutes(
         req.session.userId!,
         "create_activity_products",
         null,
-        `${createdProducts.length} produit(s) d’activité créé(s), lancement local prévu le ${launchDate} à ${launchTime}`,
+        `${createdProducts.length} activity product(s) created, local launch scheduled for ${launchDate} at ${launchTime}`,
       );
       res.json(createdProducts);
     } catch (error: any) {
@@ -5017,14 +5017,14 @@ export async function registerRoutes(
     try {
       const id = parseInt(getRouteParam(req.params.id));
       const existing = await storage.getProduct(id);
-      if (!existing) return res.status(404).json({ message: "Produit non trouvé" });
+      if (!existing) return res.status(404).json({ message: "Product not found." });
 
       const body = req.body ?? {};
       const update: Partial<Product> = {};
       if (body.name !== undefined) {
         if (existing.productType === "activity") {
           if (typeof body.name !== "string" || body.name.trim() !== existing.name) {
-            return res.status(400).json({ message: "Le nom des produits d’activité est attribué automatiquement." });
+            return res.status(400).json({ message: "Activity product names are assigned automatically." });
           }
         } else if (typeof body.name !== "string" || body.name.trim().length < 2) {
           return res.status(400).json({ message: "Le nom du produit est invalide." });
@@ -5036,7 +5036,7 @@ export async function registerRoutes(
         if (body[field] === undefined) continue;
         const value = Number(body[field]);
         if (!Number.isSafeInteger(value) || value <= 0) {
-          return res.status(400).json({ message: "Le prix, le gain journalier et la durée doivent être des nombres entiers positifs." });
+          return res.status(400).json({ message: "Price, daily earnings, and duration must be positive whole numbers." });
         }
         update[field] = value;
       }
@@ -5048,14 +5048,14 @@ export async function registerRoutes(
       }
       if (body.stockLimit !== undefined) {
         if (existing.productType !== "activity") {
-          return res.status(400).json({ message: "La limite de places s’applique uniquement aux produits d’activité." });
+          return res.status(400).json({ message: "The spot limit applies only to activity products." });
         }
         if (body.stockLimit === null || body.stockLimit === "") {
           update.stockLimit = null;
         } else {
           const stockLimit = Number(body.stockLimit);
           if (!Number.isSafeInteger(stockLimit) || stockLimit <= 0 || stockLimit > 2_147_483_647) {
-            return res.status(400).json({ message: "La limite de places doit être un entier positif." });
+            return res.status(400).json({ message: "The spot limit must be a positive integer." });
           }
           update.stockLimit = stockLimit;
         }
@@ -5070,12 +5070,12 @@ export async function registerRoutes(
         update.purchaseLimitPerUser = body.purchaseLimitPerUser;
       }
       if (body.isActive !== undefined) {
-        if (typeof body.isActive !== "boolean") return res.status(400).json({ message: "État du produit invalide." });
+        if (typeof body.isActive !== "boolean") return res.status(400).json({ message: "Invalid product status." });
         update.isActive = body.isActive;
       }
       if (body.launchDate !== undefined || body.launchTime !== undefined) {
         if (existing.productType !== "activity") {
-          return res.status(400).json({ message: "Seuls les produits d’activité ont une date de lancement." });
+          return res.status(400).json({ message: "Only activity products have a launch date." });
         }
         const launchDate = body.launchDate ?? existing.launchDate;
         const launchTime = body.launchTime ?? existing.launchTime;
@@ -5088,14 +5088,14 @@ export async function registerRoutes(
       const nextDailyEarnings = update.dailyEarnings ?? existing.dailyEarnings;
       const nextCycleDays = update.cycleDays ?? existing.cycleDays;
       if (nextDailyEarnings * nextCycleDays > 2_147_483_647) {
-        return res.status(400).json({ message: "Le gain total dépasse la limite autorisée." });
+        return res.status(400).json({ message: "The total return exceeds the allowed limit." });
       }
       if (update.dailyEarnings !== undefined || update.cycleDays !== undefined) {
         update.totalReturn = nextDailyEarnings * nextCycleDays;
       }
 
       const product = await storage.updateProduct(id, update);
-      await storage.logAdminAction(req.session.userId!, "update_product", null, `Produit ${product.id} modifié`);
+      await storage.logAdminAction(req.session.userId!, "update_product", null, `Product ${product.id} updated.`);
       res.json(product);
     } catch (error: any) {
       res.status(400).json({ message: error.message });
@@ -5111,8 +5111,8 @@ export async function registerRoutes(
         "delete_product",
         null,
         result.archived
-          ? `Produit ${id} retiré du catalogue, historique conservé`
-          : `Produit ${id} supprimé`,
+          ? `Product ${id} removed from the catalog; history preserved`
+          : `Product ${id} deleted`,
       );
       res.json({ success: true, ...result });
     } catch (error: any) {
@@ -5135,7 +5135,7 @@ export async function registerRoutes(
         ...req.body,
         modifiedBy: req.session.userId,
       });
-      await storage.logAdminAction(req.session.userId!, "create_channel", null, `Canal ${channel.name} créé`);
+      await storage.logAdminAction(req.session.userId!, "create_channel", null, `Channel ${channel.name} created.`);
       res.json(channel);
     } catch (error: any) {
       res.status(400).json({ message: error.message });
@@ -5148,7 +5148,7 @@ export async function registerRoutes(
         ...req.body,
         modifiedBy: req.session.userId,
       });
-      await storage.logAdminAction(req.session.userId!, "update_channel", null, `Canal ${channel.name} modifié`);
+      await storage.logAdminAction(req.session.userId!, "update_channel", null, `Channel ${channel.name} updated.`);
       res.json(channel);
     } catch (error: any) {
       res.status(400).json({ message: error.message });
@@ -5158,7 +5158,7 @@ export async function registerRoutes(
   app.delete("/api/admin/channels/:id", requireAdmin, async (req, res) => {
     try {
       await storage.deletePaymentChannel(parseInt(getRouteParam(req.params.id)));
-      await storage.logAdminAction(req.session.userId!, "delete_channel", null, `Canal supprimé`);
+      await storage.logAdminAction(req.session.userId!, "delete_channel", null, "Channel deleted.");
       res.json({ success: true });
     } catch (error: any) {
       res.status(400).json({ message: error.message });
@@ -5169,7 +5169,7 @@ export async function registerRoutes(
     try {
       const admin = await storage.getUser(req.session.userId!);
       if (!admin?.isSuperAdmin) {
-        return res.status(403).json({ message: "Journal réservé au super administrateur." });
+        return res.status(403).json({ message: "Audit log is reserved for super administrators." });
       }
 
       const parsedLimit = Number.parseInt(String(req.query.limit || "50"), 10);
@@ -5198,14 +5198,14 @@ export async function registerRoutes(
     const country = getRouteParam(req.params.country).trim().toUpperCase();
     try {
       if (!isDrimPayConfigured()) {
-        return res.status(503).json({ message: "DrimPay n'est pas configuré sur le serveur" });
+        return res.status(503).json({ message: "DrimPay is not configured on the server." });
       }
       if (!isDrimPayCountry(country)) {
         return res.status(400).json({ message: "Pays non pris en charge par DrimPay" });
       }
       const result = unwrapDrimPayResponse(await drimPayGetBalance(country));
       if (result.balance === undefined || result.balance === null) {
-        return res.status(502).json({ message: "DrimPay n'a pas retourné le solde du portefeuille." });
+        return res.status(502).json({ message: "DrimPay did not return the wallet balance." });
       }
       return res.json({
         country,
@@ -5223,7 +5223,7 @@ export async function registerRoutes(
     const country = getRouteParam(req.params.country).trim().toUpperCase();
     try {
       if (!isClapayConfigured()) {
-        return res.status(503).json({ message: "Clapay n'est pas configuré sur le serveur." });
+        return res.status(503).json({ message: "Clapay is not configured on the server." });
       }
       if (!isClapayCountry(country)) {
         return res.status(400).json({ message: "Pays non pris en charge par Clapay." });
@@ -5234,12 +5234,12 @@ export async function registerRoutes(
         ...(settings.clapayPayoutCountries || "").split(","),
       ].map((code) => code.trim().toUpperCase()).filter(Boolean);
       if (!allowedCountries.includes(country)) {
-        return res.status(403).json({ message: "Ajoutez ce pays aux pays autorisés de Clapay avant de consulter son solde." });
+        return res.status(403).json({ message: "Add this country to Clapay's allowed countries before checking its balance." });
       }
       const result = unwrapClapayResponse(await clapayGetBalance(country));
       const balance = result.balance ?? result.potentialBalance;
       if (balance === undefined || balance === null) {
-        return res.status(502).json({ message: "Clapay n'a pas retourné le solde de ce portefeuille." });
+        return res.status(502).json({ message: "Clapay did not return this wallet's balance." });
       }
       return res.json({
         country,
@@ -5261,7 +5261,7 @@ export async function registerRoutes(
     try {
       const settings = await storage.getSettings();
       if (!isInpayConfigured(country, settings)) {
-        return res.status(400).json({ message: `InPay n'est pas configuré pour ${country}` });
+        return res.status(400).json({ message: `InPay is not configured for ${country}.` });
       }
       const account = getInpayAccount(country, settings);
       const balance = await inpayGetBalance({
@@ -5301,7 +5301,7 @@ export async function registerRoutes(
         await storage.setSetting("blockedIps", JSON.stringify(blockedIps), req.session.userId);
         updateBlockedIpsCache(blockedIps);
       }
-      await storage.logAdminAction(req.session.userId!, "block_ip", null, `Adresse IP bloquée: ${ip}`);
+      await storage.logAdminAction(req.session.userId!, "block_ip", null, `IP address blocked: ${ip}`);
       res.json({ success: true, ip });
     } catch (error: any) {
       res.status(400).json({ message: error.message });
@@ -5315,7 +5315,7 @@ export async function registerRoutes(
       const nextIps = blockedIps.filter((value) => value !== ip);
       await storage.setSetting("blockedIps", JSON.stringify(nextIps), req.session.userId);
       updateBlockedIpsCache(nextIps);
-      await storage.logAdminAction(req.session.userId!, "unblock_ip", null, `Adresse IP débloquée: ${ip}`);
+      await storage.logAdminAction(req.session.userId!, "unblock_ip", null, `IP address unblocked: ${ip}`);
       res.json({ success: true, ip });
     } catch (error: any) {
       res.status(400).json({ message: error.message });
@@ -5327,7 +5327,7 @@ export async function registerRoutes(
       const announcements = parseAnnouncementPosts(await storage.getSetting("accountAnnouncements"));
       res.json(announcements);
     } catch {
-      res.status(500).json({ message: "Impossible de charger les annonces enregistrées." });
+      res.status(500).json({ message: "Could not load saved announcements." });
     }
   });
 
@@ -5338,7 +5338,7 @@ export async function registerRoutes(
 
       const announcements = parseAnnouncementPosts(await storage.getSetting("accountAnnouncements"));
       if (announcements.length >= MAX_ANNOUNCEMENTS) {
-        return res.status(400).json({ message: `La liste est limitée à ${MAX_ANNOUNCEMENTS} annonces. Supprimez-en une avant d’en publier une autre.` });
+        return res.status(400).json({ message: `The list is limited to ${MAX_ANNOUNCEMENTS} announcements. Delete one before publishing another.` });
       }
 
       const now = new Date().toISOString();
@@ -5351,11 +5351,11 @@ export async function registerRoutes(
       const nextAnnouncements = [announcement, ...announcements];
       const serialized = JSON.stringify(nextAnnouncements);
       if (serialized.length > MAX_ANNOUNCEMENTS_STORAGE_LENGTH) {
-        return res.status(400).json({ message: "Les images enregistrées occupent trop d’espace. Réduisez une image ou supprimez une ancienne annonce." });
+        return res.status(400).json({ message: "Saved images use too much space. Reduce an image or delete an older announcement." });
       }
 
       await storage.setSetting("accountAnnouncements", serialized, req.session.userId);
-      await storage.logAdminAction(req.session.userId!, "create_announcement", null, `Annonce publiée (${announcement.id})`);
+      await storage.logAdminAction(req.session.userId!, "create_announcement", null, `Announcement published (${announcement.id}).`);
       res.status(201).json(announcement);
     } catch {
       res.status(500).json({ message: "Impossible de publier l’annonce." });
@@ -5382,11 +5382,11 @@ export async function registerRoutes(
       );
       const serialized = JSON.stringify(nextAnnouncements);
       if (serialized.length > MAX_ANNOUNCEMENTS_STORAGE_LENGTH) {
-        return res.status(400).json({ message: "Les images enregistrées occupent trop d’espace. Réduisez une image ou supprimez une ancienne annonce." });
+        return res.status(400).json({ message: "Saved images use too much space. Reduce an image or delete an older announcement." });
       }
 
       await storage.setSetting("accountAnnouncements", serialized, req.session.userId);
-      await storage.logAdminAction(req.session.userId!, "update_announcement", null, `Annonce modifiée (${id})`);
+      await storage.logAdminAction(req.session.userId!, "update_announcement", null, `Announcement updated (${id}).`);
       res.json(updated);
     } catch {
       res.status(500).json({ message: "Impossible d’enregistrer les modifications." });
@@ -5403,7 +5403,7 @@ export async function registerRoutes(
 
       const nextAnnouncements = announcements.filter((announcement) => announcement.id !== id);
       await storage.setSetting("accountAnnouncements", JSON.stringify(nextAnnouncements), req.session.userId);
-      await storage.logAdminAction(req.session.userId!, "delete_announcement", null, `Annonce supprimée (${id})`);
+      await storage.logAdminAction(req.session.userId!, "delete_announcement", null, `Announcement deleted (${id}).`);
       res.json({ success: true, id });
     } catch {
       res.status(500).json({ message: "Impossible de supprimer l’annonce." });
@@ -5413,9 +5413,9 @@ export async function registerRoutes(
   app.post("/api/admin/settings", requireAdmin, async (req, res) => {
     try {
       const ppayProsCountryConfirmations = {
-        ppayprosPayinCiConfirmed: "Pay-in Côte d’Ivoire",
+        ppayprosPayinCiConfirmed: "Côte d’Ivoire pay-in",
         ppayprosPayoutTgConfirmed: "Togo",
-        ppayprosPayoutCiConfirmed: "Payout Côte d’Ivoire",
+        ppayprosPayoutCiConfirmed: "Côte d’Ivoire payout",
       } as const;
       type PpayProsCountryConfirmationKey = keyof typeof ppayProsCountryConfirmations;
       const normalizedPpayProsConfirmations: Partial<Record<PpayProsCountryConfirmationKey, string>> = {};
@@ -5435,7 +5435,7 @@ export async function registerRoutes(
         } else if (requestedValue === false || requestedValue === "false") {
           normalizedDisableSundayWithdrawals = "false";
         } else {
-          return res.status(400).json({ message: "Le réglage des retraits du dimanche est invalide." });
+          return res.status(400).json({ message: "The Sunday withdrawal setting is invalid." });
         }
       }
       if (globalWithdrawalKeys.some((key) => Object.prototype.hasOwnProperty.call(req.body || {}, key))) {
@@ -5458,10 +5458,10 @@ export async function registerRoutes(
             ? requestedReason.trim()
             : null;
         if (reason === null || reason.length > 300) {
-          return res.status(400).json({ message: "Le motif de suspension doit contenir au maximum 300 caractères." });
+          return res.status(400).json({ message: "The suspension reason must be no longer than 300 characters." });
         }
         if (normalizedEnabled === "true" && !reason) {
-          return res.status(400).json({ message: "Saisissez le motif qui sera affiché aux utilisateurs." });
+          return res.status(400).json({ message: "Enter the reason that will be shown to users." });
         }
         normalizedGlobalWithdrawalSettings.disableAllWithdrawals = normalizedEnabled;
         normalizedGlobalWithdrawalSettings.withdrawalBlockReason = reason;
@@ -5520,7 +5520,7 @@ export async function registerRoutes(
                 : value as string;
         await storage.setSetting(key, storedValue, req.session.userId);
       }
-      await storage.logAdminAction(req.session.userId!, "update_settings", null, `Paramètres modifiés`);
+      await storage.logAdminAction(req.session.userId!, "update_settings", null, "Settings updated.");
       res.json({ success: true });
     } catch (error: any) {
       res.status(400).json({ message: error.message });
@@ -5532,12 +5532,12 @@ export async function registerRoutes(
     try {
       const adminUser = await storage.getUser(req.session.userId!);
       if (!adminUser?.isSuperAdmin) {
-        return res.status(403).json({ message: "Action réservée au super admin" });
+        return res.status(403).json({ message: "This action is reserved for super administrators." });
       }
 
       await storage.resetStats();
-      await storage.logAdminAction(req.session.userId!, "reset_stats", null, "Réinitialisation des statistiques de la plateforme");
-      res.json({ success: true, message: "Statistiques réinitialisées" });
+      await storage.logAdminAction(req.session.userId!, "reset_stats", null, "Platform statistics reset.");
+      res.json({ success: true, message: "Statistics reset." });
     } catch (error: any) {
       res.status(400).json({ message: error.message });
     }
@@ -5593,7 +5593,7 @@ export async function registerRoutes(
     try {
       const id = parseInt(getRouteParam(req.params.id));
       await storage.deleteGiftCode(id);
-      await storage.logAdminAction(req.session.userId!, "delete_gift_code", null, `Code cadeau supprimé: #${id}`);
+      await storage.logAdminAction(req.session.userId!, "delete_gift_code", null, `Gift code deleted: #${id}`);
       res.json({ success: true });
     } catch (error: any) {
       res.status(400).json({ message: error.message });
@@ -5624,7 +5624,7 @@ export async function registerRoutes(
       }
 
       if (new Date() > new Date(giftCode.expiresAt)) {
-        return res.status(400).json({ message: "Ce code a expiré" });
+        return res.status(400).json({ message: "This code has expired." });
       }
 
       if (giftCode.currentUses >= giftCode.maxUses) {
@@ -5633,7 +5633,7 @@ export async function registerRoutes(
 
       const hasClaimed = await storage.hasUserClaimedGiftCode(userId, giftCode.id);
       if (hasClaimed) {
-        return res.status(400).json({ message: "Vous avez déjà utilisé ce code" });
+        return res.status(400).json({ message: "You have already used this code." });
       }
 
       await storage.claimGiftCode(userId, giftCode.id, parseFloat(giftCode.amount));
@@ -5781,7 +5781,7 @@ export async function registerRoutes(
     try {
       const search = String(req.query.search || "").trim().slice(0, 80);
       if (search.length < 2) {
-        return res.status(400).json({ message: "Saisissez au moins deux caractères pour rechercher un utilisateur." });
+        return res.status(400).json({ message: "Enter at least two characters to search for a user." });
       }
       const parsedPage = Number.parseInt(String(req.query.page || "1"), 10);
       const page = Number.isFinite(parsedPage) ? Math.min(Math.max(parsedPage, 1), 1_000_000) : 1;
@@ -5803,10 +5803,10 @@ export async function registerRoutes(
     try {
       const deposit = await creditApprovedDeposit(
         parseInt(getRouteParam(req.params.id)),
-        "Dépôt validé par banquier",
+        "Deposit approved by banker",
         req.session.userId!,
       );
-      if (!deposit) return res.status(409).json({ message: "Ce dépôt a déjà été traité." });
+      if (!deposit) return res.status(409).json({ message: "This deposit has already been processed." });
       await storage.logAdminAction(
         req.session.userId!,
         "approve_deposit",
@@ -5825,12 +5825,12 @@ export async function registerRoutes(
         parseInt(getRouteParam(req.params.id)),
         { processedBy: req.session.userId!, clearScreenshot: true },
       );
-      if (!deposit) return res.status(409).json({ message: "Ce dépôt a déjà été traité." });
+      if (!deposit) return res.status(409).json({ message: "This deposit has already been processed." });
       await storage.logAdminAction(
         req.session.userId!,
         "reject_deposit",
         deposit.userId,
-        `Dépôt ${deposit.id} rejeté; compte de paiement ${deposit.accountNumber || "non renseigné"}; opérateur ${deposit.paymentMethod || deposit.channelName || "non renseigné"}.`,
+        `Deposit ${deposit.id} rejected; payment account ${deposit.accountNumber || "not provided"}; operator ${deposit.paymentMethod || deposit.channelName || "not provided"}.`,
       );
       res.json(sanitizeDepositForClient(deposit));
     } catch (error: any) {
@@ -5846,7 +5846,7 @@ export async function registerRoutes(
         req.session.userId!,
         false,
       );
-      if (!withdrawal) return res.status(409).json({ message: "Ce retrait a déjà été traité." });
+      if (!withdrawal) return res.status(409).json({ message: "This withdrawal has already been processed." });
       await storage.logAdminAction(
         req.session.userId!,
         "approve_withdrawal",
@@ -5867,12 +5867,12 @@ export async function registerRoutes(
         req.session.userId!,
         false,
       );
-      if (!withdrawal) return res.status(409).json({ message: "Ce retrait a déjà été traité." });
+      if (!withdrawal) return res.status(409).json({ message: "This withdrawal has already been processed." });
       await storage.logAdminAction(
         req.session.userId!,
         "reject_withdrawal",
         withdrawal.userId,
-        `Retrait ${withdrawal.id} rejeté et remboursé; compte destinataire ${withdrawal.accountNumber}; titulaire ${withdrawal.accountName}; pays ${withdrawal.country}; opérateur ${withdrawal.paymentMethod}.`,
+        `Withdrawal ${withdrawal.id} rejected and refunded; recipient account ${withdrawal.accountNumber}; account holder ${withdrawal.accountName}; country ${withdrawal.country}; operator ${withdrawal.paymentMethod}.`,
       );
       res.json(sanitizeWithdrawalForClient(withdrawal));
     } catch (error: any) {

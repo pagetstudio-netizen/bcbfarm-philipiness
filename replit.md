@@ -23,7 +23,7 @@ Complete already-open work directly when its requirements are clear. Do not crea
 ### Backend Architecture
 - **Runtime**: Node.js with Express.js
 - **Language**: TypeScript (ESM modules)
-- **Session Management**: express-session with connect-pg-simple backed by the PostgreSQL pool from `DATABASE_URL`
+- **Session Management**: express-session with connect-pg-simple backed by the Supabase PostgreSQL pool
 - **Authentication**: Session-based auth with bcrypt password hashing
 - **API Design**: RESTful JSON API under `/api` prefix
 
@@ -67,7 +67,7 @@ Complete already-open work directly when its requirements are clear. Do not crea
 ## External Dependencies
 
 ### Database
-- **Application database**: Supabase PostgreSQL via `SUPABASE_DATABASE_URL` when configured; `DATABASE_URL` remains the fallback and migration source.
+- **Application database**: Supabase PostgreSQL via required `SUPABASE_DATABASE_URL`; the Replit `DATABASE_URL` is retained only as the one-time migration source and is never used by the running app.
 - The current schema is defined in `shared/schema.ts`; do not use legacy Supabase migration scripts because their schema and seed values are outdated.
 - Plesk has a separate runtime environment. Confirm its database connection separately; do not assume it automatically shares Replit's development database.
 - **Drizzle ORM**: Type-safe database queries and schema management
@@ -89,13 +89,13 @@ Complete already-open work directly when its requirements are clear. Do not crea
 
 ### Environment Variables Required
 - `SUPABASE_DATABASE_URL`: Supabase PostgreSQL connection used by the app when configured
-- `DATABASE_URL`: Replit-managed PostgreSQL fallback and migration source; Plesk needs its own configured database connection when deployed
+- `DATABASE_URL`: Replit-managed PostgreSQL source for the one-time development-to-Supabase migration only; it is not a runtime fallback
 - `SESSION_SECRET`: Secret for session encryption (required)
 
 ## Running on Replit
 
 ### Prerequisites
-- Prefer `SUPABASE_DATABASE_URL` for the application database when configured; retain `DATABASE_URL` as fallback/source.
+- `SUPABASE_DATABASE_URL` is required for the application runtime and schema pushes. Keep `DATABASE_URL` only for explicitly authorized migration scripts; never let the app fall back to Replit PostgreSQL.
 - `SESSION_SECRET` is configured as a Replit Secret.
 
 ### First-time setup

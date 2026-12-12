@@ -200,7 +200,7 @@ export default function HomeWelcomePopup() {
 
               <DialogPrimitive.Close asChild>
                 <button className="home-welcome-acknowledge" type="button">
-                  D’ACCORD
+                  GOT IT
                 </button>
               </DialogPrimitive.Close>
             </div>

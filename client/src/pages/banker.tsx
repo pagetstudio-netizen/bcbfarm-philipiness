@@ -531,7 +531,7 @@ export default function BankerPage() {
                           </div>
                         </div>
                         <div className="mt-3 rounded-lg bg-secondary/50 p-3">
-                          <p className="mb-2 text-xs font-semibold text-muted-foreground">Produits actifs</p>
+                          <p className="mb-2 text-xs font-semibold text-muted-foreground">Active products</p>
                           {member.activeProducts.length ? (
                             <ul className="space-y-1 text-sm">
                               {member.activeProducts.map((product, index) => (

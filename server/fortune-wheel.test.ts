@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   FORTUNE_WHEEL_DRAW_PRIZES,
+  FORTUNE_WHEEL_FRANC_PRIZES,
   FORTUNE_WHEEL_FRANC_TO_PHP_RATE,
   FORTUNE_WHEEL_LOSS_CHANCE_PERCENT,
   FORTUNE_WHEEL_PRIZES,
@@ -12,29 +13,40 @@ import {
 } from "../shared/fortune-wheel";
 import { getStablePurchaseSpinAwards } from "./fortune-wheel-policy";
 
-test("fortune wheel uses the nine prize amounts shown to users", () => {
+test("fortune wheel converts nine game-only franc prizes to PHP starting at PHP 5", () => {
   assert.equal(FORTUNE_WHEEL_FRANC_TO_PHP_RATE, 10);
-  assert.deepEqual(FORTUNE_WHEEL_PRIZES, [
-    1000,
-    2000,
-    3000,
-    5000,
-    15000,
-    50000,
-    70000,
-    300000,
-    350000,
+  assert.deepEqual(FORTUNE_WHEEL_FRANC_PRIZES, [
+    0.5,
+    1,
+    2,
+    5,
+    10,
+    20,
+    50,
+    100,
+    500,
   ]);
-  assert.ok(FORTUNE_WHEEL_PRIZES.every((amount) => amount >= 1000));
+  assert.deepEqual(FORTUNE_WHEEL_PRIZES, [
+    5,
+    10,
+    20,
+    50,
+    100,
+    200,
+    500,
+    1000,
+    5000,
+  ]);
+  assert.ok(FORTUNE_WHEEL_PRIZES.every((amount) => amount >= 5));
 });
 
-test("wheel payouts never exceed PHP 5,000 and keep the higher labels display-only", () => {
-  assert.deepEqual(FORTUNE_WHEEL_DRAW_PRIZES, [1000, 2000, 3000, 5000]);
+test("wheel payouts never exceed PHP 50 and keep the higher labels display-only", () => {
+  assert.deepEqual(FORTUNE_WHEEL_DRAW_PRIZES, [5, 10, 20, 50]);
   assert.deepEqual(FORTUNE_WHEEL_DRAW_PRIZES, FORTUNE_WHEEL_PRIZES.slice(0, 4));
-  assert.ok(FORTUNE_WHEEL_DRAW_PRIZES.every((amount) => amount <= 5000));
+  assert.ok(FORTUNE_WHEEL_DRAW_PRIZES.every((amount) => amount <= 50));
 });
 
-test("PHP 5,000 is a rare 5 percent wheel prize", () => {
+test("PHP 50 is a rare 5 percent wheel prize", () => {
   const counts = new Map<number, number>();
   for (let roll = 0; roll < 100; roll += 1) {
     const prizeIndex = selectFortuneWheelPrizeIndex(roll);
@@ -43,10 +55,10 @@ test("PHP 5,000 is a rare 5 percent wheel prize", () => {
   }
 
   assert.deepEqual([...counts.entries()], [
-    [1000, 45],
-    [2000, 30],
-    [3000, 20],
-    [5000, 5],
+    [5, 45],
+    [10, 30],
+    [20, 20],
+    [50, 5],
   ]);
 });
 

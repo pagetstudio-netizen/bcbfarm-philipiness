@@ -90,7 +90,7 @@ function TeamMemberCard({ member }: { member: TeamMember; level: number }) {
           </p>
           {member.products.length > 0 && (
             <div className="mt-1">
-              <p className="text-xs text-muted-foreground">Produits:</p>
+              <p className="text-xs text-muted-foreground">Products:</p>
               {member.products.map((p, i) => (
                 <p key={i} className="text-xs">
                   - {p.productName} ({p.productPrice.toLocaleString("en-PH")} PHP)

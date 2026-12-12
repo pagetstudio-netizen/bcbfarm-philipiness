@@ -8,6 +8,7 @@ interface LinksSettings {
   supportLink?: string;
   supportLabel?: string;
   channelLink?: string;
+  channelType?: string;
   channelEnabled?: string | boolean;
 }
 
@@ -35,6 +36,22 @@ function getWhatsAppLink(value?: string) {
       hostname === "whatsapp.com" ||
       hostname.endsWith(".whatsapp.com");
     return url.protocol === "https:" && isWhatsAppHost ? url.toString() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function getTelegramLink(value?: string) {
+  if (!value) return undefined;
+  try {
+    const url = new URL(value);
+    const hostname = url.hostname.toLowerCase();
+    const isTelegramHost =
+      hostname === "t.me" ||
+      hostname.endsWith(".t.me") ||
+      hostname === "telegram.me" ||
+      hostname.endsWith(".telegram.me");
+    return url.protocol === "https:" && isTelegramHost ? url.toString() : undefined;
   } catch {
     return undefined;
   }
@@ -94,6 +111,12 @@ export default function ServicePage() {
   const { data: settings } = useQuery<LinksSettings>({
     queryKey: ["/api/settings/links"],
   });
+  const isWhatsAppChannel = settings?.channelType === "whatsapp";
+  const channelTitle = isWhatsAppChannel ? "WhatsApp channel" : "Telegram channel";
+  const channelHref = isWhatsAppChannel
+    ? getWhatsAppLink(settings?.channelLink)
+    : getTelegramLink(settings?.channelLink);
+  const channelIcon = isWhatsAppChannel ? "/floating-whatsapp.png" : "/telegram.svg";
 
   return (
     <main className="service-client-page">
@@ -133,11 +156,11 @@ export default function ServicePage() {
           {isEnabled(settings?.channelEnabled) && (
             <ServiceCard
               kind="community"
-              title="WhatsApp channel"
+              title={channelTitle}
               action="Join channel"
-              href={getWhatsAppLink(settings?.channelLink)}
+              href={channelHref}
               testId="button-channel-link"
-              icon="/floating-whatsapp.png"
+              icon={channelIcon}
             />
           )}
         </section>

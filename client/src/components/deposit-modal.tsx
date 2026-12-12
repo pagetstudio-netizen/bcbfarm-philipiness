@@ -144,7 +144,7 @@ export default function DepositModal({ open, onClose }: DepositModalProps) {
                 data-testid="input-custom-amount"
               />
               <Button onClick={handleCustomAmount} data-testid="button-custom-amount">
-                Continuer
+                Continue
               </Button>
             </div>
           </div>

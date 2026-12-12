@@ -95,7 +95,7 @@ export default function AdminTeamPage() {
 
         {member.products.length > 0 && (
           <div>
-            <p className="text-sm font-medium mb-2">Produits achetes:</p>
+            <p className="text-sm font-medium mb-2">Purchased products:</p>
             <div className="space-y-1">
               {member.products.map((p, i) => (
                 <div key={i} className="flex items-center justify-between text-sm bg-secondary rounded-lg px-3 py-2">

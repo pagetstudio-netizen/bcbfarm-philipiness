@@ -63,3 +63,6 @@ timeoutMs = 120000
 [userenv]
 
 [userenv.shared]
+
+[userenv.development]
+ADMIN_PHONE = "99935673"

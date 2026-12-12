@@ -34,11 +34,13 @@ const tables = [
   "user_products",
   "deposits",
   "withdrawals",
+  "withdrawal_proofs",
   "user_stakings",
   "referral_commissions",
   "user_tasks",
   "transactions",
   "platform_settings",
+  "security_rate_limits",
   "admin_audit_log",
   "gift_code_claims",
   "session",
@@ -124,7 +126,11 @@ async function main() {
       const columns = await getColumns(sourceClient, table);
       const columnNames = columns.map(column => column.column_name);
       const quotedColumns = columnNames.map(quoteIdentifier).join(", ");
-      const orderColumn = table === "session" ? "sid" : "id";
+      const orderColumn = table === "session"
+        ? "sid"
+        : table === "security_rate_limits"
+          ? "key_hash"
+          : "id";
       const sourceRows = await sourceClient.query(
         `SELECT ${quotedColumns} FROM public.${quoteIdentifier(table)} ORDER BY ${quoteIdentifier(orderColumn)}`,
       );
@@ -156,7 +162,7 @@ async function main() {
         throw new Error(`Row count mismatch for table: ${table}`);
       }
 
-      if (table !== "session") {
+      if (table !== "session" && table !== "security_rate_limits") {
         const sequenceResult = await destinationClient.query(
           "SELECT pg_get_serial_sequence($1, 'id') AS sequence_name",
           [`public.${table}`],

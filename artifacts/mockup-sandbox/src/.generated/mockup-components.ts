@@ -46,11 +46,11 @@ export const modules: ModuleMap = {
   "./components/mockups/scotgold-share/ReferenceMatch.tsx": () => import("../components/mockups/scotgold-share/ReferenceMatch.tsx"),
   "./components/mockups/scotgold-team/Current.tsx": () => import("../components/mockups/scotgold-team/Current.tsx"),
   "./components/mockups/scotgold-team/ReferenceMatch.tsx": () => import("../components/mockups/scotgold-team/ReferenceMatch.tsx"),
+  "./components/mockups/service-client-page/Current.tsx": () => import("../components/mockups/service-client-page/Current.tsx"),
+  "./components/mockups/service-client-page/FrenchMatch.tsx": () => import("../components/mockups/service-client-page/FrenchMatch.tsx"),
   "./components/mockups/share-team/Current.tsx": () => import("../components/mockups/share-team/Current.tsx"),
   "./components/mockups/share-team/LevelDetails.tsx": () => import("../components/mockups/share-team/LevelDetails.tsx"),
   "./components/mockups/share-team/ShareReference.tsx": () => import("../components/mockups/share-team/ShareReference.tsx"),
-  "./components/mockups/service-client-page/Current.tsx": () => import("../components/mockups/service-client-page/Current.tsx"),
-  "./components/mockups/service-client-page/FrenchMatch.tsx": () => import("../components/mockups/service-client-page/FrenchMatch.tsx"),
   "./components/mockups/transaction-history-cards/Current.tsx": () => import("../components/mockups/transaction-history-cards/Current.tsx"),
   "./components/mockups/transaction-history-cards/ReferenceMatch.tsx": () => import("../components/mockups/transaction-history-cards/ReferenceMatch.tsx")
 };
