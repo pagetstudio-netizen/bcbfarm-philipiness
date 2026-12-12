@@ -9,8 +9,16 @@ function requestWithdrawal(
   rawAmount: unknown,
   storage: ReturnType<typeof createWithdrawalFixtures>["storage"],
   rawWalletId?: unknown,
+  options: { expectedWalletId?: number; claudePayOrderId?: string } = {},
 ) {
-  return requestWithdrawalAt(userId, rawAmount, storage, rawWalletId, DURING_PHILIPPINES_WITHDRAWAL_HOURS);
+  return requestWithdrawalAt(
+    userId,
+    rawAmount,
+    storage,
+    rawWalletId,
+    DURING_PHILIPPINES_WITHDRAWAL_HOURS,
+    options,
+  );
 }
 
 function createWithdrawalFixtures(overrides: {
@@ -313,4 +321,31 @@ test("invalid withdrawal amount is rejected without changing balance or creating
 
   assert.deepEqual(fixtures.updates, []);
   assert.deepEqual(fixtures.createdWithdrawals, []);
+});
+
+test("Claude Pay payout reference and processing status are reserved with the withdrawal", async () => {
+  const fixtures = createWithdrawalFixtures();
+  const result = await requestWithdrawal(42, 5000, fixtures.storage, undefined, {
+    expectedWalletId: 8,
+    claudePayOrderId: "CP-PAYOUT-test-reference",
+  });
+
+  assert.equal(result.withdrawal.status, "processing");
+  assert.equal(result.withdrawal.claudePayOrderId, "CP-PAYOUT-test-reference");
+  assert.equal(fixtures.createdWithdrawals.length, 1);
+  assert.equal(fixtures.user.balance, "55000.00");
+});
+
+test("Claude Pay payout does not reserve funds if the wallet changed during preflight", async () => {
+  const fixtures = createWithdrawalFixtures();
+
+  await assert.rejects(
+    requestWithdrawal(42, 5000, fixtures.storage, undefined, {
+      expectedWalletId: 9,
+      claudePayOrderId: "CP-PAYOUT-test-reference",
+    }),
+    /wallet changed/i,
+  );
+  assert.equal(fixtures.user.balance, "60000.00");
+  assert.equal(fixtures.createdWithdrawals.length, 0);
 });

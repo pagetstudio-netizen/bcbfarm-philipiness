@@ -420,25 +420,29 @@ export default function AdminDeposits() {
                       >
                         {processingId === deposit.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Check className="w-4 h-4 mr-1" />{(isAshtech || isDrimPay || isClapay) && deposit.status === "rejected" ? "Approve despite failure" : "Approve"}</>}
                       </Button>}
-                      {!isClaudePay && <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => processMutation.mutate({ id: deposit.id, action: "reject" })}
-                        disabled={processingId === deposit.id}
-                        data-testid={`button-reject-${deposit.id}`}
-                      >
-                        <X className="w-4 h-4 mr-1" />Rejeter
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="destructive"
-                        onClick={() => processMutation.mutate({ id: deposit.id, action: "reject", ban: true })}
-                        disabled={processingId === deposit.id}
-                        title="Rejeter et bannir"
-                        data-testid={`button-ban-${deposit.id}`}
-                      >
-                        <Ban className="w-4 h-4" />
-                      </Button>}
+                      {!isClaudePay && (
+                        <>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => processMutation.mutate({ id: deposit.id, action: "reject" })}
+                            disabled={processingId === deposit.id}
+                            data-testid={`button-reject-${deposit.id}`}
+                          >
+                            <X className="w-4 h-4 mr-1" />Rejeter
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="destructive"
+                            onClick={() => processMutation.mutate({ id: deposit.id, action: "reject", ban: true })}
+                            disabled={processingId === deposit.id}
+                            title="Rejeter et bannir"
+                            data-testid={`button-ban-${deposit.id}`}
+                          >
+                            <Ban className="w-4 h-4" />
+                          </Button>
+                        </>
+                      )}
                     </div>
                   )}
                 </CardContent>

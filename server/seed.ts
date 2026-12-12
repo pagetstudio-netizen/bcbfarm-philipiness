@@ -102,8 +102,7 @@ export async function seed() {
   `);
   await db.execute(sql`
     ALTER TABLE "withdrawals"
-      ADD COLUMN IF NOT EXISTS "claude_pay_order_id" text,
-      ADD COLUMN IF NOT EXISTS "claude_pay_status_check_count" integer NOT NULL DEFAULT 0
+      ADD COLUMN IF NOT EXISTS "claude_pay_order_id" text
   `);
   await db.execute(sql`
     CREATE INDEX IF NOT EXISTS "deposits_drimpay_reference_idx" ON "deposits" ("drimpay_reference")

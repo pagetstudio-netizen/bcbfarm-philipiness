@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Check, X, Search, Loader2, Send, RefreshCw } from "lucide-react";
+import { Check, X, Search, Loader2, Send, RefreshCw, ExternalLink } from "lucide-react";
 import type { Withdrawal } from "@shared/schema";
 import { getTransactionOrderNumber } from "@shared/transaction-order-number";
 import EmptyState from "@/components/empty-state";
@@ -61,6 +61,7 @@ export default function AdminWithdrawals() {
   );
 
   const [processingId, setProcessingId] = useState<number | null>(null);
+  const [claudePayReceipts, setClaudePayReceipts] = useState<Record<number, string>>({});
 
   const processMutation = useMutation({
     mutationFn: async ({ id, action }: { id: number; action: "approve" | "reject" }) => {
@@ -204,6 +205,54 @@ export default function AdminWithdrawals() {
     onSettled: () => setProcessingId(null),
   });
 
+  const claudePayMutation = useMutation({
+    mutationFn: async (id: number) => {
+      setProcessingId(id);
+      const response = await fetch(`/api/admin/withdrawals/${id}/claudepay/status`, {
+        method: "POST",
+        credentials: "include",
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || `Error ${response.status}`);
+      return data as Withdrawal;
+    },
+    onSuccess: (withdrawal) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/withdrawals"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/stats"] });
+      const status = withdrawal.status === "approved"
+        ? "approved"
+        : withdrawal.status === "rejected"
+          ? "rejected and refunded"
+          : "still processing";
+      toast({ title: "Claude Pay status checked", description: `The withdrawal is ${status}.` });
+    },
+    onError: (error: any) => {
+      toast({ title: "Claude Pay error", description: error.message, variant: "destructive" });
+    },
+    onSettled: () => setProcessingId(null),
+  });
+
+  const claudePayReceiptMutation = useMutation({
+    mutationFn: async (id: number) => {
+      setProcessingId(id);
+      const response = await fetch(`/api/admin/withdrawals/${id}/claudepay/receipt`, {
+        method: "POST",
+        credentials: "include",
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || `Error ${response.status}`);
+      return { id, receiptUrl: String(data.receiptUrl || "") };
+    },
+    onSuccess: ({ id, receiptUrl }) => {
+      if (receiptUrl) setClaudePayReceipts((current) => ({ ...current, [id]: receiptUrl }));
+      toast({ title: "Claude Pay receipt loaded" });
+    },
+    onError: (error: any) => {
+      toast({ title: "Claude Pay error", description: error.message, variant: "destructive" });
+    },
+    onSettled: () => setProcessingId(null),
+  });
+
   const filteredWithdrawals = withdrawals?.filter(w =>
     w.accountNumber.includes(filter) ||
     w.user.phone.includes(filter) ||
@@ -213,6 +262,7 @@ export default function AdminWithdrawals() {
     (w.omnipayReference && w.omnipayReference.toLowerCase().includes(filter.toLowerCase())) ||
     (w.drimpayReference && w.drimpayReference.toLowerCase().includes(filter.toLowerCase())) ||
     (w.clapayTransactionId && w.clapayTransactionId.toLowerCase().includes(filter.toLowerCase())) ||
+    (w.claudePayOrderId && w.claudePayOrderId.toLowerCase().includes(filter.toLowerCase())) ||
     (w.drimpayExternalRef && w.drimpayExternalRef.toLowerCase().includes(filter.toLowerCase())) ||
     getTransactionOrderNumber("withdrawal", w.id).includes(filter.toLowerCase())
   ) || [];
@@ -370,6 +420,12 @@ export default function AdminWithdrawals() {
                       <p className="font-mono font-medium text-foreground">{withdrawal.clapayTransactionId}</p>
                     </div>
                   )}
+                  {withdrawal.claudePayOrderId && (
+                    <div className="col-span-2">
+                      <p className="text-muted-foreground">Claude Pay merchant reference</p>
+                      <p className="font-mono font-medium text-foreground">{withdrawal.claudePayOrderId}</p>
+                    </div>
+                  )}
                 </div>
 
                 {withdrawal.status === "pending" && (
@@ -500,6 +556,44 @@ export default function AdminWithdrawals() {
                       ? <Loader2 className="w-4 h-4 animate-spin mr-1" />
                       : <><RefreshCw className="w-4 h-4 mr-1" />Check ClaPay status</>}
                   </Button>
+                )}
+                {withdrawal.status === "processing" && withdrawal.claudePayOrderId && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="w-full"
+                    onClick={() => claudePayMutation.mutate(withdrawal.id)}
+                    disabled={processingId === withdrawal.id}
+                    data-testid={`button-check-claudepay-${withdrawal.id}`}
+                  >
+                    {processingId === withdrawal.id
+                      ? <Loader2 className="w-4 h-4 animate-spin mr-1" />
+                      : <><RefreshCw className="w-4 h-4 mr-1" />Check Claude Pay status</>}
+                  </Button>
+                )}
+                {withdrawal.status === "approved" && withdrawal.claudePayOrderId && (
+                  claudePayReceipts[withdrawal.id] ? (
+                    <a
+                      href={claudePayReceipts[withdrawal.id]}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex w-full items-center justify-center gap-2 rounded-md border px-3 py-2 text-sm font-medium text-primary hover:bg-accent"
+                    >
+                      View Claude Pay receipt <ExternalLink className="h-4 w-4" />
+                    </a>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="w-full"
+                      onClick={() => claudePayReceiptMutation.mutate(withdrawal.id)}
+                      disabled={processingId === withdrawal.id}
+                    >
+                      {processingId === withdrawal.id
+                        ? <Loader2 className="w-4 h-4 animate-spin mr-1" />
+                        : <><ExternalLink className="w-4 h-4 mr-1" />Get Claude Pay receipt</>}
+                    </Button>
+                  )
                 )}
               </CardContent>
             </Card>

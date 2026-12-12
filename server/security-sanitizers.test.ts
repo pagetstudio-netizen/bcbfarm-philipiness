@@ -28,11 +28,14 @@ test("deposit responses omit provider credentials", () => {
     status: "processing",
     sendavapayToken: "private-token",
     clapaySignature: "private-signature",
+    claudePayOrderId: "CP-PAYIN-42",
+    claudePayStatusCheckCount: 3,
   });
 
-  assert.deepEqual(response, { id: 42, status: "processing" });
+  assert.deepEqual(response, { id: 42, status: "processing", claudePayOrderId: "CP-PAYIN-42" });
   assert.equal("sendavapayToken" in response, false);
   assert.equal("clapaySignature" in response, false);
+  assert.equal("claudePayStatusCheckCount" in response, false);
 });
 
 test("deposit review responses retain the payer reference and confirmation message", () => {

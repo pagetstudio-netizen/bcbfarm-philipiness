@@ -46,6 +46,7 @@ Complete already-open work directly when its requirements are clear. Do not crea
 - **Task System**: Invite-based tasks with CFA source rewards converted to PHP at 10 CFA per PHP
 - **Admin Panel**: Full CRUD for users, deposits, withdrawals, products, payment channels, and settings
 - **Provider Management**: Provider configuration cards are hidden in Admin by user request; keep server integrations and stored provider settings intact unless the user explicitly asks to disable them
+- **Claude Pay**: Its dedicated Admin card is visible; integration calls the production Galaxy API only and refuses payment, payout, and status requests from development. Keep the provider-disabled defaults until production credentials and the public callback origin are set.
 
 ### Project Structure
 ```
@@ -91,6 +92,8 @@ Complete already-open work directly when its requirements are clear. Do not crea
 - `SUPABASE_DATABASE_URL`: Supabase PostgreSQL connection used by the app when configured
 - `DATABASE_URL`: Replit-managed PostgreSQL source for the one-time development-to-Supabase migration only; it is not a runtime fallback
 - `SESSION_SECRET`: Secret for session encryption (required)
+- `CLAUDE_PAY_API_BASE_URL`, `CLAUDE_PAY_MERCHANT_ID`, `CLAUDE_PAY_SECRET_KEY`: Claude Pay production API configuration; keep the merchant ID and secret in Replit Secrets
+- `CLAUDE_PAY_WEBHOOK_BASE_URL` or `PUBLIC_APP_URL`: Public HTTPS app origin for Claude Pay callbacks and returns
 
 ## Running on Replit
 

@@ -18,6 +18,7 @@
 - [InPay callback classification](inpay-callbacks.md) — InPay payin and payout callbacks can both include order_number; classify using the merchant reference prefix first.
 - [InPay IP whitelist](inpay-ip-whitelist.md) — InPay rejects API calls with errno 5 until the server's public egress IP is whitelisted.
 - [AshtechPay integration](ashtechpay-burkina.md) — Use the AshTech profile ID bound to the Bearer key, not the app customer's ID.
+- [Claude Pay Philippines](claudepay-philippines.md) — The direct pay-in request documents no payer-phone field; PayMaya payout code is unspecified and cash-outs may need manual provider approval.
 - [PPayPros live validation](ppaypros-live-validation.md) — Keep payin/payout disabled until the XOF amount scale and mobile-wallet payout compatibility are verified with the merchant.
 - [Toast appearance](toast-notifications.md) — Keep John Deere toasts as compact, centered charcoal popups with a white exclamation and copy; leave RobotPay's legacy toast style unchanged.
 - [Transaction history rules](transaction-history-rules.md) — User histories omit provider names; deposits show no fees; admins search by the shared `deqmsll` order number.

@@ -150,8 +150,21 @@ export default function WithdrawalPage() {
       if (!res.ok) throw new Error(result.message || "The withdrawal request failed.");
       return result;
     },
-    onSuccess: () => {
-      toast({ title: "Request submitted", description: "Your withdrawal request was submitted." });
+    onSuccess: (result) => {
+      if (result.payoutProvider === "Claude Pay" && result.status === "rejected") {
+        toast({
+          title: "Payout rejected",
+          description: "Claude Pay rejected the payout request. The reserved amount has been returned to your balance.",
+          variant: "destructive",
+        });
+      } else if (result.payoutProvider === "Claude Pay") {
+        toast({
+          title: "Automatic payout submitted",
+          description: `Claude Pay reference: ${result.payoutReference}. The status is being verified; do not submit again.`,
+        });
+      } else {
+        toast({ title: "Request submitted", description: "Your withdrawal request was submitted." });
+      }
       refreshUser();
       queryClient.invalidateQueries({ queryKey: ["/api/withdrawals"] });
       setAmount("");

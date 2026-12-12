@@ -932,6 +932,11 @@ export default function RobotPayPage() {
                     </a>
                   </>
                 )}
+                {activeProvider === "claudepay" && depositId && (
+                  <p className="rounded-lg bg-gray-50 px-3 py-2 text-left text-xs text-gray-600">
+                    Claude Pay reference: <span className="font-mono font-medium">CP-PAYIN-{depositId}</span>
+                  </p>
+                )}
                 {paymentLinkUnavailable && (
                   <p className="rounded-lg bg-amber-50 p-3 text-left text-sm text-amber-800">
                     {isEnglish

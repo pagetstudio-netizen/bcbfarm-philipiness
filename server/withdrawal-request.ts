@@ -37,6 +37,7 @@ export async function requestWithdrawal(
   storage: WithdrawalRequestStorage,
   rawWalletId?: unknown,
   now = new Date(),
+  options: { expectedWalletId?: number; claudePayOrderId?: string } = {},
 ) {
   const numericAmount = Number(rawAmount);
   const user = await storage.getUser(userId);
@@ -129,6 +130,9 @@ export async function requestWithdrawal(
   if (!wallet) {
     throw new WithdrawalRequestError("Add a withdrawal wallet first.");
   }
+  if (options.expectedWalletId !== undefined && wallet.id !== options.expectedWalletId) {
+    throw new WithdrawalRequestError("Your withdrawal wallet changed. Review it and submit again.");
+  }
 
   const todayCount = await storage.getUserWithdrawalCountToday(user.id);
   const maxPerDay = parseInt(settings.maxWithdrawalsPerDay || "1");
@@ -149,7 +153,8 @@ export async function requestWithdrawal(
     accountNumber: wallet.accountNumber,
     country: wallet.country,
     paymentMethod: wallet.paymentMethod,
-    status: "pending",
+    status: options.claudePayOrderId ? "processing" : "pending",
+    ...(options.claudePayOrderId ? { claudePayOrderId: options.claudePayOrderId } : {}),
   });
   if (!withdrawal) {
     throw new WithdrawalRequestError("Your balance is too low for this withdrawal.");

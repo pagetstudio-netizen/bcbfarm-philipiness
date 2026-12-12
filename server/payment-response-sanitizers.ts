@@ -1,10 +1,12 @@
 export function sanitizeDepositForClient<T extends {
   sendavapayToken?: unknown;
   clapaySignature?: unknown;
-}>(deposit: T): Omit<T, "sendavapayToken" | "clapaySignature"> {
+  claudePayStatusCheckCount?: unknown;
+}>(deposit: T): Omit<T, "sendavapayToken" | "clapaySignature" | "claudePayStatusCheckCount"> {
   const {
     sendavapayToken: _sendavapayToken,
     clapaySignature: _clapaySignature,
+    claudePayStatusCheckCount: _claudePayStatusCheckCount,
     ...safeDeposit
   } = deposit;
   return safeDeposit;

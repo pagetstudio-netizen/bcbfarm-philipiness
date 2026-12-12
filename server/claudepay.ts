@@ -72,10 +72,10 @@ export function signClaudePayFields(fields: ClaudePayFields, secretKey: string):
   return createHash("md5").update(`${canonical}&key=${secretKey}`, "utf8").digest("hex");
 }
 
-export function verifyClaudePaySignature(fields: ClaudePayFields, secretKey: string): boolean {
+export function verifyClaudePaySignature(fields: Record<string, unknown>, secretKey: string): boolean {
   const provided = String(fields.sign ?? "").trim().toLowerCase();
   if (!/^[a-f0-9]{32}$/.test(provided)) return false;
-  const expected = signClaudePayFields(fields, secretKey);
+  const expected = signClaudePayFields(fields as ClaudePayFields, secretKey);
   const providedBytes = Buffer.from(provided, "hex");
   const expectedBytes = Buffer.from(expected, "hex");
   return providedBytes.length === expectedBytes.length && timingSafeEqual(providedBytes, expectedBytes);
@@ -165,8 +165,11 @@ export async function claudePayQuery(orderId: string): Promise<ClaudePayResponse
 
 export async function claudePayMerchantInfo(): Promise<ClaudePayResponse> {
   const response = await claudePayPost("me", {});
-  const { secretKey } = getClaudePayConfig();
-  if (!verifyClaudePaySignature(response as ClaudePayFields, secretKey)) {
+  const { merchantId, secretKey } = getClaudePayConfig();
+  if (
+    String(response.merchant ?? "") !== merchantId ||
+    !verifyClaudePaySignature(response, secretKey)
+  ) {
     throw new ClaudePayRequestError("Claude Pay merchant response signature is invalid.");
   }
   return response;

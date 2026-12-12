@@ -927,7 +927,7 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
             <div className="flex items-center justify-between rounded-xl border p-3">
               <div>
                 <p className="text-sm font-semibold text-gray-800">Enable GCash and PayMaya deposits</p>
-                <p className="text-xs text-gray-500">Uses the documented direct-payment endpoint and signed status checks.</p>
+                <p className="text-xs text-gray-500">Uses the documented direct-payment endpoint and signed status checks. Its documented request has no payer-phone field, so the number is stored for the deposit record and the provider may still ask for confirmation in its cashier.</p>
               </div>
               <FormField control={form.control} name="claudePayPayinEnabled" render={({ field }) => (
                 <FormItem className="flex items-center gap-2 space-y-0">
@@ -947,7 +947,7 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
             <div className="flex items-center justify-between rounded-xl border p-3">
               <div>
                 <p className="text-sm font-semibold text-gray-800">Enable automatic GCash and PayMaya withdrawals</p>
-                <p className="text-xs text-gray-500">The app submits payouts and confirms them by signed callback or status query.</p>
+                <p className="text-xs text-gray-500">The app submits payout requests and confirms them by callback or status query. The cash-out guide says the provider may still need to approve and complete each order.</p>
               </div>
               <FormField control={form.control} name="claudePayPayoutEnabled" render={({ field }) => (
                 <FormItem className="flex items-center gap-2 space-y-0">
@@ -994,7 +994,7 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
               )}
             </div>
             <p className="text-xs text-muted-foreground">
-              Production secrets: CLAUDE_PAY_API_BASE_URL, CLAUDE_PAY_MERCHANT_ID, and CLAUDE_PAY_SECRET_KEY. Callback path: /api/webhooks/claudepay.
+              Production configuration: CLAUDE_PAY_API_BASE_URL, CLAUDE_PAY_MERCHANT_ID, CLAUDE_PAY_SECRET_KEY, and CLAUDE_PAY_WEBHOOK_BASE_URL (or PUBLIC_APP_URL). Callback path: /api/webhooks/claudepay.
             </p>
           </CardContent>
         </Card>
