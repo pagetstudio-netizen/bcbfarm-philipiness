@@ -8,7 +8,7 @@
   ],
   "scripts": {
     "dev": "NODE_ENV=development node_modules/.bin/tsx server/index.ts",
-    "build": "tsx script/build.ts",
+    "build": "node script/build-entry.mjs",
     "start": "NODE_ENV=production node dist/index.cjs",
     "check": "tsc",
     "test": "node --import tsx --test server/*.test.ts",
