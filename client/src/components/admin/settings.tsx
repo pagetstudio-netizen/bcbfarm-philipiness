@@ -236,6 +236,7 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
       ...Object.fromEntries(INPAY_COUNTRIES.map(({ code }) => [`inpayMerchantId_${code}`, ""])),
     },
   });
+  const dirtyFields = form.formState.dirtyFields;
 
   useEffect(() => {
     if (settings) {
@@ -313,32 +314,44 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
   }, [settings, form]);
 
   const updateMutation = useMutation({
-    mutationFn: async (data: SettingsForm) => {
-      const serialized: Record<string, unknown> = {
-        ...data,
-        supportEnabled: String(data.supportEnabled),
-        support2Enabled: String(data.support2Enabled),
-        channelEnabled: String(data.channelEnabled),
-        groupEnabled: String(data.groupEnabled),
-        disableSundayWithdrawals: String(data.disableSundayWithdrawals),
-        disableAllWithdrawals: String(data.disableAllWithdrawals),
-        sendavapayEnabled: String(data.sendavapayEnabled),
-        westpayEnabled: String(data.westpayEnabled),
-        ppayprosPayinEnabled: String(data.ppayprosPayinEnabled),
-        ppayprosPayinCountries: data.ppayprosPayinCountries,
-        ppayprosPayinCiConfirmed: String(data.ppayprosPayinCiConfirmed),
-        ppayprosPayoutEnabled: String(data.ppayprosPayoutEnabled),
-        ppayprosPayoutTgConfirmed: String(data.ppayprosPayoutTgConfirmed),
-        ppayprosPayoutCiConfirmed: String(data.ppayprosPayoutCiConfirmed),
-        ashtechEnabled: String(data.ashtechEnabled),
-        drimpayPayinEnabled: String(data.drimpayPayinEnabled),
-        drimpayPayoutEnabled: String(data.drimpayPayoutEnabled),
-        clapayPayinEnabled: String(data.clapayPayinEnabled),
-        clapayPayoutEnabled: String(data.clapayPayoutEnabled),
-        claudePayPayinEnabled: String(data.claudePayPayinEnabled),
-        claudePayPayoutEnabled: String(data.claudePayPayoutEnabled),
-        inpayEnabled: String(data.inpayEnabled),
-      };
+    mutationFn: async ({
+      values,
+      changedKeys,
+    }: {
+      values: SettingsForm;
+      changedKeys: (keyof SettingsForm)[];
+    }) => {
+      const serialized = Object.fromEntries(
+        changedKeys.map((key) => [key, values[key]]),
+      ) as Record<string, unknown>;
+      const booleanKeys = [
+        "supportEnabled",
+        "support2Enabled",
+        "channelEnabled",
+        "groupEnabled",
+        "disableSundayWithdrawals",
+        "disableAllWithdrawals",
+        "sendavapayEnabled",
+        "westpayEnabled",
+        "ppayprosPayinEnabled",
+        "ppayprosPayinCiConfirmed",
+        "ppayprosPayoutEnabled",
+        "ppayprosPayoutTgConfirmed",
+        "ppayprosPayoutCiConfirmed",
+        "ashtechEnabled",
+        "drimpayPayinEnabled",
+        "drimpayPayoutEnabled",
+        "clapayPayinEnabled",
+        "clapayPayoutEnabled",
+        "claudePayPayinEnabled",
+        "claudePayPayoutEnabled",
+        "inpayEnabled",
+      ];
+      for (const key of booleanKeys) {
+        if (Object.prototype.hasOwnProperty.call(serialized, key)) {
+          serialized[key] = String(serialized[key]);
+        }
+      }
       for (const key of HIDDEN_PROVIDER_SETTING_KEYS) {
         delete serialized[key];
       }
@@ -367,6 +380,28 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
       toast({ title: "Error", description: error.message, variant: "destructive" });
     },
   });
+  const submitSettings = form.handleSubmit(
+    (values) => {
+      const changedKeys = Object.keys(dirtyFields)
+        .filter((key) => dirtyFields[key as keyof SettingsForm])
+        .map((key) => key as keyof SettingsForm);
+      if (changedKeys.length === 0) {
+        toast({ title: "No changes to save" });
+        return;
+      }
+      updateMutation.mutate({ values, changedKeys });
+    },
+    (errors) => {
+      const [fieldName, fieldError] = Object.entries(errors).find(([, error]) => Boolean(error?.message)) || [];
+      toast({
+        title: "Settings not saved",
+        description: fieldError?.message
+          ? `${fieldName}: ${fieldError.message}`
+          : "Review the highlighted settings and try again.",
+        variant: "destructive",
+      });
+    },
+  );
 
   const [inpayBalances, setInpayBalances] = useState<Record<string, string>>({});
   const [drimpayBalances, setDrimpayBalances] = useState<Record<string, string>>({});
@@ -446,7 +481,7 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
       </TabsList>
       <TabsContent value="settings" className="space-y-4">
         <Form {...form}>
-          <form onSubmit={form.handleSubmit((data) => updateMutation.mutate(data))} className="space-y-4">
+          <form onSubmit={submitSettings} className="space-y-4">
 
         {/* ── Links and social media ── */}
         <Card>
