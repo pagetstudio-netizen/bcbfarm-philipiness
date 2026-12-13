@@ -743,11 +743,9 @@ export default function RobotPayPage() {
                   })}
                 </div>
               )}
-              {operator?.provider === "claudepay" && operator.providerStatus !== "available" && (
+              {operator?.provider === "claudepay" && operator.providerStatus === "unknown" && (
                 <p role="status" className="mt-2 rounded-md bg-amber-50 px-3 py-2 text-xs leading-4 text-amber-800">
-                  {operator.providerStatus === "unavailable"
-                    ? "This operator is currently reported as unavailable. You can still submit; the request may be declined or delayed."
-                    : "This operator's status could not be verified. You can still submit; the request may be declined or delayed."}
+                  This operator's status could not be verified. You can still submit; the request may be declined or delayed.
                 </p>
               )}
             </div>
