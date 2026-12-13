@@ -67,6 +67,17 @@ function bankCodeForOperator(paymentMethod: string): "gcash" | "PMP" | undefined
   return undefined;
 }
 
+function payinMethodForOperator(
+  paymentMethod: string,
+): { paymentType: "7" | "3"; bankCode: "mya" | "PMP" } | undefined {
+  const method = paymentMethod.toLowerCase().replace(/[^a-z]/g, "");
+  if (method.includes("gcash")) return { paymentType: "7", bankCode: "mya" };
+  if (method.includes("paymaya") || method.includes("maya")) {
+    return { paymentType: "3", bankCode: "PMP" };
+  }
+  return undefined;
+}
+
 export function buildClaudePayDepositSupportCopy(
   base: ClaudePaySupportBase,
   deposit: ClaudePayTransaction & {
@@ -75,8 +86,8 @@ export function buildClaudePayDepositSupportCopy(
     paymentMethod: string;
   },
 ): ClaudePaySupportCopy {
-  const bankCode = bankCodeForOperator(deposit.paymentMethod);
-  if (!bankCode) throw new Error("Claude Pay deposit operator could not be determined.");
+  const payinMethod = payinMethodForOperator(deposit.paymentMethod);
+  if (!payinMethod) throw new Error("Claude Pay deposit operator could not be determined.");
 
   const returnUrl = new URL("/robotpay", base.appBaseUrl);
   returnUrl.searchParams.set("amount", String(deposit.amount));
@@ -85,10 +96,10 @@ export function buildClaudePayDepositSupportCopy(
   returnUrl.searchParams.set("claudepay_return", "1");
 
   return createCopy(base, deposit, "payin", "transfer", {
-    payment_type: "3",
+    payment_type: payinMethod.paymentType,
     amount: deposit.amount.toFixed(2),
     order_id: deposit.orderId,
-    bank_code: bankCode,
+    bank_code: payinMethod.bankCode,
     callback_url: new URL("/api/webhooks/claudepay", base.appBaseUrl).toString(),
     return_url: returnUrl.toString(),
   });

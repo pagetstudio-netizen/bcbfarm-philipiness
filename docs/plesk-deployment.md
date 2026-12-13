@@ -54,18 +54,19 @@ Utilisez le téléphone correspondant au compte administrateur existant afin d�
 
 ### Selon les fonctions activées
 
-- URL publique et callbacks : après activation du certificat SSL, définir `PUBLIC_APP_URL=https://bcbfarm.terabiipep.cc` (ne pas utiliser l’URL HTTP fournie pour les paiements).
+- URL publique et callbacks : après activation du certificat SSL, définir `PUBLIC_APP_URL=https://bcbfarm.tapfort.com` (ne pas utiliser l’URL HTTP fournie pour les paiements).
 - Telegram : `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`
+- Claude Pay : `CLAUDE_PAY_API_BASE_URL`, `CLAUDE_PAY_MERCHANT_ID`, `CLAUDE_PAY_SECRET_KEY`, `CLAUDE_PAY_CALLBACK_IPS`, et `CLAUDE_PAY_WEBHOOK_BASE_URL` (ou `PUBLIC_APP_URL`)
 - Paiements : transférer les clés et secrets des fournisseurs activés, notamment `ASHTECHPAY_API_KEY`, `ASHTECHPAY_USER_ID`, `ASHTECHPAY_WEBHOOK_SECRET`, `DRIMPAY_API_KEY`, `DRIMPAY_WEBHOOK_SECRET`, `INPAY_API_BASE_URL`, `INPAY_API_KEY_CI`, `INPAY_MERCHANT_ID_CI`, et pour chaque suffixe pays `BJ`, `TG`, `CI`, `BF`, `CM`, les variables `PPAYPROS_MCH_NO_<CODE>`, `PPAYPROS_APP_ID_<CODE>` et `PPAYPROS_PRIVATE_KEY_<CODE>`, `WESTPAY_MERCHANT_SLUG`, `WESTPAY_WEBHOOK_SECRET`, `WESTPAY_API_KEY_TG`, `WESTPAY_API_KEY_BJ`, `WESTPAY_API_KEY_BF`, `WESTPAY_API_KEY_CI`, `WESTPAY_API_KEY_SN`, `WESTPAY_API_KEY_ML`, `WESTPAY_API_KEY_CM`, `WESTPAY_API_KEY_CG`, `WESTPAY_API_KEY_CD`, `WESTPAY_API_KEY_GA`, `WESTPAY_API_KEY_GN`, `WESTPAY_API_KEY_NE`, `WESTPAY_API_KEY_KE`, `WESTPAY_API_KEY_GH`, `WESTPAY_API_KEY_NG`, `SENDAVAPAY_API_KEY` et `SENDAVAPAY_WEBHOOK_SECRET`. Chaque pays PPayPros doit avoir son propre trio marchand/app/clé privée. Les anciennes variables sans suffixe restent acceptées pour le Bénin uniquement. Pour WestPay, configurer les clés par pays seulement pour les pays où les retraits WestPay sont activés.
 
 Routes à enregistrer chez les fournisseurs activés, avec le domaine HTTPS :
 
-- WestPay webhook : `https://bcbfarm.terabiipep.cc/api/webhooks/westpay` ; retour navigateur WestPay : `https://bcbfarm.terabiipep.cc/api/westpay/callback` (ce retour n’est pas le webhook).
-- DrimPay : `https://bcbfarm.terabiipep.cc/api/webhooks/drimpay`
-- AshTechPay : `https://bcbfarm.terabiipep.cc/api/webhooks/ashtechpay`
-- InPay : `https://bcbfarm.terabiipep.cc/api/webhooks/inpay`
-- SendavaPay : `https://bcbfarm.terabiipep.cc/api/webhooks/sendavapay`
-- PPayPros : `https://bcbfarm.terabiipep.cc/api/webhooks/ppaypros/payin` et `https://bcbfarm.terabiipep.cc/api/webhooks/ppaypros/payout`
+- WestPay webhook : `https://bcbfarm.tapfort.com/api/webhooks/westpay` ; retour navigateur WestPay : `https://bcbfarm.tapfort.com/api/westpay/callback` (ce retour n’est pas le webhook).
+- DrimPay : `https://bcbfarm.tapfort.com/api/webhooks/drimpay`
+- AshTechPay : `https://bcbfarm.tapfort.com/api/webhooks/ashtechpay`
+- InPay : `https://bcbfarm.tapfort.com/api/webhooks/inpay`
+- SendavaPay : `https://bcbfarm.tapfort.com/api/webhooks/sendavapay`
+- PPayPros : `https://bcbfarm.tapfort.com/api/webhooks/ppaypros/payin` et `https://bcbfarm.tapfort.com/api/webhooks/ppaypros/payout`
 
 Activer HTTPS dans Plesk avant de configurer ces URLs : certains fournisseurs rejettent les callbacks en HTTP.
 

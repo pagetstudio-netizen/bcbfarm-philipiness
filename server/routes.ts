@@ -2846,10 +2846,10 @@ export async function registerRoutes(
 
       providerSubmissionAttempted = true;
       const submitted = unwrapClaudePayResponse(await claudePayPost("transfer", {
-        payment_type: "3",
+        payment_type: operator === "gcash" ? "7" : "3",
         amount: amount.toFixed(2),
         order_id: orderId,
-        bank_code: operator === "gcash" ? "gcash" : "PMP",
+        bank_code: operator === "gcash" ? "mya" : "PMP",
         callback_url: `${baseUrl}/api/webhooks/claudepay`,
         return_url: `${baseUrl}/robotpay?amount=${amount}&country=${encodeURIComponent(country)}&depositId=${deposit.id}&claudepay_return=1`,
       }));

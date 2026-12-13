@@ -25,10 +25,10 @@ test("Claude Pay deposit support copy reflects the actual payin fields without a
   assert.equal(copy.request.endpoint, "https://cloud.ygpapi.com/api/transfer");
   assert.deepEqual(copy.request.fields, {
     merchant: "merchant-demo",
-    payment_type: "3",
+    payment_type: "7",
     amount: "500.00",
     order_id: "CP-PAYIN-72",
-    bank_code: "gcash",
+    bank_code: "mya",
     callback_url: "https://bcbfarm.tapfort.com/api/webhooks/claudepay",
     return_url: "https://bcbfarm.tapfort.com/robotpay?amount=500&country=PH&depositId=72&claudepay_return=1",
   });
@@ -36,6 +36,21 @@ test("Claude Pay deposit support copy reflects the actual payin fields without a
   assert.equal(copy.signature_included, false);
   assert.equal("sign" in copy.request.fields, false);
   assert.equal(JSON.stringify(copy).includes("merchant-demo"), true);
+});
+
+test("Claude Pay PayMaya deposit support copy uses its production transfer codes", () => {
+  const copy = buildClaudePayDepositSupportCopy(base, {
+    id: 73,
+    orderId: "CP-PAYIN-73",
+    amount: 500,
+    country: "PH",
+    paymentMethod: "Claude Pay PayMaya",
+    status: "processing",
+    createdAt: new Date("2026-12-13T09:00:00.000Z"),
+  });
+
+  assert.equal(copy.request.fields.payment_type, "3");
+  assert.equal(copy.request.fields.bank_code, "PMP");
 });
 
 test("Claude Pay payout support copy reflects its daifu fields and omits credentials", () => {
