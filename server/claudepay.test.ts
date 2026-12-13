@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  isClaudePayDepositRecord,
   isClaudePayCallbackSourceAllowed,
+  isClaudePayLiveRuntimeEnabled,
   isValidClaudePayProductionBaseUrl,
   mapClaudePayStatus,
   matchesClaudePayTransaction,
@@ -52,6 +54,19 @@ test("Claude Pay status mapping only finalizes documented terminal states", () =
   for (const status of [0, 1, 2, 6, 10, "unknown"]) {
     assert.equal(mapClaudePayStatus(status), "processing");
   }
+});
+
+test("Claude Pay deposits are identified before and after an order reference is saved", () => {
+  assert.equal(isClaudePayDepositRecord({ paymentMethod: "Claude Pay GCash" }), true);
+  assert.equal(isClaudePayDepositRecord({ claudePayOrderId: "CP-PAYIN-1", paymentMethod: "GCash" }), true);
+  assert.equal(isClaudePayDepositRecord({ paymentMethod: "Manual GCash" }), false);
+});
+
+test("Claude Pay live calls are allowed only in production or Replit development", () => {
+  assert.equal(isClaudePayLiveRuntimeEnabled({ NODE_ENV: "development", REPL_ID: "replit-test" }), true);
+  assert.equal(isClaudePayLiveRuntimeEnabled({ NODE_ENV: "development" }), false);
+  assert.equal(isClaudePayLiveRuntimeEnabled({ NODE_ENV: "test", REPL_ID: "replit-test" }), false);
+  assert.equal(isClaudePayLiveRuntimeEnabled({ NODE_ENV: "production" }), true);
 });
 
 test("Claude Pay transaction validation binds merchant reference and PHP amount", () => {

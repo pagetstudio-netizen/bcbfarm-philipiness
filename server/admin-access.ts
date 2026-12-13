@@ -3,11 +3,19 @@ function normalizePath(path: string): string {
   return pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
 }
 
+export const ADMIN_PIN_VERIFICATION_TTL_MS = 8 * 60 * 60 * 1000;
+
 export function hasAdminPinVerification(
   user: { id: number; isAdminPasswordRequired: boolean | null | undefined },
-  session: { adminPinVerifiedForUserId?: number },
+  session: { adminPinVerifiedForUserId?: number; adminPinVerifiedAt?: number },
+  now = Date.now(),
 ): boolean {
-  return user.isAdminPasswordRequired === false || session.adminPinVerifiedForUserId === user.id;
+  if (user.isAdminPasswordRequired === false) return true;
+  const verifiedAt = session.adminPinVerifiedAt;
+  return session.adminPinVerifiedForUserId === user.id &&
+    Number.isFinite(verifiedAt) &&
+    (verifiedAt as number) <= now &&
+    now - (verifiedAt as number) <= ADMIN_PIN_VERIFICATION_TTL_MS;
 }
 
 export function canNonSuperAdminAccessAdminRoute(method: string, path: string): boolean {
@@ -19,8 +27,10 @@ export function canNonSuperAdminAccessAdminRoute(method: string, path: string): 
     ["PATCH", /^\/api\/admin\/tasks\/\d+$/],
     ["DELETE", /^\/api\/admin\/tasks\/\d+$/],
     ["GET", /^\/api\/admin\/deposits$/],
+    ["GET", /^\/api\/admin\/deposits\/\d+\/claudepay\/support-info$/],
     ["POST", /^\/api\/admin\/deposits\/\d+\/(?:approve|reject|drimpay\/status|clapay\/status)$/],
     ["GET", /^\/api\/admin\/withdrawals$/],
+    ["GET", /^\/api\/admin\/withdrawals\/\d+\/claudepay\/support-info$/],
     ["POST", /^\/api\/admin\/withdrawals\/\d+\/(?:approve|reject|inpay|drimpay(?:\/status)?|clapay(?:\/status)?|ppaypros(?:\/status)?)$/],
     ["GET", /^\/api\/admin\/withdrawal-proofs$/],
     ["POST", /^\/api\/admin\/withdrawal-proofs\/\d+\/(?:approve|reject)$/],

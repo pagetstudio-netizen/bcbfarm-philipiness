@@ -5,9 +5,11 @@ description: Safe owner checks, terminal state transitions, and balance updates 
 
 Bind user-triggered provider actions to the authenticated owner, the stored provider token, and the matching deposit. Bind temporary OTP tokens to the user's server-side session and deposit.
 
-Deposit approval must conditionally claim a pending or processing deposit and credit the deposit and any configured bonus in the same database transaction. Keep the existing administrator permission to explicitly reapprove a rejected deposit, but only after checking that it has not already been credited. Rejection must only claim an unprocessed pending or processing deposit.
+Deposit approval must conditionally claim a pending or processing deposit and credit the deposit and any configured bonus in the same database transaction. Keep administrator reapproval for rejected manual deposits only after checking that they have not already been credited. Claude Pay deposits must be credited only after provider verification; generic Admin and Banker approval routes must reject them. Rejection must only claim an unprocessed pending or processing deposit.
 
 Withdrawal approval or rejection must conditionally claim an open withdrawal. A rejection refund and its transaction-history entry must commit in the same database transaction as the status change. Provider callbacks must be authenticated and idempotent; generic update methods must not set terminal statuses.
+
+Every customer-facing credit endpoint must derive its amount and eligibility on the server, prevent duplicate claims with a database-side conditional update, and commit the claim marker, balance change, and ledger entry atomically. Never accept a client-submitted balance or provider status as proof of payment.
 
 **Why:** a security audit found owner-ID checks missing from some SendavaPay actions, full user/payment-token objects in staff responses, and non-atomic status/refund paths that could expose credentials or create inconsistent balances.
 

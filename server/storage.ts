@@ -29,6 +29,7 @@ import { hashAdminPin, hashPassword } from "./password-utils";
 import { validateUserDeletion } from "./user-deletion-policy";
 import { buildDirectReferralCounts } from "./team-details-referrals";
 import { calculatePlatformBalanceTotal } from "./platform-balance-stat";
+import { isClaudePayDepositRecord } from "./claudepay";
 
 const DRIMPAY_STATUS_CHECK_SETTING_PREFIX = "__internal_drimpay_status_checks:";
 const CLAPAY_STATUS_CHECK_SETTING_PREFIX = "__internal_clapay_status_checks:";
@@ -156,6 +157,12 @@ export interface IStorage {
     balance?: string;
     amount?: number;
   }>;
+  claimFreeProductDailyEarning(userId: number, productId: number): Promise<{
+    userFound: boolean;
+    claimed: boolean;
+    reason?: "already_claimed" | "product_unavailable";
+    amount?: number;
+  }>;
   adjustBalance(userId: number, wallet: "deposit" | "withdrawal", amount: number, executor?: any): Promise<boolean>;
   getFortuneWheelStatus(
     userId: number,
@@ -165,7 +172,10 @@ export interface IStorage {
     amount: number | null,
   ): Promise<{ userFound: boolean; claimed: boolean; availableSpins: number }>;
   grantFortuneWheelSpins(userId: number, count: number): Promise<number | undefined>;
-  setBalance(userId: number, balance: number): Promise<User>;
+  setBalance(userId: number, balance: number, adminId: number): Promise<{
+    user: User;
+    previousBalance: number;
+  }>;
   getAllUsers(filter?: string, limit?: number, offset?: number): Promise<{ users: User[], total: number }>;
   
   // Products
@@ -214,6 +224,7 @@ export interface IStorage {
       descriptionLabel?: string;
       processedBy?: number;
       allowRejected?: boolean;
+      providerVerified?: boolean;
     },
   ): Promise<Deposit | undefined>;
   claimDepositRejection(
@@ -599,6 +610,69 @@ export class DatabaseStorage implements IStorage {
     });
   }
 
+  async claimFreeProductDailyEarning(
+    userId: number,
+    productId: number,
+  ): Promise<{
+    userFound: boolean;
+    claimed: boolean;
+    reason?: "already_claimed" | "product_unavailable";
+    amount?: number;
+  }> {
+    const now = new Date();
+    const todayStart = getLocalDayStart(now);
+
+    return db.transaction(async (tx) => {
+      const [product] = await tx.select({
+        isFree: products.isFree,
+        isActive: products.isActive,
+        dailyEarnings: products.dailyEarnings,
+      }).from(products)
+        .where(eq(products.id, productId))
+        .for("update");
+
+      if (!product?.isFree || !product.isActive) {
+        return { userFound: true, claimed: false, reason: "product_unavailable" };
+      }
+
+      const amount = Number(product.dailyEarnings);
+      if (!Number.isSafeInteger(amount) || amount <= 0) {
+        throw new Error("The free product reward is not configured correctly.");
+      }
+
+      // This conditional update is the one-claim-per-local-day lock. The balance
+      // credit, claim timestamp, and ledger entry commit together.
+      const [updatedUser] = await tx.update(users).set({
+        balance: sql`${users.balance} + ${amount}`,
+        depositBalance: sql`${users.depositBalance} + ${amount}`,
+        lastFreeProductClaim: now,
+      }).where(and(
+        eq(users.id, userId),
+        or(isNull(users.lastFreeProductClaim), lt(users.lastFreeProductClaim, todayStart)),
+      )).returning({ id: users.id });
+
+      if (!updatedUser) {
+        const [existingUser] = await tx.select({ id: users.id })
+          .from(users)
+          .where(eq(users.id, userId));
+        return {
+          userFound: Boolean(existingUser),
+          claimed: false,
+          reason: "already_claimed",
+        };
+      }
+
+      await tx.insert(transactions).values({
+        userId,
+        type: "free_claim",
+        amount: amount.toString(),
+        description: "Bonus produit gratuit",
+      });
+
+      return { userFound: true, claimed: true, amount };
+    });
+  }
+
   async adjustBalance(
     userId: number,
     wallet: "deposit" | "withdrawal",
@@ -719,19 +793,52 @@ export class DatabaseStorage implements IStorage {
     return updated?.fortuneWheelSpins;
   }
 
-  async setBalance(userId: number, balance: number): Promise<User> {
-    if (!Number.isFinite(balance) || balance < 0) {
+  async setBalance(
+    userId: number,
+    balance: number,
+    adminId: number,
+  ): Promise<{ user: User; previousBalance: number }> {
+    if (
+      !Number.isFinite(balance) ||
+      balance < 0 ||
+      balance > 9_999_999_999_999.99 ||
+      Math.round(balance * 100) !== balance * 100
+    ) {
       throw new Error("Balance must be a non-negative amount.");
     }
 
     const total = Number(balance.toFixed(2));
-    const [user] = await db.update(users).set({
-      depositBalance: total.toFixed(2),
-      withdrawalBalance: "0.00",
-      balance: total.toFixed(2),
-    }).where(eq(users.id, userId)).returning();
-    if (!user) throw new Error("User not found.");
-    return user;
+    return db.transaction(async (tx) => {
+      const [currentUser] = await tx.select().from(users)
+        .where(eq(users.id, userId))
+        .for("update");
+      if (!currentUser) throw new Error("User not found.");
+
+      const previousBalance = Number(currentUser.balance || 0);
+      const [user] = await tx.update(users).set({
+        depositBalance: total.toFixed(2),
+        withdrawalBalance: "0.00",
+        balance: total.toFixed(2),
+      }).where(eq(users.id, userId)).returning();
+      if (!user) throw new Error("User not found.");
+
+      const formatAmount = (amount: number) =>
+        new Intl.NumberFormat("en-PH", { maximumFractionDigits: 2 }).format(amount);
+      const delta = total - previousBalance;
+      const changeLabel = delta > 0
+        ? `Credit of PHP ${formatAmount(delta)}`
+        : delta < 0
+          ? `Decrease of PHP ${formatAmount(Math.abs(delta))}`
+          : "Balance saved with no change";
+      await tx.insert(adminAuditLog).values({
+        adminId,
+        action: "update_balance",
+        targetUserId: userId,
+        details: `${changeLabel}; balance ${formatAmount(previousBalance)} → PHP ${formatAmount(total)}; account ${currentUser.phone} (${currentUser.country}).`,
+      });
+
+      return { user, previousBalance };
+    });
   }
 
   async getAllUsers(filter?: string, limit: number = 50, offset: number = 0): Promise<{ users: User[], total: number }> {
@@ -1544,6 +1651,7 @@ export class DatabaseStorage implements IStorage {
       descriptionLabel?: string;
       processedBy?: number;
       allowRejected?: boolean;
+      providerVerified?: boolean;
     },
   ): Promise<Deposit | undefined> {
     return db.transaction(async (tx) => {
@@ -1551,6 +1659,9 @@ export class DatabaseStorage implements IStorage {
         .where(eq(deposits.id, id))
         .for("update");
       if (!currentDeposit) return undefined;
+      if (isClaudePayDepositRecord(currentDeposit) && options.providerVerified !== true) {
+        return undefined;
+      }
 
       const currentIsOpen =
         ["pending", "processing"].includes(currentDeposit.status) &&

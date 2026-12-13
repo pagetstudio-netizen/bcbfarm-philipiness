@@ -7,6 +7,8 @@ Do not add an undocumented payer-phone field to the standard `/api/transfer` dir
 
 GCash cash-outs use the documented `gcash` bank code. The supplied cash-out documentation does not specify a PayMaya payout bank code, so require explicit provider confirmation/configuration before enabling PayMaya automatic payouts. The merchant cash-out guide also describes provider approval/completion after submission; do not promise fully autonomous settlement without live merchant confirmation.
 
-**Why:** The API reference leaves important behavior and one payout code unspecified, while the merchant guide describes a manual approval step.
+Replit development and Plesk production share the same Supabase application database, but their runtime secrets are separate. Replit development can use the existing Claude Pay Secrets for real production API calls when the shared provider settings are enabled. Do not request an extra live-test Secret; require current user authorization before enabling shared payment settings.
 
-**How to apply:** Keep live features disabled until the merchant supplies the production host and credentials, confirm the PayMaya payout code, and validate real deposits and payouts before claiming end-to-end automation.
+**Why:** The API reference leaves important behavior and one payout code unspecified, while the merchant guide describes a manual approval step. The user confirmed that both runtimes share Supabase and authorized Replit live testing.
+
+**How to apply:** Keep PayMaya payout blocked until its code is confirmed. Replit live testing is real money, not sandbox, and writes to the shared database; enable it only after the user specifically authorizes it. Validate real deposits and payouts before claiming end-to-end automation.

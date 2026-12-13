@@ -46,7 +46,7 @@ Complete already-open work directly when its requirements are clear. Do not crea
 - **Task System**: Invite-based tasks with CFA source rewards converted to PHP at 10 CFA per PHP
 - **Admin Panel**: Full CRUD for users, deposits, withdrawals, products, payment channels, and settings
 - **Provider Management**: Provider configuration cards are hidden in Admin by user request; keep server integrations and stored provider settings intact unless the user explicitly asks to disable them
-- **Claude Pay**: Its dedicated Admin card is visible; integration calls the production Galaxy API only and refuses payment, payout, and status requests from development. Keep the provider-disabled defaults until production credentials and the public callback origin are set.
+- **Claude Pay**: Its dedicated Admin card is visible and always calls the production Galaxy API. Replit development can initiate live requests when provider settings are enabled; those are real transactions against the shared Supabase database. Do not request an additional live-test Secret. Enable payment settings only with current user authorization. PayMaya payouts stay blocked until the provider confirms its payout bank code.
 
 ### Project Structure
 ```
@@ -70,7 +70,7 @@ Complete already-open work directly when its requirements are clear. Do not crea
 ### Database
 - **Application database**: Supabase PostgreSQL via required `SUPABASE_DATABASE_URL`; the Replit `DATABASE_URL` is retained only as the one-time migration source and is never used by the running app.
 - The current schema is defined in `shared/schema.ts`; do not use legacy Supabase migration scripts because their schema and seed values are outdated.
-- Plesk has a separate runtime environment. Confirm its database connection separately; do not assume it automatically shares Replit's development database.
+- Plesk has a separate runtime environment, but the user confirmed Replit and Plesk share the same Supabase application database. Runtime secrets remain separate; do not assume Replit Secrets automatically exist in Plesk.
 - The user-provided public production origin is `https://bcbfarm.tapfort.com`; Replit Secrets and environment variables do not automatically transfer to the separate Plesk runtime.
 - **Drizzle ORM**: Type-safe database queries and schema management
 
@@ -90,6 +90,7 @@ Complete already-open work directly when its requirements are clear. Do not crea
 - **TypeScript**: Type checking across full stack
 
 ### Environment Variables Required
+- Keep provider credentials and production environment values in Replit Secrets; never place literal values in `.replit` or committed source files. `.replit` must not contain `[env]` or `[userenv]` sections. Server code may read runtime values from Secrets, but must never hardcode them.
 - `SUPABASE_DATABASE_URL`: Supabase PostgreSQL connection used by the app when configured
 - `DATABASE_URL`: Replit-managed PostgreSQL source for the one-time development-to-Supabase migration only; it is not a runtime fallback
 - `SESSION_SECRET`: Secret for session encryption (required)

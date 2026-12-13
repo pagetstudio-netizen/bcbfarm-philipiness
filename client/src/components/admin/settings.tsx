@@ -922,7 +922,7 @@ export default function AdminSettings({ isSuperAdmin }: AdminSettingsProps) {
           </CardHeader>
           <CardContent className="space-y-4">
             <p className="text-xs text-muted-foreground">
-              Live production API only; the development preview cannot initiate real payments. Add the production domain and credentials as Replit environment secrets before enabling this provider.
+              Uses the live production API. Replit and Plesk share these settings and the Supabase database; enabling this switch permits real transactions in both environments.
             </p>
             <div className="flex items-center justify-between rounded-xl border p-3">
               <div>

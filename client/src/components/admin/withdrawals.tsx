@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Check, X, Search, Loader2, Send, RefreshCw, ExternalLink } from "lucide-react";
+import { Check, X, Search, Loader2, Send, RefreshCw, ExternalLink, Copy } from "lucide-react";
 import type { Withdrawal } from "@shared/schema";
 import { getTransactionOrderNumber } from "@shared/transaction-order-number";
 import EmptyState from "@/components/empty-state";
@@ -62,6 +62,25 @@ export default function AdminWithdrawals() {
 
   const [processingId, setProcessingId] = useState<number | null>(null);
   const [claudePayReceipts, setClaudePayReceipts] = useState<Record<number, string>>({});
+  const [copyingClaudePayId, setCopyingClaudePayId] = useState<number | null>(null);
+
+  const copyClaudePaySupportInfo = async (id: number) => {
+    setCopyingClaudePayId(id);
+    try {
+      const response = await fetch(`/api/admin/withdrawals/${id}/claudepay/support-info`, {
+        credentials: "include",
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || `Error ${response.status}`);
+      if (!navigator.clipboard?.writeText) throw new Error("Clipboard access is unavailable in this browser.");
+      await navigator.clipboard.writeText(JSON.stringify(data, null, 2));
+      toast({ title: "Claude Pay support details copied", description: "The signature and secrets were omitted." });
+    } catch (error: any) {
+      toast({ title: "Could not copy Claude Pay details", description: error.message, variant: "destructive" });
+    } finally {
+      setCopyingClaudePayId(null);
+    }
+  };
 
   const processMutation = useMutation({
     mutationFn: async ({ id, action }: { id: number; action: "approve" | "reject" }) => {
@@ -594,6 +613,20 @@ export default function AdminWithdrawals() {
                         : <><ExternalLink className="w-4 h-4 mr-1" />Get Claude Pay receipt</>}
                     </Button>
                   )
+                )}
+                {withdrawal.claudePayOrderId && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="w-full"
+                    onClick={() => copyClaudePaySupportInfo(withdrawal.id)}
+                    disabled={copyingClaudePayId === withdrawal.id}
+                    data-testid={`button-copy-claudepay-withdrawal-${withdrawal.id}`}
+                  >
+                    {copyingClaudePayId === withdrawal.id
+                      ? <Loader2 className="w-4 h-4 animate-spin mr-1" />
+                      : <><Copy className="w-4 h-4 mr-1" />Copy Claude Pay support details</>}
+                  </Button>
                 )}
               </CardContent>
             </Card>

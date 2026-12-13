@@ -4,6 +4,14 @@ import { isIP } from "node:net";
 export type ClaudePayFields = Record<string, string | number | boolean | null | undefined>;
 export type ClaudePayResponse = Record<string, unknown>;
 
+export function isClaudePayDepositRecord(value: {
+  claudePayOrderId?: string | null;
+  paymentMethod?: string | null;
+}): boolean {
+  return Boolean(value.claudePayOrderId?.trim()) ||
+    /^claude\s+pay\b/i.test(String(value.paymentMethod || "").trim());
+}
+
 export class ClaudePayRequestError extends Error {
   constructor(message: string, readonly definitiveRejection = false) {
     super(message);
@@ -40,8 +48,12 @@ export function isValidClaudePayProductionBaseUrl(raw: string): boolean {
   }
 }
 
-export function isClaudePayProductionRuntime(): boolean {
-  return process.env.NODE_ENV === "production";
+export function isClaudePayLiveRuntimeEnabled(
+  environment: NodeJS.ProcessEnv = process.env,
+): boolean {
+  if (environment.NODE_ENV === "production") return true;
+  return environment.NODE_ENV === "development" &&
+    Boolean(environment.REPL_ID);
 }
 
 export function getClaudePayConfig() {
@@ -95,6 +107,7 @@ export function signClaudePayFields(fields: ClaudePayFields, secretKey: string):
     .sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0)
     .map(([name, value]) => `${name}=${String(value)}`)
     .join("&");
+  // Galaxy's documented protocol requires MD5; keep this only for provider interoperability.
   return createHash("md5").update(`${canonical}&key=${secretKey}`, "utf8").digest("hex");
 }
 

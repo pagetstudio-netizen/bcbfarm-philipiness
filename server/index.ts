@@ -14,6 +14,22 @@ import { sendDailyTelegramSummary, startTelegramBot } from "./telegram";
 const app = express();
 const httpServer = createServer(app);
 
+app.disable("x-powered-by");
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("Permissions-Policy", "camera=(self), microphone=(), geolocation=()");
+
+  if (process.env.NODE_ENV === "production") {
+    if (!req.secure) {
+      return res.status(426).type("text/plain").send("HTTPS is required.");
+    }
+    res.setHeader("Strict-Transport-Security", "max-age=31536000");
+  }
+
+  next();
+});
+
 declare module "http" {
   interface IncomingMessage {
     rawBody: unknown;

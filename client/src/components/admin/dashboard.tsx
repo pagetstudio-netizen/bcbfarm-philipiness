@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Users, ArrowDownToLine, ArrowUpFromLine, ShoppingCart, Wallet, Clock, TrendingUp, Award, Calendar, RotateCcw, Loader2, AlertTriangle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import ClaudePayStatusCard from "./claudepay-status-card";
 
 interface DashboardStats {
   totalUsers: number;
@@ -298,6 +299,8 @@ export default function AdminDashboard({ isSuperAdmin }: AdminDashboardProps) {
           <StatCard key={index} stat={stat} />
         ))}
       </div>
+
+      {isSuperAdmin && <ClaudePayStatusCard />}
 
       {isSuperAdmin && (
         <Card className="border-destructive/50">

@@ -1,0 +1,122 @@
+type ClaudePaySupportBase = {
+  merchantId: string;
+  apiBaseUrl: string;
+  appBaseUrl: string;
+};
+
+type ClaudePayTransaction = {
+  id: number;
+  orderId: string;
+  status: string;
+  createdAt: Date | string;
+};
+
+type ClaudePaySupportCopy = {
+  provider: "Claude Pay";
+  request: {
+    method: "POST";
+    endpoint: string;
+    content_type: "application/x-www-form-urlencoded; charset=UTF-8";
+    fields: Record<string, string>;
+  };
+  transaction: {
+    type: "payin" | "payout";
+    id: number;
+    order_id: string;
+    status: string;
+    created_at: string;
+  };
+  signature_included: false;
+  note: string;
+};
+
+function createCopy(
+  base: ClaudePaySupportBase,
+  transaction: ClaudePayTransaction,
+  type: "payin" | "payout",
+  endpoint: "transfer" | "daifu",
+  fields: Record<string, string>,
+): ClaudePaySupportCopy {
+  return {
+    provider: "Claude Pay",
+    request: {
+      method: "POST",
+      endpoint: new URL(`/api/${endpoint}`, base.apiBaseUrl).toString(),
+      content_type: "application/x-www-form-urlencoded; charset=UTF-8",
+      fields: {
+        merchant: base.merchantId,
+        ...fields,
+      },
+    },
+    transaction: {
+      type,
+      id: transaction.id,
+      order_id: transaction.orderId,
+      status: transaction.status,
+      created_at: new Date(transaction.createdAt).toISOString(),
+    },
+    signature_included: false,
+    note: "Support reference only. The sign field and merchant secret are omitted. Do not replay this as a payment request.",
+  };
+}
+
+function bankCodeForOperator(paymentMethod: string): "gcash" | "PMP" | undefined {
+  const method = paymentMethod.toLowerCase().replace(/[^a-z]/g, "");
+  if (method.includes("gcash")) return "gcash";
+  if (method.includes("paymaya") || method.includes("maya")) return "PMP";
+  return undefined;
+}
+
+export function buildClaudePayDepositSupportCopy(
+  base: ClaudePaySupportBase,
+  deposit: ClaudePayTransaction & {
+    amount: number;
+    country: string;
+    paymentMethod: string;
+  },
+): ClaudePaySupportCopy {
+  const bankCode = bankCodeForOperator(deposit.paymentMethod);
+  if (!bankCode) throw new Error("Claude Pay deposit operator could not be determined.");
+
+  const returnUrl = new URL("/robotpay", base.appBaseUrl);
+  returnUrl.searchParams.set("amount", String(deposit.amount));
+  returnUrl.searchParams.set("country", deposit.country);
+  returnUrl.searchParams.set("depositId", String(deposit.id));
+  returnUrl.searchParams.set("claudepay_return", "1");
+
+  return createCopy(base, deposit, "payin", "transfer", {
+    payment_type: "3",
+    amount: deposit.amount.toFixed(2),
+    order_id: deposit.orderId,
+    bank_code: bankCode,
+    callback_url: new URL("/api/webhooks/claudepay", base.appBaseUrl).toString(),
+    return_url: returnUrl.toString(),
+  });
+}
+
+export function buildClaudePayWithdrawalSupportCopy(
+  base: ClaudePaySupportBase,
+  withdrawal: ClaudePayTransaction & {
+    netAmount: number;
+    paymentMethod: string;
+    accountName: string;
+    accountNumber: string;
+  },
+  payoutBankCode: string,
+): ClaudePaySupportCopy {
+  const operatorBankCode = bankCodeForOperator(withdrawal.paymentMethod);
+  if (!operatorBankCode || !payoutBankCode.trim()) {
+    throw new Error("Claude Pay payout operator or bank code could not be determined.");
+  }
+
+  const isGcash = operatorBankCode === "gcash";
+  return createCopy(base, withdrawal, "payout", "daifu", {
+    total_amount: withdrawal.netAmount.toFixed(2),
+    callback_url: new URL("/api/webhooks/claudepay", base.appBaseUrl).toString(),
+    order_id: withdrawal.orderId,
+    bank: payoutBankCode,
+    bank_card_name: isGcash ? withdrawal.accountNumber : withdrawal.accountName,
+    bank_card_account: withdrawal.accountNumber,
+    bank_card_remark: isGcash ? withdrawal.accountNumber : "no",
+  });
+}

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  ADMIN_PIN_VERIFICATION_TTL_MS,
   canAccessBankerRoute,
   canNonSuperAdminAccessAdminRoute,
   canNonSuperAdminAccessBankerRoute,
@@ -9,9 +10,12 @@ import {
 
 test("admin PIN verification is enforced by the server unless explicitly disabled", () => {
   const admin = { id: 12, isAdminPasswordRequired: true };
+  const now = 1_800_000_000_000;
   assert.equal(hasAdminPinVerification(admin, {}), false);
-  assert.equal(hasAdminPinVerification(admin, { adminPinVerifiedForUserId: 11 }), false);
-  assert.equal(hasAdminPinVerification(admin, { adminPinVerifiedForUserId: 12 }), true);
+  assert.equal(hasAdminPinVerification(admin, { adminPinVerifiedForUserId: 12, adminPinVerifiedAt: now }, now), true);
+  assert.equal(hasAdminPinVerification(admin, { adminPinVerifiedForUserId: 12, adminPinVerifiedAt: now - ADMIN_PIN_VERIFICATION_TTL_MS - 1 }, now), false);
+  assert.equal(hasAdminPinVerification(admin, { adminPinVerifiedForUserId: 12, adminPinVerifiedAt: now + 1 }, now), false);
+  assert.equal(hasAdminPinVerification(admin, { adminPinVerifiedForUserId: 11, adminPinVerifiedAt: now }, now), false);
   assert.equal(hasAdminPinVerification({ ...admin, isAdminPasswordRequired: false }, {}), true);
 });
 
@@ -20,8 +24,10 @@ test("non-super admins can manage the admin tabs except settings", () => {
   assert.equal(canNonSuperAdminAccessAdminRoute("PATCH", "/api/admin/tasks/4"), true);
   assert.equal(canNonSuperAdminAccessAdminRoute("DELETE", "/api/admin/tasks/4"), true);
   assert.equal(canNonSuperAdminAccessAdminRoute("GET", "/api/admin/deposits?status=all"), true);
+  assert.equal(canNonSuperAdminAccessAdminRoute("GET", "/api/admin/deposits/18/claudepay/support-info"), true);
   assert.equal(canNonSuperAdminAccessAdminRoute("POST", "/api/admin/deposits/18/approve"), true);
   assert.equal(canNonSuperAdminAccessAdminRoute("GET", "/api/admin/withdrawals?status=all"), true);
+  assert.equal(canNonSuperAdminAccessAdminRoute("GET", "/api/admin/withdrawals/18/claudepay/support-info"), true);
   assert.equal(canNonSuperAdminAccessAdminRoute("POST", "/api/admin/withdrawals/18/approve"), true);
   assert.equal(canNonSuperAdminAccessAdminRoute("GET", "/api/admin/withdrawal-proofs"), true);
   assert.equal(canNonSuperAdminAccessAdminRoute("POST", "/api/admin/withdrawal-proofs/18/approve"), true);

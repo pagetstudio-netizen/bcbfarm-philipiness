@@ -8,7 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Check, X, Ban, Search, Loader2, ImageIcon, MessageSquare, RefreshCw } from "lucide-react";
+import { Check, X, Ban, Search, Loader2, ImageIcon, MessageSquare, RefreshCw, Copy } from "lucide-react";
 import type { Deposit } from "@shared/schema";
 import { getTransactionOrderNumber } from "@shared/transaction-order-number";
 import EmptyState from "@/components/empty-state";
@@ -47,6 +47,25 @@ export default function AdminDeposits() {
   );
 
   const [processingId, setProcessingId] = useState<number | null>(null);
+  const [copyingClaudePayId, setCopyingClaudePayId] = useState<number | null>(null);
+
+  const copyClaudePaySupportInfo = async (id: number) => {
+    setCopyingClaudePayId(id);
+    try {
+      const response = await fetch(`/api/admin/deposits/${id}/claudepay/support-info`, {
+        credentials: "include",
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || `Error ${response.status}`);
+      if (!navigator.clipboard?.writeText) throw new Error("Clipboard access is unavailable in this browser.");
+      await navigator.clipboard.writeText(JSON.stringify(data, null, 2));
+      toast({ title: "Claude Pay support details copied", description: "The signature and secrets were omitted." });
+    } catch (error: any) {
+      toast({ title: "Could not copy Claude Pay details", description: error.message, variant: "destructive" });
+    } finally {
+      setCopyingClaudePayId(null);
+    }
+  };
 
   const processMutation = useMutation({
     mutationFn: async ({ id, action, ban }: { id: number; action: "approve" | "reject"; ban?: boolean }) => {
@@ -444,6 +463,20 @@ export default function AdminDeposits() {
                         </>
                       )}
                     </div>
+                  )}
+                  {isClaudePay && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="w-full"
+                      onClick={() => copyClaudePaySupportInfo(deposit.id)}
+                      disabled={copyingClaudePayId === deposit.id}
+                      data-testid={`button-copy-claudepay-deposit-${deposit.id}`}
+                    >
+                      {copyingClaudePayId === deposit.id
+                        ? <Loader2 className="w-4 h-4 animate-spin mr-1" />
+                        : <><Copy className="w-4 h-4 mr-1" />Copy Claude Pay support details</>}
+                    </Button>
                   )}
                 </CardContent>
               </Card>
