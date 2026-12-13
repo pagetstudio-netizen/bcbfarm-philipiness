@@ -17,6 +17,32 @@ type Operator = { id?: string; name?: string; operator?: string; slug?: string; 
 type ProviderInfo = { provider?: Provider; name?: string; providers?: Array<{ provider: Provider; name: string }> };
 const BANK_CLOSED_MESSAGE = "Payment service is currently unavailable.";
 
+function getOperatorLogo(operator: Operator): { src: string; className: string } | undefined {
+  if (operator.manualNumber?.logoUrl) {
+    return {
+      src: operator.manualNumber.logoUrl,
+      className: "h-8 w-8 rounded-md object-contain",
+    };
+  }
+
+  const name = String(
+    operator.name || operator.operator || operator.code || operator.slug || operator.id || "",
+  ).toLowerCase().replace(/[^a-z]/g, "");
+  if (name.includes("gcash")) {
+    return {
+      src: "/robotpay/operator-logos/gcash.png",
+      className: "h-8 w-[88px] rounded-md bg-white object-contain px-1",
+    };
+  }
+  if (name.includes("paymaya") || name === "maya") {
+    return {
+      src: "/robotpay/operator-logos/paymaya.png",
+      className: "h-8 w-8 rounded-md object-contain",
+    };
+  }
+  return undefined;
+}
+
 export default function RobotPayPage() {
   const [, navigate] = useLocation();
   const { user } = useAuth();
@@ -665,6 +691,7 @@ export default function RobotPayPage() {
                 <div className="grid grid-cols-2 gap-2">
                   {operators.map((op, index) => {
                     const selected = operatorSelectionKey(op) === (operator ? operatorSelectionKey(operator) : "");
+                    const operatorLogo = getOperatorLogo(op);
                     return (
                       <button
                         key={`${operatorSelectionKey(op)}-${index}`}
@@ -677,8 +704,8 @@ export default function RobotPayPage() {
                             : "border border-[#e8d1a8] bg-[#fffaf2] hover:bg-[#fff4df]"
                         }`}
                       >
-                        {op.manualNumber?.logoUrl ? (
-                          <img src={op.manualNumber.logoUrl} alt="" className="h-8 w-8 rounded-md object-contain" />
+                        {operatorLogo ? (
+                          <img src={operatorLogo.src} alt="" className={operatorLogo.className} />
                         ) : (
                           <span className="flex h-8 w-8 items-center justify-center rounded-md bg-[#f5e2b7] text-[12px] font-bold text-[#6f521b]">
                             {(op.name || op.code || "?").slice(0, 2).toUpperCase()}
