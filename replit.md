@@ -46,7 +46,7 @@ Complete already-open work directly when its requirements are clear. Do not crea
 - **Task System**: Invite-based tasks with CFA source rewards converted to PHP at 10 CFA per PHP
 - **Admin Panel**: Full CRUD for users, deposits, withdrawals, products, payment channels, and settings
 - **Provider Management**: Provider configuration cards are hidden in Admin by user request; keep server integrations and stored provider settings intact unless the user explicitly asks to disable them
-- **Claude Pay**: Its dedicated Admin card is visible and always calls the production Galaxy API. Replit development can initiate live requests when provider settings are enabled; those are real transactions against the shared Supabase database. Do not request an additional live-test Secret. Enable payment settings only with current user authorization. PayMaya payouts stay blocked until the provider confirms its payout bank code.
+- **Claude Pay**: Its dedicated Admin card is visible and always calls the production Galaxy API. RobotPay shows both country-configured GCash and PayMaya operators even when the provider status endpoint reports them unavailable, and submits the real `/transfer` request so the provider response can be recorded for Admin support. This is live behavior, not sandbox; Replit and Plesk share the Supabase database. The Admin support copy includes the request signature and provider error but never the merchant secret. Do not request an additional live-test Secret. PayMaya payouts stay blocked until the provider confirms its payout bank code.
 
 ### Project Structure
 ```

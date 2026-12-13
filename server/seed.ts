@@ -98,6 +98,7 @@ export async function seed() {
   await db.execute(sql`
     ALTER TABLE "deposits"
       ADD COLUMN IF NOT EXISTS "claude_pay_order_id" text,
+      ADD COLUMN IF NOT EXISTS "claude_pay_error" text,
       ADD COLUMN IF NOT EXISTS "claude_pay_status_check_count" integer NOT NULL DEFAULT 0
   `);
   await db.execute(sql`

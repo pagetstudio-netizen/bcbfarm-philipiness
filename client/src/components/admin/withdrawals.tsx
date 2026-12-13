@@ -74,7 +74,7 @@ export default function AdminWithdrawals() {
       if (!response.ok) throw new Error(data.message || `Error ${response.status}`);
       if (!navigator.clipboard?.writeText) throw new Error("Clipboard access is unavailable in this browser.");
       await navigator.clipboard.writeText(JSON.stringify(data, null, 2));
-      toast({ title: "Claude Pay support details copied", description: "The signature and secrets were omitted." });
+      toast({ title: "Claude Pay support details copied", description: "The request signature is included; the merchant secret is never copied." });
     } catch (error: any) {
       toast({ title: "Could not copy Claude Pay details", description: error.message, variant: "destructive" });
     } finally {

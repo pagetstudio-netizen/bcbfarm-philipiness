@@ -4,14 +4,16 @@ import {
   buildClaudePayDepositSupportCopy,
   buildClaudePayWithdrawalSupportCopy,
 } from "./claudepay-support";
+import { signClaudePayFields } from "./claudepay";
 
 const base = {
   merchantId: "merchant-demo",
+  secretKey: "test-only-secret",
   apiBaseUrl: "https://cloud.ygpapi.com",
   appBaseUrl: "https://bcbfarm.tapfort.com",
 };
 
-test("Claude Pay deposit support copy reflects the actual payin fields without a signature", () => {
+test("Claude Pay deposit support copy reflects the actual payin fields and signature", () => {
   const copy = buildClaudePayDepositSupportCopy(base, {
     id: 72,
     orderId: "CP-PAYIN-72",
@@ -20,10 +22,12 @@ test("Claude Pay deposit support copy reflects the actual payin fields without a
     paymentMethod: "Claude Pay GCash",
     status: "processing",
     createdAt: new Date("2026-12-13T09:00:00.000Z"),
+    providerError: "GCash currently unavailable",
   });
 
   assert.equal(copy.request.endpoint, "https://cloud.ygpapi.com/api/transfer");
-  assert.deepEqual(copy.request.fields, {
+  const { sign, ...payinFields } = copy.request.fields;
+  assert.deepEqual(payinFields, {
     merchant: "merchant-demo",
     payment_type: "7",
     amount: "500.00",
@@ -33,9 +37,11 @@ test("Claude Pay deposit support copy reflects the actual payin fields without a
     return_url: "https://bcbfarm.tapfort.com/robotpay?amount=500&country=PH&depositId=72&claudepay_return=1",
   });
   assert.equal(copy.transaction.status, "processing");
-  assert.equal(copy.signature_included, false);
-  assert.equal("sign" in copy.request.fields, false);
+  assert.equal(copy.transaction.provider_error_message, "GCash currently unavailable");
+  assert.equal(copy.signature_included, true);
+  assert.equal(sign, signClaudePayFields(payinFields, base.secretKey));
   assert.equal(JSON.stringify(copy).includes("merchant-demo"), true);
+  assert.equal(JSON.stringify(copy).includes(base.secretKey), false);
 });
 
 test("Claude Pay PayMaya deposit support copy uses its production transfer codes", () => {
@@ -66,7 +72,8 @@ test("Claude Pay payout support copy reflects its daifu fields and omits credent
   }, "PMP");
 
   assert.equal(copy.request.endpoint, "https://cloud.ygpapi.com/api/daifu");
-  assert.deepEqual(copy.request.fields, {
+  const { sign, ...payoutFields } = copy.request.fields;
+  assert.deepEqual(payoutFields, {
     merchant: "merchant-demo",
     total_amount: "450.00",
     callback_url: "https://bcbfarm.tapfort.com/api/webhooks/claudepay",
@@ -76,8 +83,8 @@ test("Claude Pay payout support copy reflects its daifu fields and omits credent
     bank_card_account: "09171234567",
     bank_card_remark: "no",
   });
-  assert.equal(copy.signature_included, false);
-  assert.equal("sign" in copy.request.fields, false);
+  assert.equal(copy.signature_included, true);
+  assert.equal(sign, signClaudePayFields(payoutFields, base.secretKey));
   assert.equal("secretKey" in copy.request.fields, false);
   assert.equal(copy.request.fields.bank_card_account, "09171234567");
 });

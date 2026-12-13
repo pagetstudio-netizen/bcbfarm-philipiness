@@ -153,6 +153,7 @@ export const deposits = pgTable("deposits", {
   clapayTransactionId: text("clapay_transaction_id"),
   clapaySignature: text("clapay_signature"),
   claudePayOrderId: text("claude_pay_order_id"),
+  claudePayError: text("claude_pay_error"),
   claudePayStatusCheckCount: integer("claude_pay_status_check_count").notNull().default(0),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   processedAt: timestamp("processed_at"),

@@ -13,7 +13,7 @@ import { getDefaultPaymentOperator } from "@shared/payment-operator-selection";
 import { getTransactionOrderNumber } from "@shared/transaction-order-number";
 
 type Provider = "ashtech" | "sendavapay" | "drimpay" | "clapay" | "claudepay";
-type Operator = { id?: string; name?: string; operator?: string; slug?: string; code?: string; requiresOtp?: boolean; status?: string; provider?: Provider; manualNumber?: PaymentNumber };
+type Operator = { id?: string; name?: string; operator?: string; slug?: string; code?: string; requiresOtp?: boolean; status?: string; providerStatus?: "available" | "unavailable" | "unknown"; provider?: Provider; manualNumber?: PaymentNumber };
 type ProviderInfo = { provider?: Provider; name?: string; providers?: Array<{ provider: Provider; name: string }> };
 const BANK_CLOSED_MESSAGE = "Payment service is currently unavailable.";
 
@@ -386,9 +386,9 @@ export default function RobotPayPage() {
         queryClient.invalidateQueries({ queryKey: ["/api/deposits/history"] });
       }
     },
-    onError: () => toast({
+    onError: (error: any) => toast({
       title: "Payment error",
-      description: BANK_CLOSED_MESSAGE,
+      description: error.message || BANK_CLOSED_MESSAGE,
       variant: "destructive",
     }),
   });
@@ -456,9 +456,9 @@ export default function RobotPayPage() {
       setMessage("Your payment request was received and is being checked. Do not submit it again.");
       setStep(2);
     },
-    onError: () => toast({
+    onError: (error: any) => toast({
       title: "Payment error",
-      description: BANK_CLOSED_MESSAGE,
+      description: error.message || BANK_CLOSED_MESSAGE,
       variant: "destructive",
     }),
   });
@@ -742,6 +742,13 @@ export default function RobotPayPage() {
                     );
                   })}
                 </div>
+              )}
+              {operator?.provider === "claudepay" && operator.providerStatus !== "available" && (
+                <p role="status" className="mt-2 rounded-md bg-amber-50 px-3 py-2 text-xs leading-4 text-amber-800">
+                  {operator.providerStatus === "unavailable"
+                    ? "This operator is currently reported as unavailable. You can still submit; the request may be declined or delayed."
+                    : "This operator's status could not be verified. You can still submit; the request may be declined or delayed."}
+                </p>
               )}
             </div>
             <div>

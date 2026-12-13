@@ -1,5 +1,8 @@
+import { signClaudePayFields } from "./claudepay";
+
 type ClaudePaySupportBase = {
   merchantId: string;
+  secretKey: string;
   apiBaseUrl: string;
   appBaseUrl: string;
 };
@@ -9,6 +12,7 @@ type ClaudePayTransaction = {
   orderId: string;
   status: string;
   createdAt: Date | string;
+  providerError?: string | null;
 };
 
 type ClaudePaySupportCopy = {
@@ -25,8 +29,9 @@ type ClaudePaySupportCopy = {
     order_id: string;
     status: string;
     created_at: string;
+    provider_error_message?: string | null;
   };
-  signature_included: false;
+  signature_included: true;
   note: string;
 };
 
@@ -37,6 +42,10 @@ function createCopy(
   endpoint: "transfer" | "daifu",
   fields: Record<string, string>,
 ): ClaudePaySupportCopy {
+  const requestFields = {
+    merchant: base.merchantId,
+    ...fields,
+  };
   return {
     provider: "Claude Pay",
     request: {
@@ -44,8 +53,8 @@ function createCopy(
       endpoint: new URL(`/api/${endpoint}`, base.apiBaseUrl).toString(),
       content_type: "application/x-www-form-urlencoded; charset=UTF-8",
       fields: {
-        merchant: base.merchantId,
-        ...fields,
+        ...requestFields,
+        sign: signClaudePayFields(requestFields, base.secretKey),
       },
     },
     transaction: {
@@ -54,9 +63,12 @@ function createCopy(
       order_id: transaction.orderId,
       status: transaction.status,
       created_at: new Date(transaction.createdAt).toISOString(),
+      ...(transaction.providerError !== undefined
+        ? { provider_error_message: transaction.providerError }
+        : {}),
     },
-    signature_included: false,
-    note: "Support reference only. The sign field and merchant secret are omitted. Do not replay this as a payment request.",
+    signature_included: true,
+    note: "Support reference only. The merchant secret is omitted. Do not replay this as a payment request.",
   };
 }
 

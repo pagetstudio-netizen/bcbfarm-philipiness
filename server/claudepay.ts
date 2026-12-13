@@ -127,6 +127,30 @@ export function mapClaudePayStatus(value: unknown): "approved" | "rejected" | "p
   return "processing";
 }
 
+export function isClaudePaySwitchEnabled(value: unknown): boolean {
+  return [
+    "1",
+    "true",
+    "on",
+    "yes",
+    "active",
+    "available",
+    "enabled",
+    "online",
+    "success",
+  ].includes(String(value ?? "").trim().toLowerCase());
+}
+
+export function normalizeClaudePayProviderError(value: unknown): string | undefined {
+  if (typeof value !== "string" && typeof value !== "number") return undefined;
+  const message = String(value)
+    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 500);
+  return message || undefined;
+}
+
 export function validateClaudePayRedirectUrl(value: unknown): string | undefined {
   if (typeof value !== "string" || !value.trim()) return undefined;
   try {
@@ -186,8 +210,9 @@ export async function claudePayPost(endpoint: string, fields: ClaudePayFields): 
     throw new ClaudePayRequestError("Claude Pay returned an unreadable response.");
   }
   if (!response.ok) {
+    const providerMessage = normalizeClaudePayProviderError(result.message);
     throw new ClaudePayRequestError(
-      `Claude Pay returned HTTP ${response.status}.`,
+      providerMessage || `Claude Pay returned HTTP ${response.status}.`,
       response.status >= 400 && response.status < 500,
     );
   }

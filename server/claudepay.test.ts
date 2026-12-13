@@ -4,9 +4,11 @@ import {
   isClaudePayDepositRecord,
   isClaudePayCallbackSourceAllowed,
   isClaudePayLiveRuntimeEnabled,
+  isClaudePaySwitchEnabled,
   isValidClaudePayProductionBaseUrl,
   mapClaudePayStatus,
   matchesClaudePayTransaction,
+  normalizeClaudePayProviderError,
   parseClaudePayCallbackIpAllowlist,
   signClaudePayFields,
   validateClaudePayRedirectUrl,
@@ -54,6 +56,22 @@ test("Claude Pay status mapping only finalizes documented terminal states", () =
   for (const status of [0, 1, 2, 6, 10, "unknown"]) {
     assert.equal(mapClaudePayStatus(status), "processing");
   }
+});
+
+test("Claude Pay channel availability accepts the active status labels shown by Admin", () => {
+  for (const value of [1, "1", true, "true", "on", "yes", "active", "available", "enabled", "online", "success"]) {
+    assert.equal(isClaudePaySwitchEnabled(value), true, `${String(value)} should be enabled`);
+  }
+  for (const value of [0, "0", false, "false", "off", "no", "inactive", "unavailable", "disabled", "offline", "failed", null, undefined, "unknown"]) {
+    assert.equal(isClaudePaySwitchEnabled(value), false, `${String(value)} should be disabled`);
+  }
+});
+
+test("Claude Pay provider errors are stored as bounded plain text", () => {
+  assert.equal(normalizeClaudePayProviderError("  channel unavailable\nRetry later  "), "channel unavailable Retry later");
+  assert.equal(normalizeClaudePayProviderError("<b>Rejected</b>"), "<b>Rejected</b>");
+  assert.equal(normalizeClaudePayProviderError("x".repeat(600))?.length, 500);
+  assert.equal(normalizeClaudePayProviderError(undefined), undefined);
 });
 
 test("Claude Pay deposits are identified before and after an order reference is saved", () => {
