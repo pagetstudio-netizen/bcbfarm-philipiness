@@ -58,8 +58,19 @@ function availability(value: ProviderValue): { label: string; tone: "available" 
   return { label: "Status unconfirmed", tone: "unknown" };
 }
 
-function ChannelStatus({ label, value }: { label: string; value: ProviderValue }) {
+function ChannelStatus({
+  label,
+  value,
+  interpretAsProviderSwitch = false,
+}: {
+  label: string;
+  value: ProviderValue;
+  interpretAsProviderSwitch?: boolean;
+}) {
   const status = availability(value);
+  const statusTone = interpretAsProviderSwitch && status.tone === "unavailable" ? "unknown" : status.tone;
+  const statusLabel =
+    interpretAsProviderSwitch && status.tone === "unavailable" ? "Provider reports off" : status.label;
   const toneClasses = {
     available: "border-emerald-200 bg-emerald-50 text-emerald-800",
     unavailable: "border-rose-200 bg-rose-50 text-rose-800",
@@ -74,9 +85,9 @@ function ChannelStatus({ label, value }: { label: string; value: ProviderValue }
   return (
     <div className="flex min-w-0 items-center justify-between gap-3 border-b border-slate-100 py-3 last:border-0 last:pb-0">
       <span className="text-sm font-medium text-slate-700">{label}</span>
-      <span className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-2.5 py-1 text-xs font-semibold ${toneClasses[status.tone]}`}>
-        <span className={`h-1.5 w-1.5 rounded-full ${dotClasses[status.tone]}`} />
-        {status.label}
+      <span className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-2.5 py-1 text-xs font-semibold ${toneClasses[statusTone]}`}>
+        <span className={`h-1.5 w-1.5 rounded-full ${dotClasses[statusTone]}`} />
+        {statusLabel}
       </span>
     </div>
   );
@@ -204,9 +215,16 @@ export default function ClaudePayStatusCard() {
               </div>
             ) : (
               <>
-                <ChannelStatus label="GCash direct" value={statusQuery.data?.gcash_direct} />
+                <ChannelStatus
+                  label="GCash switch"
+                  value={statusQuery.data?.gcash_direct}
+                  interpretAsProviderSwitch
+                />
                 <ChannelStatus label="Maya" value={statusQuery.data?.maya} />
                 <ChannelStatus label="Payout" value={statusQuery.data?.payout} />
+                <p className="mt-3 text-xs leading-relaxed text-slate-500">
+                  The provider switch flag may not match live GCash H5 QRPH transfer results. Check transaction records for actual payment outcomes.
+                </p>
               </>
             )}
           </section>
