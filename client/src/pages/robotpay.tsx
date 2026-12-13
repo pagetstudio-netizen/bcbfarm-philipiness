@@ -43,6 +43,17 @@ function getOperatorLogo(operator: Operator): { src: string; className: string }
   return undefined;
 }
 
+function getSecurePaymentRedirectUrl(value: unknown): string | undefined {
+  if (typeof value !== "string" || !value.trim()) return undefined;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" || url.username || url.password) return undefined;
+    return url.toString();
+  } catch {
+    return undefined;
+  }
+}
+
 export default function RobotPayPage() {
   const [, navigate] = useLocation();
   const { user } = useAuth();
@@ -187,7 +198,7 @@ export default function RobotPayPage() {
     queryFn: async () => {
       const response = await fetch(`/api/claudepay/operators/${encodeURIComponent(country)}`, { credentials: "include" });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.message || "Could not load Claude Pay operators.");
+      if (!response.ok) throw new Error(data.message || "Could not load payment operators.");
       return data;
     },
     enabled: !!providerInfo && availableProviders.some(item => item.provider === "claudepay") && !!country,
@@ -424,23 +435,30 @@ export default function RobotPayPage() {
         paymentSource: "robotpay",
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.message || "Could not start Claude Pay.");
+      if (!response.ok) throw new Error(data.message || "Could not start the payment.");
       return data;
     },
     onSuccess: (data) => {
       setDepositId(data.depositId);
-      setRedirectUrl(typeof data.paymentUrl === "string" ? data.paymentUrl : "");
-      setPaymentLinkUnavailable(Boolean(data.paymentLinkUnavailable));
-      setMessage(data.message || "");
       setStatus(data.status || "processing");
-      setStep(data.status === "approved" ? 3 : 2);
       if (data.status === "approved") {
+        setStep(3);
         queryClient.invalidateQueries({ queryKey: ["/api/deposits/history"] });
+        return;
       }
+      const paymentUrl = getSecurePaymentRedirectUrl(data.paymentUrl);
+      if (paymentUrl) {
+        window.location.assign(paymentUrl);
+        return;
+      }
+      setRedirectUrl("");
+      setPaymentLinkUnavailable(Boolean(data.paymentLinkUnavailable || data.paymentUrl));
+      setMessage("Your payment request was received and is being checked. Do not submit it again.");
+      setStep(2);
     },
-    onError: (error: any) => toast({
+    onError: () => toast({
       title: "Payment error",
-      description: error.message || BANK_CLOSED_MESSAGE,
+      description: BANK_CLOSED_MESSAGE,
       variant: "destructive",
     }),
   });
@@ -959,11 +977,6 @@ export default function RobotPayPage() {
                     </a>
                   </>
                 )}
-                {activeProvider === "claudepay" && depositId && (
-                  <p className="rounded-lg bg-gray-50 px-3 py-2 text-left text-xs text-gray-600">
-                    Claude Pay reference: <span className="font-mono font-medium">CP-PAYIN-{depositId}</span>
-                  </p>
-                )}
                 {paymentLinkUnavailable && (
                   <p className="rounded-lg bg-amber-50 p-3 text-left text-sm text-amber-800">
                     {isEnglish
@@ -1032,7 +1045,9 @@ export default function RobotPayPage() {
             <h2 className="text-xl font-semibold text-gray-700">{isEnglish ? "Your payment was approved" : "Votre paiement a été approuvé"}</h2>
             <div className="rounded-[11px] bg-[#f3f3f3] p-4 text-left text-[13px] leading-7 text-gray-700">
               <p><b>{isEnglish ? "Payer:" : "Payeur :"}</b> {phone}</p>
-              <p><b>{isEnglish ? "Order reference:" : "Référence de commande :"}</b> {orderNumber || (isEnglish ? "Pending" : "En attente")}</p>
+              {activeProvider !== "claudepay" && (
+                <p><b>{isEnglish ? "Order reference:" : "Référence de commande :"}</b> {orderNumber || (isEnglish ? "Pending" : "En attente")}</p>
+              )}
               <p><b>Payment date:</b> {new Date().toLocaleString("en-PH")}</p>
             </div>
             <p className="pt-4 text-sm text-gray-500">Secure payment by <b className="text-[#174d79]">ROBOTPAY</b></p>
